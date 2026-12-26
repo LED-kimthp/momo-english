@@ -4,16 +4,26 @@
 
 ## 큰 화면에서 놀기
 
-1. 마이크와 스피커를 연결하고 **`모모 켜기.bat`**을 더블클릭합니다. ([Node.js](https://nodejs.org)와 크롬 또는 엣지가 필요합니다. 맥에서는 터미널에서 `node tools/play.mjs`)
+1. 마이크와 스피커를 연결하고 **`모모 켜기.bat`**을 더블클릭합니다. ([Node.js](https://nodejs.org)와 크롬 또는 엣지가 필요합니다. 맥은 아래 "맥에서 켜기")
 2. 처음 한 번만 마이크를 **허용**합니다. 그다음부터는 켜면 바로 시작합니다.
 3. 아이마다 동물 친구를 하나씩 고릅니다. 화면에 그 동물이 나오면 그 아이 차례입니다.
 4. 놀이 네 가지가 저절로 이어지고(5~10분), 끝나면 "이어서 놀기"가 나옵니다.
+
+### 맥에서 켜기
+
+크롬과 [Node.js](https://nodejs.org)를 설치하고, 터미널에 아래 한 줄을 붙여 넣습니다. 홈 폴더의 `momo-english-main`에 받아서 바로 켭니다.
+
+```
+curl -fsSL https://github.com/LED-kimthp/momo-english/archive/refs/heads/main.tar.gz | tar xz -C ~ && bash ~/momo-english-main/tools/mac.sh
+```
+
+처음 한 번 Claude 키를 묻는 창이 나옵니다. "키 없이 하기"를 눌러도 놀이는 모두 됩니다. 다음부터는 `bash ~/momo-english-main/tools/mac.sh`로 켜고, 키를 바꿀 때는 끝에 `--key`, 지울 때는 `--forget`을 붙입니다. 키는 맥의 키체인에만 저장됩니다.
 
 | 키 | 하는 일 |
 |---|---|
 | 스페이스, 엔터, → | 다음으로 넘기기, 다시 시작하기 |
 | Esc | 멈추고 첫 화면으로 |
-| Alt+F4 | 끝내기 |
+| Alt+F4 (맥은 Command+Q) | 끝내기 |
 
 아이가 못 알아듣게 말하거나 조용해도 멈추지 않습니다. 여섯 번 잇따라 조용하면 마이크를 끄고 쉽니다. 마이크가 없으면 말할 시간만 주고 넘어갑니다. 배경 피아노 음악은 모모가 말할 때 작아지고, 아이 말을 들을 때는 꺼집니다.
 
@@ -30,7 +40,7 @@
 
 ## Claude 도움 (골라서 쓰는 기능)
 
-켜 두면 음성 인식이 "lab bit"처럼 잘못 적은 말도 "rabbit"으로 짐작하고, 아이가 딴 이야기를 해도 모모가 어울리는 말로 받아 줍니다. 없어도 놀이는 모두 됩니다. `모모 켜기.bat`으로 연 이 컴퓨터에서만 되고, 온라인 주소에서는 쓰지 않습니다.
+켜 두면 음성 인식이 "lab bit"처럼 잘못 적은 말도 "rabbit"으로 짐작하고, 아이가 딴 이야기를 해도 모모가 어울리는 말로 받아 줍니다. 없어도 놀이는 모두 됩니다. `모모 켜기.bat`이나 맥의 `tools/mac.sh`로 연 컴퓨터에서만 되고, 온라인 주소에서는 쓰지 않습니다.
 
 1. [Claude Console](https://platform.claude.com)에서 모모만 쓸 API 키를 하나 만들고, 한 달 한도를 낮게 정합니다.
 2. **`모모 키 넣기.bat`**을 더블클릭하고, 키를 복사한 뒤 **붙여넣기**와 **저장**을 누릅니다. (밖에서는 크롬 원격 데스크톱으로 이 컴퓨터 화면을 열어 똑같이 하면 됩니다.) 키는 이 윈도우 계정에서만 풀리게 암호로 바뀌어 저장되고, 이 폴더나 GitHub에는 남지 않습니다.
@@ -66,7 +76,7 @@
 | `js/speech.js`, `js/match.js` | 마이크, 말 알아듣기 |
 | `js/turn.js`, `js/crew.js` | 마이크 저절로 켜기, 두 아이의 차례 |
 | `js/line.js` | 문장의 낱말에 불 켜기 |
-| `js/helper.js`, `tools/helper.mjs`, `tools/key.ps1` | Claude 도움 (골라서 쓰는 기능) |
+| `js/helper.js`, `tools/helper.mjs`, `tools/key.ps1`, `tools/mac.sh` | Claude 도움 (골라서 쓰는 기능) |
 | `js/music.js` | 배경 피아노 곡 (악보가 글자로 적혀 있습니다) |
 | `js/momo.js`, `js/scenery.js`, `css/style.css` | 모모와 배경 그림, 화면 |
 | `tools/voice.py` | 영어 음성 만들기 |

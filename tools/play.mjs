@@ -51,7 +51,7 @@ server.listen(PORT, '127.0.0.1', () => {
   if (process.argv.includes('--server')) { console.log(url); return; }
   if (!browser) { console.log(`크롬이나 엣지를 찾지 못했어요. 브라우저에서 ${url} 을 열어 주세요.`); return; }
   if (helper) console.log('Claude 도움이 켜졌어요.');
-  console.log('모모를 큰 화면으로 열었어요. 끝낼 때는 모모 창에서 Alt+F4를 누르세요.');
+  console.log(`모모를 큰 화면으로 열었어요. 끝낼 때는 모모 창에서 ${process.platform === 'darwin' ? 'Command+Q를' : 'Alt+F4를'} 누르세요.`);
   spawn(browser, [`--app=${url}`, '--start-fullscreen', '--no-first-run', '--no-default-browser-check',
     '--autoplay-policy=no-user-gesture-required', `--user-data-dir=${path.join(os.homedir(), '.momo-english')}`], { stdio: 'ignore' })
     .on('exit', () => process.exit(0));

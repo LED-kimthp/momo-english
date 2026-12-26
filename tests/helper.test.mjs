@@ -1,3 +1,5 @@
+import cp from 'node:child_process';
+import { syncBuiltinESMExports } from 'node:module';
 // Claude 도움 점검: 가짜 Claude 서버를 씁니다. 진짜 키도, 인터넷도, 요금도 쓰지 않습니다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,7 +19,7 @@ const fake = http.createServer(async (req, res) => {
 });
 await new Promise((ok) => fake.listen(0, '127.0.0.1', ok));
 process.env.MOMO_API_URL = `http://127.0.0.1:${fake.address().port}`;
-const { answer, createHelper } = await import('../tools/helper.mjs');
+const { answer, createHelper, readKey } = await import('../tools/helper.mjs');
 const { REPLIES } = await import('../js/content.js');
 
 const says = (text, stop = 'end_turn') => (res) => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({
@@ -92,4 +94,25 @@ test('모양이 다른 부탁은 Claude에게 보내지 않는다', async () => 
   assert.equal(await answer(helper, 'report', { kids: [{ label: 'a', words: [{ word: 'x', tried: -1, understood: 0 }] }] }), null);
   assert.equal(await answer(helper, 'other', {}), null);
   assert.equal(calls.length, 0);
+});
+
+test('맥에서는 키체인에서 키를 읽고, 없으면 꺼진 채로 둔다', () => {
+  const real = { platform: process.platform, run: cp.execFileSync, env: process.env.MOMO_API_KEY };
+  delete process.env.MOMO_API_KEY;
+  Object.defineProperty(process, 'platform', { value: 'darwin' });
+  try {
+    let asked;
+    cp.execFileSync = (file, args) => { asked = [file, ...args]; return 'test-key\n'; };
+    syncBuiltinESMExports();
+    assert.equal(readKey(), 'test-key');
+    assert.deepEqual(asked, ['/usr/bin/security', 'find-generic-password', '-s', 'momo-english', '-w']);
+    cp.execFileSync = () => { throw new Error('not found'); };
+    syncBuiltinESMExports();
+    assert.equal(readKey(), '');
+  } finally {
+    cp.execFileSync = real.run;
+    syncBuiltinESMExports();
+    Object.defineProperty(process, 'platform', { value: real.platform });
+    if (real.env) process.env.MOMO_API_KEY = real.env;
+  }
 });

@@ -15,6 +15,9 @@ const USAGE = process.env.MOMO_USAGE || path.join(os.homedir(), '.momo-english-u
 
 export function readKey() {
   if (process.env.MOMO_API_KEY) return process.env.MOMO_API_KEY.trim();
+  if (process.platform === 'darwin') { // 맥에서는 키체인 (tools/mac.sh)
+    try { return execFileSync('/usr/bin/security', ['find-generic-password', '-s', 'momo-english', '-w'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; }
+  }
   if (process.platform !== 'win32' || !fs.existsSync(path.join(os.homedir(), '.momo-english-key'))) return '';
   try {
     return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'key.ps1'), '-Read'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
