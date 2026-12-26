@@ -40,11 +40,16 @@ curl -fsSL https://github.com/LED-kimthp/momo-english/archive/refs/heads/main.ta
 
 ## Claude 도움 (골라서 쓰는 기능)
 
-켜 두면 음성 인식이 "lab bit"처럼 잘못 적은 말도 "rabbit"으로 짐작하고, 아이가 딴 이야기를 해도 모모가 어울리는 말로 받아 줍니다. 없어도 놀이는 모두 됩니다. `모모 켜기.bat`이나 맥의 `tools/mac.sh`로 연 컴퓨터에서만 되고, 온라인 주소에서는 쓰지 않습니다.
+켜 두면 음성 인식이 "lab bit"처럼 잘못 적은 말도 "rabbit"으로 짐작하고, 아이가 딴 이야기를 해도 모모가 어울리는 말로 받아 줍니다. 없어도 놀이는 모두 됩니다.
 
-1. [Claude Console](https://platform.claude.com)에서 모모만 쓸 API 키를 하나 만들고, 한 달 한도를 낮게 정합니다.
-2. **`모모 키 넣기.bat`**을 더블클릭하고, 키를 복사한 뒤 **붙여넣기**와 **저장**을 누릅니다. (밖에서는 크롬 원격 데스크톱으로 이 컴퓨터 화면을 열어 똑같이 하면 됩니다.) 키는 이 윈도우 계정에서만 풀리게 암호로 바뀌어 저장되고, 이 폴더나 GitHub에는 남지 않습니다.
-3. `모모 켜기.bat`을 다시 켭니다. 보호자 방의 "Claude 도움"에서 끄고 켤 수 있고, 이번 달에 쓴 횟수와 어림 금액이 보입니다.
+**가장 쉬운 방법** (맥, 휴대폰, 태블릿, 윈도우 모두)
+
+1. [Claude Console](https://platform.claude.com)에서 만든 API 키를 복사합니다. 한 달 한도를 낮게 정해 두세요.
+2. 아이들이 놀 기기에서 https://led-kimthp.github.io/momo-english/#key 를 열고 **복사한 키 넣기**를 누릅니다. 맞는 키인지 바로 확인합니다.
+
+키는 그 브라우저에만 저장되고 Anthropic에만 보냅니다. 암호로 바꿔 저장하는 것은 아니니 여럿이 쓰는 컴퓨터에는 넣지 마세요. 보호자 방의 "Claude 도움"에서 끄거나 지울 수 있고, 이번 달에 쓴 횟수와 어림 금액도 보입니다.
+
+**더 안전하게 저장하는 방법:** `모모 켜기.bat`으로 여는 윈도우 컴퓨터에서는 **`모모 키 넣기.bat`**을 더블클릭하고 **붙여넣기**, **저장**을 누릅니다. 맥에서는 `tools/mac.sh`가 물어봅니다. 키가 윈도우 계정의 암호나 맥의 키체인으로 보호되고, 브라우저에는 남지 않습니다.
 
 - **보내는 것:** 브라우저가 받아 적은 글, 그때 고를 수 있는 답, 모모가 한 질문. "연습 기록 정리해 보기"를 누르면 문장과 낱말별 횟수도 보냅니다. 목소리와 보호자 방에 적은 이름은 보내지 않지만, 아이가 말한 내용에 이름이 들어 있으면 함께 갈 수 있습니다.
 - **아이에게 들리는 말:** 모두 미리 녹음한 모모의 말입니다. Claude는 그 가운데서 고르기만 하고 새 말을 짓지 않습니다.
@@ -76,7 +81,7 @@ curl -fsSL https://github.com/LED-kimthp/momo-english/archive/refs/heads/main.ta
 | `js/speech.js`, `js/match.js` | 마이크, 말 알아듣기 |
 | `js/turn.js`, `js/crew.js` | 마이크 저절로 켜기, 두 아이의 차례 |
 | `js/line.js` | 문장의 낱말에 불 켜기 |
-| `js/helper.js`, `tools/helper.mjs`, `tools/key.ps1`, `tools/mac.sh` | Claude 도움 (골라서 쓰는 기능) |
+| `js/claude.js`, `js/helper.js`, `tools/helper.mjs`, `tools/key.ps1`, `tools/mac.sh` | Claude 도움 (골라서 쓰는 기능) |
 | `js/music.js` | 배경 피아노 곡 (악보가 글자로 적혀 있습니다) |
 | `js/momo.js`, `js/scenery.js`, `css/style.css` | 모모와 배경 그림, 화면 |
 | `tools/voice.py` | 영어 음성 만들기 |

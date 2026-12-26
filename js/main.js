@@ -263,4 +263,6 @@ document.addEventListener('contextmenu', (e) => { if (e.target.closest('#stage')
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
 findHelper();
-go('home');
+if (location.hash === '#key') { // 어른이 키를 넣으러 온 주소
+  openParent(() => { history.replaceState(null, '', location.pathname + location.search); go('home'); }, true);
+} else go('home');

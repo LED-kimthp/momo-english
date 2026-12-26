@@ -5,11 +5,32 @@ import { state, save, reset } from './store.js';
 import { retryMic, denied, missing } from './speech.js';
 import { TINT } from './crew.js';
 import { tuneMusic } from './music.js';
-import { findHelper, hasHelper, report } from './helper.js';
+import { findHelper, forgetKey, hasHelper, ownKey, report, saveKey } from './helper.js';
 
-export function openParent(onClose) {
+const SAID = {
+  ok: '연결됐어요! 이제 모모가 아이 말을 더 잘 알아들어요.',
+  shape: '키 모양이 아니에요. sk-ant- 로 시작하는 키를 처음부터 끝까지 복사한 뒤 다시 눌러 주세요.',
+  refused: '쓸 수 없는 키예요. 지워졌거나 잘못 복사된 키일 수 있어요. 새 키를 만들어 넣어 주세요.',
+  offline: '지금은 확인하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.',
+  full: '이 창에는 저장할 수 없어요. 시크릿 창이 아닌 보통 창에서 열어 주세요.',
+};
+
+// keyOnly: 주소 끝에 #key를 붙여 열었을 때. 키 넣는 칸만 보여 줍니다
+export function openParent(onClose, keyOnly = false) {
   const box = h('dialog', { class: 'parent' });
-  let used = null, note = '', busy = false;
+  let used = null, note = '', busy = false, said = '', trying = false;
+  const put = async (key) => {
+    trying = true; said = ''; draw();
+    said = SAID[await saveKey(key)];
+    save();
+    used = await findHelper();
+    trying = false; draw();
+  };
+  const paste = async () => { // 복사해 둔 키를 단추 하나로
+    let text = '';
+    try { text = await navigator.clipboard.readText(); } catch { said = '복사한 글을 읽지 못했어요. 아래 칸을 누르고 직접 붙여 넣어 주세요.'; draw(); box.querySelector('.key')?.focus(); return; }
+    put(text);
+  };
   // 이름은 보내지 않고, 돌아온 글에만 이 기기에서 이름을 넣어 보여 줍니다
   const tidy = async () => {
     const team = state.duo ? state.kids.map((k, i) => ({ label: i ? '둘째 아이' : '첫째 아이', name: k.name, words: k.words })) : [{ label: '우리 아이', name: '', words: state.words }];
@@ -35,13 +56,31 @@ export function openParent(onClose) {
       h('legend', {}, i ? '두 번째 아이' : '첫 번째 아이'),
       h('label', {}, '이름 ', h('input', { type: 'text', maxlength: '8', value: k.name, autocomplete: 'off', oninput: (e) => { k.name = e.target.value.trim(); save(); } })),
       h('label', {}, '말하기 ', h('select', { onchange: (e) => { k.level = e.target.value; save(); } },
-        h('option', { value: 'easy', selected: k.level === 'easy' }, '쉬운 낱말만 (4세 추천)'),
-        h('option', { value: 'grow', selected: k.level !== 'easy' }, '조금씩 어렵게 (5세 추천)'))));
+        h('option', { value: 'easy', selected: k.level === 'easy' }, '짧은 문장 (4세 추천)'),
+        h('option', { value: 'grow', selected: k.level !== 'easy' }, '긴 문장도 (5세 추천)'))));
     const list = (arr) => (arr.length ? arr.map((s) => s.w.en).join(' · ') : '아직 없어요');
     const mic = (v, title, note) => h('label', { class: 'opt' },
       h('input', { type: 'radio', name: 'mic', value: v, checked: state.set.mic === v, onchange: () => { state.set.mic = v; retryMic(); save(); } }),
       h('span', {}, h('b', {}, title), note));
     let sure = false;
+    const claude = [
+      ...(hasHelper() ? [
+        check(state.set.helper, '못 알아들은 말을 짐작하고, 딴 이야기도 받아 주기', '브라우저가 받아 적은 글을 Anthropic의 Claude에게 보냅니다. 아이 이름과 목소리는 따로 보내지 않지만, 아이가 말한 내용에 이름이 들어 있으면 함께 갈 수 있습니다. Claude는 녹음된 모모의 말 가운데서 고르기만 합니다.', (v) => { state.set.helper = v; }),
+        !keyOnly && h('p', { class: 'fine' }, h('button', { class: 'plain', disabled: busy, onclick: tidy }, busy ? '정리하고 있어요…' : '연습 기록 정리해 보기')),
+        note && h('p', { class: 'note', 'aria-live': 'polite' }, note),
+        used?.calls > 0 && h('p', { class: 'fine' }, `이번 달에 ${used.calls}번 썼고, 요금은 약 ${used.dollars.toFixed(3)}달러예요. (어림값)`),
+        ownKey() && h('p', { class: 'fine' }, '키는 이 브라우저에만 저장되어 있어요. ', h('button', { class: 'link', onclick: () => { forgetKey(); said = '키를 지웠어요.'; draw(); } }, '키 지우기')),
+      ] : [
+        h('p', {}, 'Claude API 키를 넣으면 모모가 잘못 알아들은 말도 짐작하고, 딴 이야기도 받아 줍니다. 없어도 놀이는 모두 됩니다.'),
+        h('button', { class: 'solid', disabled: trying, onclick: paste }, trying ? '확인하고 있어요…' : '복사한 키 넣기'),
+        h('label', { class: 'fine' }, '직접 붙여 넣기 ', h('input', { class: 'key', type: 'password', autocomplete: 'off', placeholder: 'sk-ant-…', disabled: trying, onchange: (e) => { if (e.target.value.trim()) put(e.target.value); } })),
+        h('p', { class: 'fine' }, '키는 이 브라우저에만 저장되고, Claude를 부를 때 Anthropic에만 보냅니다. 여럿이 쓰는 컴퓨터에는 넣지 마세요. 켜면 브라우저가 받아 적은 아이의 말이 글로 Anthropic에 전송됩니다.'),
+      ]),
+      said && h('p', { class: 'note', 'aria-live': 'polite' }, said)];
+    if (keyOnly) {
+      box.replaceChildren(h('div', { class: 'sheet' }, h('h2', {}, 'Claude 도움 켜기'), claude, h('div', { class: 'row' }, h('button', { class: hasHelper() ? 'solid' : 'plain', onclick: () => box.close() }, hasHelper() ? '놀러 가기' : '키 없이 놀기'))));
+      return;
+    }
     box.replaceChildren(h('div', { class: 'sheet' },
       h('h2', {}, '보호자 방'),
       h('h3', {}, '누가 노나요'),
@@ -65,11 +104,7 @@ export function openParent(onClose) {
         h('span', {}, h('b', {}, '한국어 뜻 보여 주기'))),
       h('h3', {}, '연습한 문장과 낱말'),
       state.duo ? state.kids.map((k, i) => record(called(k, i), k.words)) : record('', state.words),
-      hasHelper() && [h('h3', {}, 'Claude 도움'),
-        check(state.set.helper, '못 알아들은 말을 짐작하고, 딴 이야기도 받아 주기', '브라우저가 받아 적은 글을 Anthropic의 Claude에게 보냅니다. 아이 이름과 목소리는 따로 보내지 않지만, 아이가 말한 내용에 이름이 들어 있으면 함께 갈 수 있습니다. Claude는 녹음된 모모의 말 가운데서 고르기만 합니다.', (v) => { state.set.helper = v; }),
-        h('p', { class: 'fine' }, h('button', { class: 'plain', disabled: busy, onclick: tidy }, busy ? '정리하고 있어요…' : '연습 기록 정리해 보기')),
-        note && h('p', { class: 'note', 'aria-live': 'polite' }, note),
-        used && h('p', { class: 'fine' }, `이번 달에 ${used.calls}번 썼고, 요금은 약 ${used.dollars.toFixed(3)}달러예요. (어림값)`)],
+      h('h3', {}, 'Claude 도움'), claude,
       h('h3', {}, '도움말'),
       h('ul', {},
         h('li', {}, '큰 화면 놀이에서 스페이스 키나 발표용 리모컨의 다음 단추를 누르면 바로 넘어갑니다. Esc 키를 누르면 멈춥니다.'),

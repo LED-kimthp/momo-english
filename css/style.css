@@ -474,3 +474,6 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .mic-box[data-s=ready] .mic, .tray.pulse .choice:not(:disabled) { outline: 7px solid var(--sun); }
 }
+.parent .key { font: inherit; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 12px; width: 100%; margin-top: 4px; }
+.sheet > .solid { font-size: 22px; padding: 18px 28px; border-radius: 16px; border: 2px solid var(--ink); width: 100%; margin: 14px 0; }
+.sheet button:disabled { opacity: .6; }

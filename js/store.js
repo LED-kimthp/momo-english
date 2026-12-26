@@ -1,6 +1,6 @@
-// 이 기기(브라우저) 안에만 저장합니다. (Claude 도움을 켠 컴퓨터에서 보내는 것은 helper.js에 있습니다)
+// 이 기기(브라우저) 안에만 저장합니다. (Claude 도움을 켰을 때 보내는 것은 helper.js에 있습니다)
 const KEY = 'momo-english-1';
-// pal: 동물 친구, level: grow(조금씩 어렵게) | easy(낱말만), name: 화면에만 보이고 이 기기에만 저장
+// pal: 동물 친구, level: grow(조금씩 어렵게) | easy(짧은 문장), name: 화면에만 보이고 이 기기에만 저장
 const kid = () => ({ name: '', pal: null, level: 'grow', met: false, words: {} });
 const blank = () => ({
   plays: { say: 0, talk: 0, feed: 0, pop: 0 },
@@ -13,7 +13,7 @@ const blank = () => ({
   duo: true,      // 둘이 번갈아 놀기
   kids: [kid(), kid()],
   // mic: hear(음성 인식) | echo(기기 안 녹음) | off
-  // helper: Claude 도움 (키를 넣은 컴퓨터에서만)
+  // helper: Claude 도움 (보호자가 키를 넣은 곳에서만)
   // auto: 손대지 않고 이어지는 큰 화면 놀이 (컴퓨터에서는 기본으로 켜짐), games: 한 번에 할 놀이 수
   set: { korean: true, mic: 'hear', music: true, helper: true, auto: !matchMedia('(pointer: coarse)').matches, games: 4 },
 });
