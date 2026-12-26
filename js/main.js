@@ -263,6 +263,15 @@ document.addEventListener('contextmenu', (e) => { if (e.target.closest('#stage')
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
 findHelper();
-if (location.hash === '#key') { // 어른이 키를 넣으러 온 주소
+// 어른이 키를 넣으러 온 주소 (#key). 놀이가 열려 있던 창에서 눌러도 나오게 합니다.
+function keyRoom() {
+  if (location.hash !== '#key') return false;
+  if (document.querySelector('dialog.parent')) return true;
+  show = null;
+  running?.abort();
+  hush();
   openParent(() => { history.replaceState(null, '', location.pathname + location.search); go('home'); }, true);
-} else go('home');
+  return true;
+}
+addEventListener('hashchange', keyRoom);
+if (!keyRoom()) go('home');

@@ -9,8 +9,12 @@ import { findHelper, forgetKey, hasHelper, ownKey, report, saveKey } from './hel
 
 const SAID = {
   ok: '연결됐어요! 이제 모모가 아이 말을 더 잘 알아들어요.',
-  shape: '키 모양이 아니에요. sk-ant- 로 시작하는 키를 처음부터 끝까지 복사한 뒤 다시 눌러 주세요.',
-  refused: '쓸 수 없는 키예요. 지워졌거나 잘못 복사된 키일 수 있어요. 새 키를 만들어 넣어 주세요.',
+  link: '지금은 인터넷 주소가 복사되어 있어요. 키를 다시 복사한 뒤 한 번 더 눌러 주세요.',
+  empty: '복사된 글이 없어요. 키를 복사한 뒤 다시 눌러 주세요.',
+  cut: '가운데가 점으로 줄여진 키예요. 전체 키는 만들 때 한 번만 보여요. 적어 둔 곳이 없으면 위의 "새 키 만들기"로 새로 만들어 주세요.',
+  other: '다른 회사의 키 같아요. Claude 키는 sk-ant- 로 시작해요.',
+  shape: (n) => `지금 복사된 글은 ${n}자이고, 키가 아니에요. Claude 키는 sk-ant- 로 시작해요. 키를 다시 복사한 뒤 눌러 주세요.`,
+  refused: 'Claude가 받아 주지 않는 키예요. 일부만 복사됐거나 지워진 키일 수 있어요. 새 키를 만들어 넣어 주세요.',
   offline: '지금은 확인하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.',
   full: '이 창에는 저장할 수 없어요. 시크릿 창이 아닌 보통 창에서 열어 주세요.',
 };
@@ -21,7 +25,8 @@ export function openParent(onClose, keyOnly = false) {
   let used = null, note = '', busy = false, said = '', trying = false;
   const put = async (key) => {
     trying = true; said = ''; draw();
-    said = SAID[await saveKey(key)];
+    const why = SAID[await saveKey(key)];
+    said = typeof why === 'function' ? why(key.trim().length) : why;
     save();
     used = await findHelper();
     trying = false; draw();
@@ -74,6 +79,7 @@ export function openParent(onClose, keyOnly = false) {
         h('p', {}, 'Claude API 키를 넣으면 모모가 잘못 알아들은 말도 짐작하고, 딴 이야기도 받아 줍니다. 없어도 놀이는 모두 됩니다.'),
         h('button', { class: 'solid', disabled: trying, onclick: paste }, trying ? '확인하고 있어요…' : '복사한 키 넣기'),
         h('label', { class: 'fine' }, '직접 붙여 넣기 ', h('input', { class: 'key', type: 'password', autocomplete: 'off', placeholder: 'sk-ant-…', disabled: trying, onchange: (e) => { if (e.target.value.trim()) put(e.target.value); } })),
+        h('p', { class: 'fine' }, '키를 적어 둔 곳이 없으면 ', h('a', { href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener noreferrer' }, '새 키 만들기'), '를 누르고, 만들자마자 나오는 긴 글자를 복사해 오세요.'),
         h('p', { class: 'fine' }, '키는 이 브라우저에만 저장되고, Claude를 부를 때 Anthropic에만 보냅니다. 여럿이 쓰는 컴퓨터에는 넣지 마세요. 켜면 브라우저가 받아 적은 아이의 말이 글로 Anthropic에 전송됩니다.'),
       ]),
       said && h('p', { class: 'note', 'aria-live': 'polite' }, said)];

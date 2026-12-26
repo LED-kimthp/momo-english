@@ -25,6 +25,10 @@ test('키가 없으면 아무것도 보내지 않는다', async () => {
 test('모양이 다르거나 거절된 키, 인터넷이 끊긴 때에는 저장하지 않는다', async () => {
   calls = [];
   assert.equal(await H.saveKey('hello'), 'shape');
+  assert.equal(await H.saveKey('https://led-kimthp.github.io/momo-english/key.html'), 'link');
+  assert.equal(await H.saveKey('  '), 'empty');
+  assert.equal(await H.saveKey('sk-ant-api03-abc...wxyz'), 'cut');
+  assert.equal(await H.saveKey('sk-proj-abcdefghijklmnopqrstuvwxyz'), 'other');
   assert.equal(calls.length, 0);
   next = reply(401);
   assert.equal(await H.saveKey(KEY), 'refused');

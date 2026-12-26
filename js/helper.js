@@ -57,9 +57,13 @@ export async function findHelper() {
   const used = usage();
   return { on: mine(), calls: used.calls, dollars: dollars(used) };
 }
-// 키를 넣으면 먼저 맞는 키인지 물어봅니다 (요금이 들지 않는 확인) → ok | shape | refused | offline | full
+// 키를 넣으면 먼저 맞는 키인지 물어봅니다 (요금이 들지 않는 확인) → ok | empty | link | cut | other | shape | refused | offline | full
 export async function saveKey(raw) {
   const key = String(raw || '').replace(/\s/g, '');
+  if (!key) return 'empty';
+  if (/^https?:/i.test(key)) return 'link';
+  if (/^sk-ant/.test(key) && /…|\.\.|\*|•/.test(key)) return 'cut'; // 목록에 줄여 적힌 이름표
+  if (/^(sk-(?!ant)|AIza|gsk_|xai-)/.test(key)) return 'other';
   if (!KEY_SHAPE.test(key)) return 'shape';
   const code = await within(10000, null, async (s) => (await fetch(`${API}models/${MODEL}`, { headers: headers(key), signal: s })).status);
   if (code === 401 || code === 403) return 'refused';

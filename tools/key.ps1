@@ -23,7 +23,7 @@ $said = New-Object Windows.Forms.Label -Property @{ Location = '24,222'; Size = 
 $paste.Add_Click({ if ([Windows.Forms.Clipboard]::ContainsText()) { $box.Text = [Windows.Forms.Clipboard]::GetText().Trim() } else { $said.Text = '복사해 둔 글이 없어요. 키를 먼저 복사해 주세요.' } })
 $save.Add_Click({
   $plain = $box.Text.Trim()
-  if ($plain -notmatch '^sk-ant-[A-Za-z0-9_-]{20,}$') { $said.Text = 'API 키 모양이 아니에요. sk-ant- 로 시작하는 키를 처음부터 끝까지 복사해 주세요.'; return }
+  if ($plain -notmatch '^sk-ant-[A-Za-z0-9_-]{6,}$') { $said.Text = 'API 키 모양이 아니에요. sk-ant- 로 시작하는 키를 처음부터 끝까지 복사해 주세요.'; return }
   try {
     ConvertTo-SecureString $plain -AsPlainText -Force | ConvertFrom-SecureString | Set-Content -LiteralPath $Path -Encoding ascii
     $box.Text = ''

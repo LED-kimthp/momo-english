@@ -45,7 +45,7 @@ curl -fsSL https://github.com/LED-kimthp/momo-english/archive/refs/heads/main.ta
 **가장 쉬운 방법** (맥, 휴대폰, 태블릿, 윈도우 모두)
 
 1. [Claude Console](https://platform.claude.com)에서 만든 API 키를 복사합니다. 한 달 한도를 낮게 정해 두세요.
-2. 아이들이 놀 기기에서 https://led-kimthp.github.io/momo-english/#key 를 열고 **복사한 키 넣기**를 누릅니다. 맞는 키인지 바로 확인합니다.
+2. 아이들이 놀 기기에서 https://led-kimthp.github.io/momo-english/key.html 을 열고 **복사한 키 넣기**를 누릅니다. 맞는 키인지 바로 확인합니다.
 
 키는 그 브라우저에만 저장되고 Anthropic에만 보냅니다. 암호로 바꿔 저장하는 것은 아니니 여럿이 쓰는 컴퓨터에는 넣지 마세요. 보호자 방의 "Claude 도움"에서 끄거나 지울 수 있고, 이번 달에 쓴 횟수와 어림 금액도 보입니다.
 

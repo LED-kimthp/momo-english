@@ -12,7 +12,7 @@ tell() { osascript -e "display dialog \"$1\" with title \"모모랑 영어놀이
 saved() { security find-generic-password -s momo-english -w 2>/dev/null; }
 
 ask_key() {
-  local key shape='^sk-ant-[A-Za-z0-9_-]{20,}$' note="모모가 쓸 Claude API 키를 붙여 넣으세요 (Command+V). 글자는 점으로만 보여요."
+  local key shape='^sk-ant-[A-Za-z0-9_-]{6,}$' note="모모가 쓸 Claude API 키를 붙여 넣으세요 (Command+V). 글자는 점으로만 보여요."
   while :; do
     key=$(osascript -e "text returned of (display dialog \"$note\" with title \"모모 키 넣기\" default answer \"\" with hidden answer buttons {\"키 없이 하기\", \"저장\"} default button 2 cancel button 1)" 2>/dev/null) || return 0
     key=$(printf '%s' "$key" | tr -d '[:space:]')

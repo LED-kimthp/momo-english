@@ -4,7 +4,7 @@ import { REPLIES } from './content.js';
 export const MODEL = 'claude-haiku-5-5';
 export const PRICE = { in: 0.1, out: 0.5 }; // 백만 토큰당 달러 (2026년 12월 기준, 사용량을 어림하는 데만 씁니다)
 export const PER_DAY = 600; // 하루에 부를 수 있는 횟수. 고장이 나도 요금이 불어나지 않게
-export const KEY_SHAPE = /^sk-ant-[A-Za-z0-9_-]{20,}$/;
+export const KEY_SHAPE = /^sk-ant-[A-Za-z0-9_-]{6,}$/; // 길이는 키 종류마다 달라서 따지지 않고, 맞는 키인지는 Claude에게 물어봅니다
 const UNDERSTAND = `You are the ears of Momo, a cartoon friend in a speaking game for Korean children aged 4 and 5 who are learning English.
 Momo said something and the child spoke. A speech recogniser tuned for adult English wrote down what it heard. It is often wrong, so you get several guesses at the same words.
 
