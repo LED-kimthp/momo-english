@@ -14,6 +14,7 @@ import { scenery } from './scenery.js';
 import { askMic, missing } from './speech.js';
 import { auto, isGo } from './turn.js';
 import { startMusic } from './music.js';
+import { findHelper } from './helper.js';
 
 const stage = document.getElementById('stage');
 const wipe = document.getElementById('wipe');
@@ -100,7 +101,8 @@ async function reward(name, room, signal) {
     confetti(el, 24);
     gift.classList.add('open');
     gift.replaceChildren(art(w.art, '', w.ko));
-    word.textContent = w.en;
+    word.textContent = w.its;
+    word.classList.add(w.its.length > 14 ? 'longest' : 'longer');
     ko.textContent = w.ko;
     fx('star');
     momo.act('jump').catch(() => {});
@@ -260,4 +262,5 @@ addEventListener('keydown', (e) => { // 어른이 멈출 때
 document.addEventListener('contextmenu', (e) => { if (e.target.closest('#stage')) e.preventDefault(); });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
+findHelper();
 go('home');

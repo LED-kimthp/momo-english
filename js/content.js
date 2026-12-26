@@ -240,6 +240,49 @@ export const LINES = {
   'found-you': 'There you are! Peekaboo!',
 };
 
+// 따라 말할 문장 ----------------------------------------------------------
+// id: 들려줄 음성, key: 꼭 들려야 하는 낱말, step: 1 짧은 문장 | 2 조금 긴 문장
+// reply·act: 그 말을 들은 모모가 하는 대답과 몸짓. 말하면 무슨 일이 일어나는지 알 수 있게 합니다.
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const be = (ko) => `${ko}${(ko.charCodeAt(ko.length - 1) - 0xac00) % 28 ? '이에요' : '예요'}!`;
+const COUNT_KO = ['', '한', '두', '세', '네', '다섯'];
+const CRY_KO = { cow: '음매', duck: '꽥꽥', dog: '멍멍', cat: '야옹', pig: '꿀꿀', lion: '어흥', frog: '개굴개굴' };
+const itsLine = (w) => ({ id: `its-${w.id}`, art: w.art, en: w.its, ko: be(w.ko), key: w, step: 1, word: w.id, reply: SOUNDS.some((s) => s.id === w.id) ? [`said-${w.id}`] : null, act: 'jump' });
+const wantLine = (w) => ({ id: `want-${w.id}`, art: w.art, en: w.want, ko: `${w.ko} 주세요!`, key: w, step: 1, word: w.id, reply: ['here-you-are', `its-${w.id}`], act: 'wave' });
+const countLine = (w, n) => ({ id: `n-${n}-${w.id}`, art: w.art, n, en: n === 1 ? `One ${w.en}!` : `${cap(number(n).en)} ${w.many}!`, ko: `${w.ko} ${COUNT_KO[n]} ${w.theme === 'animals' ? '마리' : '개'}!`, key: w, step: 1, word: w.id, reply: null, act: 'jump' });
+const colorLine = ([pic, id]) => ({ id: `itc-${id}`, art: pic, en: `It's ${id}!`, ko: be(color(id).ko), key: { ...color(id), en: id }, step: 1, reply: [`likec-${id}`], act: 'dance' });
+const cryLine = (s) => ({ id: `said-${s.id}`, art: word(s.id).art, en: `The ${s.id} says, ${s.s}!`, ko: `${word(s.id).ko}${be(word(s.id).ko).includes('이에요') ? '은' : '는'} ${CRY_KO[s.id]}!`, key: word(s.id), step: 2, word: s.id, reply: PETS.some((p) => p.id === s.id) ? [`wow-${s.id}`] : null, act: 'jump' });
+const askLine = (q) => ({ id: `ask-${q.id}`, art: q.art, en: q.q, ko: q.ko, key: { en: q.keys[0], hear: q.keys }, step: ['dance', 'jump', 'fly', 'how', 'hide'].includes(q.id) ? 1 : 2, word: q.food, reply: [`ans-${q.id}`], act: q.act });
+
+export const SENTENCES = [
+  ...WORDS.map(itsLine), ...byTheme('food').map(wantLine), ...COUNTABLE.flatMap((w) => [1, 2, 3, 4, 5].map((n) => countLine(w, n))),
+  ...COLORS.map((c) => colorLine(COLORED.find((x) => x[1] === c.id))), ...SOUNDS.map(cryLine), ...ASKS.map(askLine),
+];
+export const sentence = (id) => SENTENCES.find((s) => s.id === id);
+// 따라 말해요는 할 때마다 다른 장면에서 문장을 고릅니다
+const from = (test) => SENTENCES.filter((s) => test(s.id, s));
+export const SCENES = [
+  from((id, s) => /^(want|ask-like)-/.test(id) || (s.n > 1 && word(s.word).theme === 'food')),
+  from((id, s) => !id.startsWith('ask') && s.word && word(s.word).theme === 'animals' && s.n !== 1),
+  from((id) => id.startsWith('ask-') && !id.startsWith('ask-like')),
+  from((id, s) => id.startsWith('itc-') || (id.startsWith('its-') && ['go', 'sky'].includes(word(s.word).theme)) || (s.word === 'star' && s.n > 1)),
+];
+
+// 아이가 딴 이야기를 할 때 모모가 받아 주는 말 --------------------------------
+// Claude는 이 안에서 고르기만 하고 새 말을 짓지 않습니다. 그래서 늘 모모 목소리이고, 준비하지 않은 말은 나오지 않습니다.
+export const REPLIES = [
+  ...ASKS.map((q) => ({ id: `ans-${q.id}`, act: q.act, text: q.a, when: `asks Momo "${q.q}"` })),
+  ...FEELINGS.map((f) => ({ id: `feel-${f.id}`, act: f.act, text: f.reply, when: `says they are ${f.id}` })),
+  ...[
+    ['sad-no', 'hug', 'is scared, hurt, upset or lonely, or wants their mum or dad'],
+    ['you-like-it', 'jump', 'tells Momo about something they like, have, saw or did'],
+    ['hello', 'wave', 'says hello'],
+    ['share-yes', 'hug', 'thanks or praises Momo, or says they love Momo'],
+    ['okay-no', 'wave', "says no, does not want to, or does not know"],
+    ['nice-2', 'wave', 'clearly says something to Momo that no other line fits'],
+  ].map(([id, act, when]) => ({ id, act, text: LINES[id], when })),
+];
+
 // 음성 목록 --------------------------------------------------------------
 // who: momo(모모) / kid(따라 할 질문을 들려주는 다른 목소리)
 export function clips() {
@@ -293,4 +336,3 @@ export function clips() {
   for (const [id, text] of Object.entries(LINES)) add(id, text);
   return out;
 }
-const cap = (s) => s[0].toUpperCase() + s.slice(1);

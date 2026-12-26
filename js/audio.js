@@ -106,11 +106,14 @@ function robot(text, signal) { // 음성 파일을 못 읽을 때만 기기의 �
 }
 
 // say('w-cat', signal) 또는 say(['yes-1', 'its-cat'], signal)
-export async function say(ids, signal) {
+// onPlay(id, 초): 소리가 나기 시작할 때
+export const textOf = (ids) => [ids].flat().map((id) => TEXT.get(id)).filter(Boolean).join(' ');
+export async function say(ids, signal, onPlay) {
   for (const id of [ids].flat()) {
     let buffer = null;
     try { buffer = await load(id); } catch { /* 아래에서 대신 말함 */ }
     if (signal?.aborted) throw aborted();
+    onPlay?.(id, buffer?.duration || 1.5);
     if (buffer) await playBuffer(buffer, signal, !id.startsWith('ask-'));
     else await robot(TEXT.get(id), signal);
   }

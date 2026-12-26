@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { pick, normalize, score } from '../js/match.js';
-import { WORDS, COLORS, NUMBERS, FEELINGS, ASKS, LETTERS, COLORED, clips } from '../js/content.js';
+import { pick, normalize, score, covered, whole } from '../js/match.js';
+import { WORDS, COLORS, NUMBERS, FEELINGS, ASKS, LETTERS, COLORED, SENTENCES, SCENES, REPLIES, sentence, clips } from '../js/content.js';
 
 const ans = (list) => list.map((x) => ({ id: x.id ?? x.n, en: x.en ?? x.id, hear: x.hear }));
 
@@ -59,4 +59,23 @@ test('흔한 말은 그 말만 했을 때만 글자로 인정', () => {
   assert.ok(score('yes yes', S) > 0.4);
   assert.equal(score('yes I like it', S), 0);
   assert.equal(score('S', S), 1);
+});
+
+test('따라 말할 문장마다 같은 말의 음성, 그림, 모모의 대답이 있다', () => {
+  const text = new Map(clips().map((c) => [c.id, c.text]));
+  for (const s of SENTENCES) {
+    assert.equal(text.get(s.id), s.en, s.id);
+    assert.ok(fs.existsSync(new URL(`../art/${s.art}.svg`, import.meta.url)), s.art);
+    for (const id of s.reply || []) assert.ok(text.has(id), id);
+    assert.ok(whole([s.en], s, 0.99), s.en);
+  }
+  for (const r of REPLIES) assert.equal(text.get(r.id), r.text, r.id);
+  for (const s of SCENES) assert.ok(s.filter((x) => x.step === 1).length >= 5);
+});
+test('낱말만 말한 것과 문장으로 말한 것을 구별한다', () => {
+  const s = sentence('want-milk');
+  assert.deepEqual(covered('milk', s), [false, true, false]);
+  assert.ok(!whole(['milk'], s) && whole(['milk please'], s) && !whole(['some please'], s));
+  assert.ok(whole(['it is a cat'], sentence('its-cat')));
+  assert.ok(!whole(['pizza'], sentence('ask-like-pizza')));
 });

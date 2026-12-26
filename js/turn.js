@@ -5,6 +5,7 @@ import { fx, hush, say } from './audio.js';
 import { listen, mode } from './speech.js';
 import { state } from './store.js';
 import { tuneMusic } from './music.js';
+import { helping, understand } from './helper.js';
 
 const MIC = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="4" width="16" height="25" rx="8" fill="currentColor"/><path d="M9 22v2a15 15 0 0 0 30 0v-2M24 39v6M16 45h16" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" fill="none"/></svg>';
 const TALK = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c11.600 0 20 7 20 16s-8.400 16-20 16c-2 0-4-.2-5.800-.6L8 43l2.400-9C6.500 31 4 27 4 22 4 13 12.400 6 24 6z" fill="currentColor"/><path d="M15 22.500l6 6L33.500 17" stroke="var(--mic)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
@@ -23,11 +24,12 @@ export function micButton() {
   const el = h('div', { class: 'mic-box' }, btn, label);
   const m = {
     el, btn,
-    set(s) { // rest(쉬는 중) | ready(눌러 주세요) | listen(듣는 중)
+    set(s) { // rest(쉬는 중) | think(생각하는 중) | ready(눌러 주세요) | listen(듣는 중)
       const none = mode() === 'none';
       el.dataset.s = s;
       icon.innerHTML = none ? TALK : MIC;
       label.textContent = s === 'listen' ? (none ? '크게 말해 봐요' : '듣고 있어요')
+        : s === 'think' ? '생각하고 있어요'
         : s === 'ready' ? (none ? '말하고 눌러요' : '누르고 말해요') : ' ';
       btn.setAttribute('aria-label', none ? '말했어요' : '마이크');
     },
@@ -53,7 +55,8 @@ function nap(signal) {
   });
 }
 
-// → { by: 'voice', heard, match, text, blob, changed } | { by: 'tap', id } | { by: 'button' } | { by: 'auto' } | { by: 'skip' }
+// question: 모모가 한 말, chat: 딴 이야기를 하면 모모가 받아 줄지 (Claude 도움이 켜졌을 때 r.reply = { id, act })
+// → { by: 'voice', heard, match, text, blob, changed, reply } | { by: 'tap', id } | { by: 'button' } | { by: 'auto' } | { by: 'skip' }
 //   auto: 마이크 없이 말할 시간만 준 경우
 export async function takeTurn(options) {
   const r = await once(options);
@@ -62,7 +65,7 @@ export async function takeTurn(options) {
   return r;
 }
 
-function once({ mic, momo, answers = [], choices = [], prompt = [], again = null, skip = null, signal, needMic = true }) {
+function once({ mic, momo, answers = [], choices = [], prompt = [], again = null, skip = null, signal, needMic = true, onText, enough, onPlay, question = '', chat = false }) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(aborted());
     const ac = new AbortController();
@@ -86,8 +89,16 @@ function once({ mic, momo, answers = [], choices = [], prompt = [], again = null
       }
       mic?.set('listen');
       ear(true);
-      const r = await listen({ answers, signal: ac.signal, onLevel: mic?.level });
-      if (!ac.signal.aborted) done({ by: 'voice', ...r });
+      const r = await listen({ answers, signal: ac.signal, onLevel: mic?.level, onText, enough });
+      if (ac.signal.aborted) return;
+      if (r.heard && !r.match && r.guesses?.length && answers.length && helping()) { // 못 알아들은 말은 Claude에게 한 번 더 물어봅니다 (길어야 3초)
+        mic?.set('think');
+        momo?.listening(false);
+        momo?.thinking(true);
+        try { Object.assign(r, await understand(r.guesses, answers, { question, chat, signal: ac.signal })); } finally { momo?.thinking(false); }
+        if (ac.signal.aborted) return;
+      }
+      done({ by: 'voice', ...r });
     };
 
     // 문제를 들려주고, 한참 조용하면 다시 들려줍니다.
@@ -96,10 +107,10 @@ function once({ mic, momo, answers = [], choices = [], prompt = [], again = null
       ac.signal.addEventListener('abort', () => talk.abort(), { once: true });
       quiet = () => talk.abort();
       try {
-        await say(prompt, talk.signal);
+        await say(prompt, talk.signal, onPlay);
         if (needMic) mic?.set('ready');
         if (needMic && auto()) { tuneMusic({ hearing: true }); await wait(HUSH, talk.signal); begin(); return; }
-        for (let i = 0; i < 3 && again; i++) { await wait(9000, talk.signal); await say(again, talk.signal); }
+        for (let i = 0; i < 3 && again; i++) { await wait(9000, talk.signal); await say(again, talk.signal, onPlay); }
       } catch { /* 아이가 먼저 시작함 */ }
     })();
 

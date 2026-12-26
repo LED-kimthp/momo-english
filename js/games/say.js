@@ -1,73 +1,92 @@
-// 따라 말해요: 듣고 → 따라 말하기. 다섯 낱말이면 끝. 틀렸다는 말은 하지 않습니다.
-// 둘이 놀 때는 번갈아 두 번씩, 마지막 하나는 함께 외칩니다.
+// 따라 말해요: 문장을 듣고 → 따라 말하면 → 모모가 그 뜻대로 대답하거나 움직입니다. 다섯 문장이면 끝.
+// 낱말만 말해도 받아 주고, 틀렸다는 말은 하지 않습니다. 둘이 놀 때는 번갈아 두 번씩, 마지막 하나는 함께 외칩니다.
 import { h, art, topBar, bump, one, wait } from '../ui.js';
-import { THEMES, byTheme } from '../content.js';
+import { SCENES } from '../content.js';
 import { state, save, practice, tried } from '../store.js';
 import { say, playBlob, preload, fx } from '../audio.js';
+import { whole } from '../match.js';
+import { createLine } from '../line.js';
 import { createMomo } from '../momo.js';
 import { createCrew, grows } from '../crew.js';
 import { auto, micButton, takeTurn } from '../turn.js';
 
 export const YES = ['yes-1', 'yes-2', 'yes-3', 'yes-4', 'yes-5'];
 const ROUNDS = 5;
+// 문장 그림: 개수를 말하는 문장은 그만큼 보여 줍니다
+export const picture = (s) => (s.n > 1 ? h('span', { class: `flock n${s.n}` }, Array.from({ length: s.n }, () => art(s.art))) : art(s.art, '', s.ko));
+export const target = (s) => [{ ...s.key, id: s.id, say: s.en }];
 
 export async function play(root, { signal, home, finish }) {
-  const theme = THEMES[state.theme++ % THEMES.length];
+  const scene = SCENES[state.theme++ % SCENES.length];
   save();
   const crew = createCrew(root, signal, state.plays.say % 2);
   const last = ROUNDS - 1;
-  const words = [];
-  for (let i = 0; i < ROUNDS; i++) { // 아이마다 덜 해 본 말을 고릅니다
-    const left = byTheme(theme).filter((w) => !words.includes(w));
-    words.push(...practice(left, 1, crew.duo && i < last ? crew.kid(i) : undefined));
+  const lines = [];
+  for (let i = 0; i < ROUNDS; i++) { // 아이마다 단계에 맞고 덜 해 본 문장을 고릅니다. 같은 낱말은 되도록 한 번만
+    const kid = crew.duo && i < last ? crew.kid(i) : undefined;
+    const step = grows(kid) && !(crew.duo && i === last) && (i % 2 || i === 2) ? 2 : 1;
+    const left = scene.filter((s) => !lines.includes(s));
+    const fresh = left.filter((s) => !s.word || !lines.some((l) => l.word === s.word));
+    const fit = [fresh.filter((s) => s.step === step), fresh, left].find((l) => l.length);
+    lines.push(...practice(fit, 1, kid));
   }
-  preload([...words.flatMap((w) => [`w-${w.id}`, `its-${w.id}`]), ...YES, 'again-1', 'again-2', 'your-turn', 'louder', 'together', 'try-together', 'nice-1']);
-  const practiced = state.plays.say >= 3; // 익숙해지면 뒤쪽은 문장으로
+  preload([...lines.flatMap((s) => [s.id, ...(s.reply || [])]), ...YES, 'again-1', 'again-2', 'your-turn', 'louder', 'together', 'try-together', 'nice-1']);
 
-  const bar = topBar(words.length, home, crew.el);
+  const bar = topBar(lines.length, home, crew.el);
   const momo = createMomo(signal);
   const mic = micButton();
   const pic = h('button', { class: 'pic', 'aria-label': '다시 듣기' });
-  const en = h('p', { class: 'en', lang: 'en' });
+  const line = createLine('en');
   const ko = h('p', { class: 'ko' });
   const skip = h('button', { class: 'skip', hidden: true }, '다음');
   root.append(bar.el, h('div', { class: 'scene say' },
-    h('div', { class: 'card' }, pic, en, state.set.korean && ko),
+    h('div', { class: 'card' }, pic, line.el, state.set.korean && ko),
     h('div', { class: 'dock' }, momo.el, h('div', { class: 'dock-mic' }, mic.el, skip))));
 
-  for (const [i, w] of words.entries()) {
+  for (const [i, s] of lines.entries()) {
     const together = crew.duo && i === last;
     const kid = crew.duo && !together ? crew.kid(i) : undefined;
-    const full = practiced && (crew.duo ? !!kid && grows(kid) && i >= 2 : i >= 3);
-    const model = full ? `its-${w.id}` : `w-${w.id}`;
     if (together) await crew.both(); else await crew.turn(i);
-    pic.replaceChildren(art(w.art, '', w.ko));
-    en.textContent = full ? w.its : w.en;
-    en.className = `en ${en.textContent.length > 11 ? 'longer' : en.textContent.length > 7 ? 'long' : ''}`;
-    ko.textContent = w.ko;
+    pic.replaceChildren(picture(s));
+    line.set(s);
+    ko.textContent = s.ko;
     skip.hidden = true;
     bump(pic.parentElement, 'arrive');
     fx('whoosh');
     const replay = new AbortController();
     pic.addEventListener('click', () => bump(pic, 'squish'), { signal: replay.signal });
 
-    let prompt = [`its-${w.id}`, model, ...(i === 0 && !crew.duo ? ['your-turn'] : [])];
+    let prompt = [s.id, ...(i === 0 && !crew.duo ? ['your-turn'] : [])];
     let misses = 0;
     for (;;) {
-      const r = await takeTurn({ mic, momo, answers: [w], choices: [{ id: 'replay', el: pic }], prompt, again: model, skip, signal });
-      if (r.by === 'tap') { prompt = [model]; continue; }
+      line.clear();
+      const r = await takeTurn({ mic, momo, answers: target(s), choices: [{ id: 'replay', el: pic }], prompt, again: s.id, skip, signal,
+        onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99) });
+      if (r.by === 'tap') { prompt = [s.id]; continue; }
       if (r.changed) { prompt = ['your-turn']; continue; }
-      if (r.by === 'skip') { await say(`its-${w.id}`, signal); break; }
+      if (r.by === 'skip') { await say(s.id, signal); break; }
 
-      const good = r.by === 'button' || r.by === 'auto' || r.blob || r.match;
-      if (r.by === 'voice' && r.heard && !r.blob && !together) tried(w.id, !!r.match, kid);
-      if (good) {
-        if (r.blob) { await say('that-is-you', signal); await playBlob(r.blob, signal); await say(model, signal); }
+      const all = r.match?.guessed || whole(r.guesses || [], s);
+      if (r.by === 'voice' && r.heard && !r.blob && !together) {
+        tried(s.id, !!all, kid);
+        if (s.word) tried(s.word, !!r.match, kid);
+      }
+      // 낱말만 말했으면 한 번만 더 문장으로 (쉬운 단계나 함께 말할 때는 낱말만으로도 충분)
+      if (r.match && !all && !misses && grows(kid) && !together) {
+        misses++;
+        fx('star');
+        bump(pic, 'squish');
+        prompt = ['yes-1', 'again-2', s.id];
+        continue;
+      }
+      if (r.by === 'button' || r.by === 'auto' || r.blob || r.match || all) {
+        if (r.blob) { await say('that-is-you', signal); await playBlob(r.blob, signal); await say(s.id, signal, line.sing); }
+        line.full();
         fx('star');
         bar.add();
         bump(pic, 'hop');
-        const cheer = momo.act(together ? 'dance' : 'jump');
-        await say([one(YES), `its-${w.id}`], signal);
+        const cheer = momo.act(together ? 'dance' : s.act);
+        await say(s.reply || [one(YES)], signal);
         await cheer;
         break;
       }
@@ -78,15 +97,15 @@ export async function play(root, { signal, home, finish }) {
         fx('star');
         bar.add();
         const cheer = momo.act('wave');
-        await say([enough ? 'nice-1' : 'try-together', `its-${w.id}`], signal);
+        await say([enough ? 'nice-1' : 'try-together', s.id], signal, line.sing);
         await cheer;
         break;
       }
       skip.hidden = auto();
-      prompt = [r.heard ? 'again-1' : 'louder', model];
+      prompt = [r.heard ? 'again-1' : 'louder', s.id];
     }
     replay.abort();
-    await wait(250, signal);
+    await wait(350, signal);
   }
   finish();
 }

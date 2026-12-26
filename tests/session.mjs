@@ -40,7 +40,7 @@ function pretend({ how, hand, fast, store }) {
       st(() => { if (T.music) T.loud++; }, 40); // 아이 말을 들을 때 음악이 켜져 있으면 안 됩니다
       this.t = setTimeout(() => {
         k++;
-        const said = how === 'mix' ? [right(), 'blah blah', null, right()][k % 4] : right();
+        const said = how === 'mix' ? [right(), 'blah blah', null, right().split(' ').pop(), right()][k % 5] : right();
         T.log.push(`아이: ${said}`);
         if (said === null) { this.onerror?.({ error: 'no-speech' }); this.onend?.(); return; }
         this.onspeechstart?.();
@@ -77,7 +77,7 @@ function look() {
     if (r.left < -3 || r.top < -3 || r.right > innerWidth + 3 || r.bottom > innerHeight + 3) bad.push(`화면 밖 ${b.className} ${b.textContent.slice(0, 14)}`);
     if (m && /choice|plate|\ben\b/.test(b.className) && !b.classList.contains('eaten') && Math.min(r.right, m.right) - Math.max(r.left, m.left) > 8 && Math.min(r.bottom, m.bottom) - Math.max(r.top, m.top) > 8) bad.push(`마이크와 겹침 ${b.className}`);
   }
-  return { room: $('.room').dataset.room + ($('.reward') ? ' 선물' : ''), card: !!$('.turn-card:not([hidden])'), ready: document.body.classList.contains('hearing'), cover: !!$('.cover'),
+  return { room: $('.room').dataset.room + ($('.reward') ? ' 선물' : ''), card: !!$('.turn-card:not([hidden])'), ready: document.body.classList.contains('hearing'), mark: $('.momo.thinking') ? ' 생각' : $('.says .both') ? ' 문장' : $('.w.said') ? ' 불' : '', cover: !!$('.cover'),
     moving: !!$('.act-fly, .act-fly1'), bad, end: T.end || !!($('.play-all') && !$('.cover')), T: { ...T, log: T.log.slice(-6) } };
 }
 
@@ -101,10 +101,23 @@ const CASES = [
   ['손으로-둘이-뒤', PHONE, { how: 'good', hand: 'pop,talk' }, duo(0, { set: { auto: false } })],
   ['손으로-혼자', TABLET, { how: 'mix', hand: 'say,feed' }, byHand()],
   ['손으로-혼자-뒤', TABLET, { how: 'mix', hand: 'pop,talk' }, byHand()],
+  ['도움-큰화면', TV, { how: 'mix', claude: true }, duo(0)],
+  ['도움-큰화면-뒤', TV, { how: 'mix', claude: true }, duo(2)],
+  ['도움-휴대폰-뒤', PHONE, { how: 'mix', claude: true }, duo(2, { topic: 1 })],
 ].filter(([n]) => n.startsWith(match));
 
 const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', svg: 'image/svg+xml', mp3: 'audio/mpeg', woff2: 'font/woff2', png: 'image/png', json: 'application/json' };
+// 가짜 Claude 도움: 주소에 ?claude 가 있는 창에서만 켜집니다. 딴 이야기 받아 주기, 알아맞히기, 모르겠음이 번갈아 나옵니다.
+let turn = 0, helped = 0;
 const server = http.createServer((req, res) => {
+  if (req.url.startsWith('/helper/')) {
+    const on = !!req.headers.referer?.includes('claude');
+    const list = [{ index: null, reply: 'you-like-it' }, { index: 0, reply: null }, { index: null, reply: 'ans-like-banana' }, { index: null, reply: null }];
+    const out = req.url.endsWith('status') ? { on, calls: 0, dollars: 0 } : (helped++, list[turn++ % list.length]);
+    req.resume();
+    setTimeout(() => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(out)), 150);
+    return;
+  }
   const f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
   if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404).end(); return; }
   res.writeHead(200, { 'content-type': MIME[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-store' });
@@ -136,7 +149,7 @@ async function run([name, [width, height], how, store]) {
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, s);
   await send('Page.enable', {}, s);
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${pretend})(${JSON.stringify({ ...how, fast: FAST, store })})` }, s);
-  await send('Page.navigate', { url: base }, s);
+  await send('Page.navigate', { url: base + (how.claude ? '?claude' : '') }, s);
   await wait(1200);
   await ask("document.querySelector('.start')?.click()");
   const t0 = Date.now(), rooms = [], bad = new Set(), seen = new Set();
@@ -148,8 +161,8 @@ async function run([name, [width, height], how, store]) {
       last = r;
       if (rooms.at(-1) !== r.room) rooms.push(r.room);
       if (!r.moving && same > 2) for (const b of r.bad) bad.add(`${r.room}: ${b}`);
-      const key = r.room + (r.card ? ' 차례' : '');
-      if (shots && !r.cover && same > 2 && !seen.has(key) && (r.ready || r.card || /home|선물/.test(r.room))) {
+      const key = r.room + (r.card ? ' 차례' : '') + r.mark;
+      if (shots && !r.cover && same > 2 && !seen.has(key) && (r.ready || r.card || r.mark || /home|선물/.test(r.room))) {
         seen.add(key);
         const { data } = await send('Page.captureScreenshot', { format: 'jpeg', quality: 75 }, s);
         if (data) fs.writeFileSync(path.join(shots, `${name} ${key}.jpg`), Buffer.from(data, 'base64'));
@@ -176,5 +189,6 @@ await Promise.race([gone, wait(4000)]);
 p.kill();
 server.close();
 try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* 크롬이 아직 쥐고 있으면 임시 폴더에 남습니다 */ }
+if (!match || match.startsWith('도움')) console.log(`Claude 도움을 부른 횟수 ${helped}`);
 console.log(failed ? `${failed}가지 상황에 문제가 있어요` : '모두 끝까지 놀았어요');
 process.exit(failed ? 1 : 0);

@@ -48,6 +48,19 @@ export function score(heard, answer) {
   return best >= 0.6 ? best * 0.8 : 0;
 }
 
+// 문장에서 어느 낱말을 말했는지 → [true, false, ...] (s: { en, key }, key는 꼭 들려야 하는 낱말)
+export function covered(heard, { en, key }) {
+  const said = ` ${normalize(heard)} `.replace(/ it is /g, ' its ').replace(/ they are /g, ' theyre ').trim().split(' ');
+  const close = (a, b) => a === b || (Math.min(a.length, b.length) >= 4 && 1 - distance(a, b) / Math.max(a.length, b.length) >= 0.6) || a === `${b}s` || b === `${a}s`;
+  const main = key && score(heard, key) > 0.4 ? normalize(key.en).split(' ') : [];
+  return en.split(' ').map((w) => { const n = normalize(w); return main.some((k) => close(n, k)) || said.some((x) => close(n, x)); });
+}
+// 문장으로 말했다고 볼 수 있는지: 중요한 낱말이 들리고, 나머지도 어느 정도(enough) 들렸을 때
+export const whole = (list, s, enough = 0.6) => list.some((t) => {
+  const c = covered(t, s);
+  return score(t, s.key) > 0.4 && c.filter(Boolean).length / c.length >= enough;
+});
+
 // answers: [{ id, en, hear, also }]  →  { id, score } | null
 export function pick(alternatives, answers) {
   let best = null;

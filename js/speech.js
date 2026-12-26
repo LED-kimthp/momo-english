@@ -35,30 +35,32 @@ export async function askMic() {
 }
 
 // → { heard, match, text, blob, changed }  changed: 듣는 방식이 바뀌었으니 다시 물어봐 주세요
-export async function listen({ answers = [], signal, onLevel } = {}) {
+// onText(글): 듣는 동안 받아 적은 말, enough(글들): 이만하면 다 말한 것인지 (문장을 기다릴 때)
+export async function listen({ answers = [], signal, onLevel, onText, enough } = {}) {
   const how = mode();
   route('play-and-record');
   try {
-    if (how === 'hear') return await recognize(answers, signal);
+    if (how === 'hear') return await recognize(answers, signal, onText, enough);
     if (how === 'echo') return await record(signal, onLevel);
     return { heard: false, match: null, changed: true };
   } finally { route('playback'); }
 }
 
-function recognize(answers, signal) {
+const SETTLE = 550; // 알아들은 뒤에도 아이가 말을 이어 가는지 잠깐 기다립니다
+function recognize(answers, signal, onText, enough) {
   return new Promise((resolve) => {
     const r = new SR();
     r.lang = 'en-US';
     r.interimResults = true;
     r.continuous = false;
     r.maxAlternatives = 5;
-    let text = '', heard = false, over = false, last = null;
+    let text = '', heard = false, over = false, last = null, guesses = [], settle = 0;
     const done = (extra = {}) => {
       if (over) return;
       over = true;
-      clearTimeout(stop); clearTimeout(kill);
+      clearTimeout(stop); clearTimeout(kill); clearTimeout(settle);
       try { r.abort(); } catch { /* 이미 끝남 */ }
-      resolve({ heard, match: last, text, ...extra });
+      resolve({ heard, match: last, text, guesses, ...extra });
     };
     const stop = setTimeout(() => { try { r.stop(); } catch { done(); } }, 8000);
     const kill = setTimeout(done, 10500);
@@ -67,11 +69,14 @@ function recognize(answers, signal) {
     r.onresult = (e) => {
       const alts = [];
       let final = false;
+      const said = Array.from(e.results, (res) => res[0].transcript.trim()).join(' ').trim(); // 이어서 한 말 전체
       for (const res of e.results) { for (const alt of res) alts.push(alt.transcript); final ||= res.isFinal; }
-      if (alts.some((t) => t.trim())) { heard = true; text = alts[0]; }
+      if (alts.some((t) => t.trim())) { heard = true; text = said; guesses = [...new Set([said, ...alts.map((t) => t.trim())].filter(Boolean))].slice(0, 5); onText?.(said); }
       last = pick(alts, answers) || last;
-      // 확실히 알아들었으면 바로 반응하고, 애매하면 말이 끝날 때까지 기다립니다.
-      if (last?.score >= 0.95 || final) done();
+      // 말이 끝났으면 바로, 확실히 알아들었으면 말을 끊지 않게 잠깐 기다렸다가 반응합니다.
+      clearTimeout(settle);
+      if (final) done();
+      else if (enough ? enough(guesses) : last?.score >= 0.95) settle = setTimeout(done, SETTLE);
     };
     r.onnomatch = () => { heard = true; };
     r.onerror = (e) => {

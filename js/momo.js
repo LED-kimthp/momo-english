@@ -63,6 +63,7 @@ export function createMomo(signal, cls = '') {
   return {
     el, look,
     listening(on) { el.classList.toggle('listening', on); },
+    thinking(on) { el.classList.toggle('thinking', on); },
     happy(on) { el.classList.toggle('happy', on); },
     gape(v) { hold = v; mouth(0); },
     // 몸으로 대답하기

@@ -1,16 +1,30 @@
 // 보호자 방: 톱니바퀴를 1초 넘게 꾹 눌러야 열립니다.
 import { h } from './ui.js';
-import { WORDS } from './content.js';
+import { WORDS, SENTENCES } from './content.js';
 import { state, save, reset } from './store.js';
 import { retryMic, denied, missing } from './speech.js';
 import { TINT } from './crew.js';
 import { tuneMusic } from './music.js';
+import { findHelper, hasHelper, report } from './helper.js';
 
 export function openParent(onClose) {
   const box = h('dialog', { class: 'parent' });
+  let used = null, note = '', busy = false;
+  // 이름은 보내지 않고, 돌아온 글에만 이 기기에서 이름을 넣어 보여 줍니다
+  const tidy = async () => {
+    const team = state.duo ? state.kids.map((k, i) => ({ label: i ? '둘째 아이' : '첫째 아이', name: k.name, words: k.words })) : [{ label: '우리 아이', name: '', words: state.words }];
+    const send = team.map(({ label, words }) => ({ label, words: [...WORDS, ...SENTENCES].filter((w) => words[w.id]).sort((a, b) => words[b.id].t - words[a.id].t).slice(0, 60).map((w) => ({ word: w.en, tried: words[w.id].t, understood: words[w.id].o })) }));
+    if (!send.some((k) => k.words.length)) { note = '아직 연습한 낱말이 없어요. 한번 놀고 나서 눌러 주세요.'; draw(); return; }
+    busy = true; draw();
+    note = (await report(send)) || '지금은 정리하지 못했어요. 잠시 뒤에 다시 눌러 주세요.';
+    for (const k of team) if (k.name) note = note.replaceAll(k.label, k.name);
+    busy = false;
+    used = await findHelper();
+    draw();
+  };
   const draw = () => {
     const record = (title, words) => {
-      const seen = WORDS.filter((w) => words[w.id]).map((w) => ({ w, ...words[w.id] }));
+      const seen = [...SENTENCES, ...WORDS].filter((w) => words[w.id]).map((w) => ({ w, ...words[w.id] }));
       const good = seen.filter((s) => s.o / s.t >= 0.6), more = seen.filter((s) => s.o / s.t < 0.6);
       return [title && h('h4', {}, title), h('dl', {}, h('dt', {}, '잘하는 말'), h('dd', { lang: 'en' }, list(good)), h('dt', {}, '더 해 볼 말'), h('dd', { lang: 'en' }, list(more)))];
     };
@@ -23,7 +37,7 @@ export function openParent(onClose) {
       h('label', {}, '말하기 ', h('select', { onchange: (e) => { k.level = e.target.value; save(); } },
         h('option', { value: 'easy', selected: k.level === 'easy' }, '쉬운 낱말만 (4세 추천)'),
         h('option', { value: 'grow', selected: k.level !== 'easy' }, '조금씩 어렵게 (5세 추천)'))));
-    const list = (arr) => (arr.length ? arr.map((s) => s.w.en).join(', ') : '아직 없어요');
+    const list = (arr) => (arr.length ? arr.map((s) => s.w.en).join(' · ') : '아직 없어요');
     const mic = (v, title, note) => h('label', { class: 'opt' },
       h('input', { type: 'radio', name: 'mic', value: v, checked: state.set.mic === v, onchange: () => { state.set.mic = v; retryMic(); save(); } }),
       h('span', {}, h('b', {}, title), note));
@@ -49,8 +63,13 @@ export function openParent(onClose) {
       h('label', { class: 'opt' },
         h('input', { type: 'checkbox', checked: state.set.korean, onchange: (e) => { state.set.korean = e.target.checked; save(); } }),
         h('span', {}, h('b', {}, '한국어 뜻 보여 주기'))),
-      h('h3', {}, '연습한 낱말'),
+      h('h3', {}, '연습한 문장과 낱말'),
       state.duo ? state.kids.map((k, i) => record(called(k, i), k.words)) : record('', state.words),
+      hasHelper() && [h('h3', {}, 'Claude 도움'),
+        check(state.set.helper, '못 알아들은 말을 짐작하고, 딴 이야기도 받아 주기', '브라우저가 받아 적은 글을 Anthropic의 Claude에게 보냅니다. 아이 이름과 목소리는 따로 보내지 않지만, 아이가 말한 내용에 이름이 들어 있으면 함께 갈 수 있습니다. Claude는 녹음된 모모의 말 가운데서 고르기만 합니다.', (v) => { state.set.helper = v; }),
+        h('p', { class: 'fine' }, h('button', { class: 'plain', disabled: busy, onclick: tidy }, busy ? '정리하고 있어요…' : '연습 기록 정리해 보기')),
+        note && h('p', { class: 'note', 'aria-live': 'polite' }, note),
+        used && h('p', { class: 'fine' }, `이번 달에 ${used.calls}번 썼고, 요금은 약 ${used.dollars.toFixed(3)}달러예요. (어림값)`)],
       h('h3', {}, '도움말'),
       h('ul', {},
         h('li', {}, '큰 화면 놀이에서 스페이스 키나 발표용 리모컨의 다음 단추를 누르면 바로 넘어갑니다. Esc 키를 누르면 멈춥니다.'),
@@ -69,4 +88,5 @@ export function openParent(onClose) {
   box.addEventListener('close', () => { box.remove(); onClose?.(); });
   document.body.append(box);
   box.showModal();
+  findHelper().then((s) => { if (s.on && box.isConnected) { used = s; draw(); } });
 }
