@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#58B4F5"/><g transform="translate(256 292) scale(1.42) translate(-150 -172)">
+
+  
+  <g class="m-all">
+    <g class="m-ear-l">
+  <path d="M118 112C84 104 34 66 38 30 41 2 112 34 136 98Z" fill="#FF822D"/>
+  <path d="M110 97C88 87 54 58 57 39 60 25 102 54 119 92Z" fill="#FFB48A"/></g>
+    <g transform="translate(300 0) scale(-1 1)"><g class="m-ear-r">
+  <path d="M118 112C84 104 34 66 38 30 41 2 112 34 136 98Z" fill="#FF822D"/>
+  <path d="M110 97C88 87 54 58 57 39 60 25 102 54 119 92Z" fill="#FFB48A"/></g></g>
+    <ellipse cx="110" cy="296" rx="32" ry="15" fill="#D65A10"/>
+    <ellipse cx="190" cy="296" rx="32" ry="15" fill="#D65A10"/>
+    <g class="m-body">
+      <path d="M126 88c0-20 12-26 14-42 8 8 10 14 11 22 5-9 12-13 20-15-3 14 2 22 6 36z" fill="#FF822D"/>
+      <path d="M150 78c74 0 114 60 114 126 0 66-48 94-114 94S36 270 36 204C36 138 76 78 150 78z" fill="#FF822D"/>
+      <path d="M36.500 196C35 268 82 298 150 298s115-30 113.500-102C258 250 212 276 150 276S42 250 36.500 196z" fill="#E8661A" opacity=".55"/>
+      <ellipse cx="150" cy="262" rx="62" ry="32" fill="#FFD9A8"/>
+      <path d="M58 150l14 7M52 170l15 4M242 150l-14 7M248 170l-15 4" stroke="#D65A10" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <path class="m-arm-l" d="M58 214C38 222 28 238 30 256" stroke="#E8661A" stroke-width="25" stroke-linecap="round" fill="none"/>
+    <path class="m-arm-r" d="M242 214C262 222 272 238 270 256" stroke="#E8661A" stroke-width="25" stroke-linecap="round" fill="none"/>
+    <ellipse cx="78" cy="196" rx="17" ry="11" fill="#FF5D73" opacity=".65"/>
+    <ellipse cx="222" cy="196" rx="17" ry="11" fill="#FF5D73" opacity=".65"/>
+    <g class="m-eye"><circle cx="112" cy="154" r="29" fill="#fff"/><g class="m-pupil"><circle cx="114" cy="157" r="16" fill="#321B41"/><circle cx="120" cy="150" r="5.500" fill="#fff"/></g></g>
+    <g class="m-eye"><circle cx="188" cy="154" r="29" fill="#fff"/><g class="m-pupil"><circle cx="186" cy="157" r="16" fill="#321B41"/><circle cx="192" cy="150" r="5.500" fill="#fff"/></g></g>
+    
+    
+    <g class="m-mouth">
+      <path d="M112 202q38 10 76 0c4 0 6 3 6 7 0 32-20 54-44 54s-44-22-44-54c0-4 2-7 6-7z" fill="#321B41"/>
+      <path d="M124 246c8-12 44-12 52 0-7 11-16 17-26 17s-19-6-26-17z" fill="#FF5D73"/>
+      <path d="M164 206l13-2.500v13c0 3-2 5-5 5h-3c-3 0-5-2-5-5z" fill="#fff"/>
+    </g>
+  </g>
+</g></svg>

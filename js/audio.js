@@ -1,0 +1,160 @@
+// 영어 음성 재생 + 효과음. 음성은 audio/*.mp3, 효과음은 그 자리에서 만들어 냅니다.
+import { asset, aborted } from './ui.js';
+import { clips } from './content.js';
+
+const TEXT = new Map(clips().map((c) => [c.id, c.text]));
+const cache = new Map();
+const levels = new Set();
+let ctx, voiceBus, meter, fxBus, now = null;
+
+export const context = () => ctx;
+export const onLevel = (fn, signal) => { levels.add(fn); signal?.addEventListener('abort', () => levels.delete(fn), { once: true }); };
+
+export function route(type) { // iPhone 무음 스위치·통화 스피커 문제를 피하기 위한 설정
+  try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* 지원 안 함 */ }
+}
+
+export function unlock() {
+  if (!ctx) {
+    route('playback');
+    ctx = new (globalThis.AudioContext || globalThis.webkitAudioContext)();
+    voiceBus = ctx.createGain();
+    meter = ctx.createAnalyser();
+    meter.fftSize = 512;
+    voiceBus.connect(meter).connect(ctx.destination);
+    fxBus = ctx.createGain();
+    fxBus.gain.value = 0.5;
+    fxBus.connect(ctx.destination);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) ctx.resume(); });
+  }
+  return ctx.resume();
+}
+
+async function bytes(url) {
+  if (url.startsWith('data:')) return Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0)).buffer;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  return r.arrayBuffer();
+}
+export function load(id) {
+  if (!cache.has(id)) {
+    const p = bytes(asset(`audio/${id}.mp3`)).then((b) => ctx.decodeAudioData(b));
+    p.catch(() => cache.delete(id));
+    cache.set(id, p);
+  }
+  return cache.get(id);
+}
+export const preload = (ids) => ids.forEach((id) => load(id).catch(() => {}));
+
+export function hush() { now?.(); }
+
+function mouth(on) {
+  if (!on) { levels.forEach((f) => f(0)); return; }
+  const buf = new Uint8Array(meter.fftSize);
+  const tick = () => {
+    if (!now) { levels.forEach((f) => f(0)); return; }
+    meter.getByteTimeDomainData(buf);
+    let sum = 0;
+    for (const v of buf) sum += ((v - 128) / 128) ** 2;
+    const v = Math.min(1, Math.sqrt(sum / buf.length) * 4.5);
+    levels.forEach((f) => f(v));
+    requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+function playBuffer(buffer, signal, lips) {
+  return new Promise((ok, no) => {
+    if (signal?.aborted) return no(aborted());
+    hush();
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(voiceBus);
+    const end = () => {
+      if (now !== end) return;
+      now = null;
+      try { src.stop(); } catch { /* 이미 끝남 */ }
+      signal?.removeEventListener('abort', end);
+      signal?.aborted ? no(aborted()) : ok();
+    };
+    now = end;
+    src.onended = end;
+    // 소리 장치가 멈춰 있어도 놀이가 멈추지 않게
+    setTimeout(end, buffer.duration * 1000 + 700);
+    signal?.addEventListener('abort', end, { once: true });
+    src.start();
+    if (lips) mouth(true);
+  });
+}
+
+function robot(text, signal) { // 음성 파일을 못 읽을 때만 기기의 목소리를 씁니다
+  return new Promise((ok, no) => {
+    if (!globalThis.speechSynthesis || !text) return ok();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    u.rate = 0.85;
+    const t = setTimeout(ok, 5000);
+    u.onend = u.onerror = () => { clearTimeout(t); ok(); };
+    signal?.addEventListener('abort', () => { speechSynthesis.cancel(); clearTimeout(t); no(aborted()); }, { once: true });
+    speechSynthesis.speak(u);
+  });
+}
+
+// say('w-cat', signal) 또는 say(['yes-1', 'its-cat'], signal)
+export async function say(ids, signal) {
+  for (const id of [ids].flat()) {
+    let buffer = null;
+    try { buffer = await load(id); } catch { /* 아래에서 대신 말함 */ }
+    if (signal?.aborted) throw aborted();
+    if (buffer) await playBuffer(buffer, signal, !id.startsWith('ask-'));
+    else await robot(TEXT.get(id), signal);
+  }
+}
+export async function playBlob(blob, signal) {
+  let buffer;
+  try { buffer = await ctx.decodeAudioData(await blob.arrayBuffer()); } catch { return; }
+  await playBuffer(buffer, signal, false);
+}
+
+// 효과음 -----------------------------------------------------------------
+function tone(f, { to = f, t = 0.15, at = 0, type = 'sine', v = 0.5 } = {}) {
+  const s = ctx.currentTime + at;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f, s);
+  o.frequency.exponentialRampToValueAtTime(Math.max(20, to), s + t);
+  g.gain.setValueAtTime(0.0001, s);
+  g.gain.exponentialRampToValueAtTime(v, s + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, s + t);
+  o.connect(g).connect(fxBus);
+  o.start(s);
+  o.stop(s + t + 0.02);
+}
+function noise({ t = 0.1, at = 0, f = 1800, v = 0.5, q = 0.8 } = {}) {
+  const s = ctx.currentTime + at;
+  const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * t), ctx.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
+  const src = ctx.createBufferSource();
+  src.buffer = b;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'bandpass'; lp.frequency.value = f; lp.Q.value = q;
+  const g = ctx.createGain();
+  g.gain.value = v;
+  src.connect(lp).connect(g).connect(fxBus);
+  src.start(s);
+}
+const FX = {
+  tap: () => tone(520, { to: 700, t: 0.09, v: 0.3 }),
+  pop: () => { noise({ t: 0.09, f: 1500, v: 1.2 }); tone(420, { to: 90, t: 0.12, v: 0.5 }); },
+  star: () => [784, 988, 1319].forEach((f, i) => tone(f, { at: i * 0.08, t: 0.28, type: 'triangle', v: 0.4 })),
+  no: () => tone(260, { to: 200, t: 0.18, type: 'triangle', v: 0.35 }),
+  mic: () => tone(660, { to: 990, t: 0.12, v: 0.3 }),
+  munch: () => [0, 0.17, 0.34].forEach((at) => noise({ at, t: 0.1, f: 900, v: 1.4, q: 1.4 })),
+  boing: () => tone(180, { to: 560, t: 0.24, type: 'triangle', v: 0.45 }),
+  whoosh: () => noise({ t: 0.45, f: 600, v: 0.7, q: 0.5 }),
+  burp: () => { for (let i = 0; i < 9; i++) tone(105 - i * 4 + (i % 2) * 22, { to: 70, at: i * 0.045, t: 0.07, type: 'sawtooth', v: 0.4 }); },
+  tada: () => { [523, 659, 784].forEach((f, i) => tone(f, { at: i * 0.11, t: 0.2, type: 'triangle', v: 0.4 })); [1047, 784, 659].forEach((f) => tone(f, { at: 0.36, t: 0.7, type: 'triangle', v: 0.28 })); },
+};
+export function fx(name) { if (ctx) FX[name]?.(); }

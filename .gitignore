@@ -1,0 +1,7 @@
+node_modules/
+clips.json
+*.onnx
+voices.bin
+__pycache__/
+.DS_Store
+Thumbs.db
