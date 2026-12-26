@@ -32,6 +32,8 @@ test('모양이 다르거나 거절된 키, 인터넷이 끊긴 때에는 저장
   assert.equal(calls.length, 0);
   next = reply(401);
   assert.equal(await H.saveKey(KEY), 'refused');
+  next = reply(400);
+  assert.equal(await H.saveKey(KEY), 'scope');
   next = async () => { throw new TypeError('offline'); };
   assert.equal(await H.saveKey(KEY), 'offline');
   assert.equal(H.hasHelper(), false);

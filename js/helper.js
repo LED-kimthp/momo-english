@@ -57,7 +57,7 @@ export async function findHelper() {
   const used = usage();
   return { on: mine(), calls: used.calls, dollars: dollars(used) };
 }
-// 키를 넣으면 먼저 맞는 키인지 물어봅니다 (요금이 들지 않는 확인) → ok | empty | link | cut | other | shape | refused | offline | full
+// 키를 넣으면 먼저 맞는 키인지 물어봅니다 (요금이 들지 않는 확인) → ok | empty | link | cut | other | shape | refused | scope | offline | full
 export async function saveKey(raw) {
   const key = String(raw || '').replace(/\s/g, '');
   if (!key) return 'empty';
@@ -67,6 +67,7 @@ export async function saveKey(raw) {
   if (!KEY_SHAPE.test(key)) return 'shape';
   const code = await within(10000, null, async (s) => (await fetch(`${API}models/${MODEL}`, { headers: headers(key), signal: s })).status);
   if (code === 401 || code === 403) return 'refused';
+  if (code === 400) return 'scope'; // 작업 공간이 정해지지 않은 키 (Scope: Organization)
   if (code !== 200) return 'offline';
   if (!write(KEY, key)) return 'full';
   refused = false;
