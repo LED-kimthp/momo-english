@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { pick, normalize } from '../js/match.js';
+import { pick, normalize, score } from '../js/match.js';
 import { WORDS, COLORS, NUMBERS, FEELINGS, ASKS, LETTERS, COLORED, clips } from '../js/content.js';
 
 const ans = (list) => list.map((x) => ({ id: x.id ?? x.n, en: x.en ?? x.id, hear: x.hear }));
@@ -51,4 +51,12 @@ test('모든 말에 음성 파일이, 모든 그림에 그림 파일이 있다',
   for (const id of ids) assert.ok(fs.existsSync(new URL(`audio/${id}.mp3`, root)), `audio/${id}.mp3`);
   const art = [...WORDS, ...LETTERS, ...FEELINGS, ...ASKS].map((x) => x.art).concat(COLORED.map((c) => c[0]));
   for (const a of art) assert.ok(fs.existsSync(new URL(`art/${a}.svg`, root)), `art/${a}.svg`);
+});
+
+test('흔한 말은 그 말만 했을 때만 글자로 인정', () => {
+  const S = { id: 's', en: 'S', hear: ['s', 'sun'], alone: ['yes', 'es'] };
+  assert.ok(score('yes', S) > 0.4);
+  assert.ok(score('yes yes', S) > 0.4);
+  assert.equal(score('yes I like it', S), 0);
+  assert.equal(score('S', S), 1);
 });

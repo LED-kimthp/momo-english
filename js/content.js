@@ -151,6 +151,8 @@ export const ASKS = [
 // 이어지는 대화 ----------------------------------------------------------
 // 크기와 소리를 둘 다 물어볼 수 있는 동물
 export const PETS = [['lion', 'big'], ['cow', 'big'], ['frog', 'small'], ['duck', 'small'], ['cat', 'small']].map(([id, size]) => ({ id, size }));
+// 아이가 고르는 동물 친구
+export const PALS = ['cat', 'dog', 'rabbit', 'bear', 'lion', 'elephant', 'pig', 'frog', 'monkey'];
 export const SIZES = [{ id: 'big', hear: ['pig', 'beg', 'bic', 'bigger', 'large'] }, { id: 'small', hear: ['smol', 'smaller', 'little', 'mall', 'smile'] }];
 export const YESNO = [
   { id: 'yes', en: 'yes', art: 'thumbs-up', ko: '네', hear: ['yeah', 'yep', 'ya', 'i do', 'i can', 'i like', 'i love', 'okay', 'ok', 'sure', 'chess', 'guess', 'less'] },

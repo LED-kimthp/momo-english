@@ -77,13 +77,13 @@ const STAR = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3.5c1.3 0
 const HOME = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5 4.5 18.2c-1 .9-.4 2.6 1 2.6H8v11.7C8 34 9 35 10.500 35H16v-8.500a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2V35h5.500c1.500 0 2.500-1 2.500-2.500V20.800h2.500c1.400 0 2-1.700 1-2.600z" fill="currentColor"/></svg>';
 
 // 놀이 화면 위쪽: 집으로 단추 + 별 다섯 개
-export function topBar(total, onHome) {
+export function topBar(total, onHome, side) {
   const stars = Array.from({ length: total }, () => h('span', { class: 'star', html: STAR }));
   const row = h('div', { class: 'stars', role: 'img', 'aria-label': `별 ${total}개 중 0개` }, stars);
   let n = 0;
   return {
     el: h('header', { class: 'top' },
-      h('button', { class: 'round home', 'aria-label': '집으로', html: HOME, onclick: onHome }), row),
+      h('button', { class: 'round home', 'aria-label': '집으로', html: HOME, onclick: onHome }), row, side),
     add() {
       if (n >= total) return;
       stars[n++].classList.add('on');

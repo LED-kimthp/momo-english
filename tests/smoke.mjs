@@ -35,7 +35,8 @@ async function run(name, size, setup, body) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   if (setup.speech) await page.addInitScript(fakeSpeech);
-  if (setup.store) await page.addInitScript((s) => { if (!localStorage.getItem('momo-english-1')) localStorage.setItem('momo-english-1', JSON.stringify(s)); }, setup.store);
+  const store = { duo: false, ...setup.store, set: { auto: false, ...setup.store?.set } }; // 손으로 혼자 노는 방식. 두 아이와 저절로 놀기는 session.mjs에서 봅니다
+  await page.addInitScript((s) => { if (!localStorage.getItem('momo-english-1')) localStorage.setItem('momo-english-1', JSON.stringify(s)); }, store);
   const shot = async (n) => {
     if (shots) await page.screenshot({ path: `${shots}/${size}-${name}-${n}.png` });
     // 화면 밖으로 나간 단추가 없는지

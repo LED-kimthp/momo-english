@@ -11,6 +11,7 @@ const SR = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 const canRecord = () => !!(navigator.mediaDevices?.getUserMedia && globalThis.MediaRecorder);
 let srBroken = false;
 let micDenied = false;
+let noMic = false;
 
 export function mode() {
   if (state.set.mic === 'off' || micDenied) return 'none';
@@ -18,7 +19,20 @@ export function mode() {
   return canRecord() ? 'echo' : 'none';
 }
 export const denied = () => micDenied;
-export function retryMic() { micDenied = false; srBroken = false; }
+export const missing = () => noMic;
+export function retryMic() { micDenied = false; srBroken = false; noMic = false; }
+
+// 큰 화면 놀이를 시작할 때 어른이 있는 동안 허용을 받고, 마이크가 있는지도 봅니다
+export async function askMic() {
+  if (mode() === 'none' || !navigator.mediaDevices?.getUserMedia) return;
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+    s.getTracks().forEach((t) => t.stop());
+  } catch (e) {
+    micDenied = true;
+    noMic = e?.name === 'NotFoundError';
+  }
+}
 
 // → { heard, match, text, blob, changed }  changed: 듣는 방식이 바뀌었으니 다시 물어봐 주세요
 export async function listen({ answers = [], signal, onLevel } = {}) {

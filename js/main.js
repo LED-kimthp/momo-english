@@ -1,6 +1,6 @@
 import { h, art, bump, confetti, wait, tapped, calm } from './ui.js';
 import { state, save } from './store.js';
-import { unlock, say, preload, hush, fx } from './audio.js';
+import { context, unlock, say, preload, hush, fx } from './audio.js';
 import { createMomo } from './momo.js';
 import { openParent } from './parent.js';
 import * as stickers from './stickers.js';
@@ -8,6 +8,12 @@ import * as sayGame from './games/say.js';
 import * as talk from './games/talk.js';
 import * as feed from './games/feed.js';
 import * as pop from './games/pop.js';
+import * as pals from './games/pals.js';
+import { badge, kids } from './crew.js';
+import { scenery } from './scenery.js';
+import { askMic, missing } from './speech.js';
+import { auto, isGo } from './turn.js';
+import { startMusic } from './music.js';
 
 const stage = document.getElementById('stage');
 const wipe = document.getElementById('wipe');
@@ -17,12 +23,25 @@ const ROOMS = {
   feed: { play: feed.play, color: '#FFB3CF' },
   pop: { play: pop.play, color: '#BFE9FF' },
   stickers: { play: stickers.play, color: '#A5E3F7' },
+  pals: { play: pals.play, color: '#3CC9A7' },
   home: { play: home, color: '#7FD4F2' },
 };
 
+// 큰 화면 놀이: 놀이 몇 가지를 손대지 않고 이어서 합니다. 첫 놀이는 매번 바뀝니다.
+const LIST = ['say', 'feed', 'talk', 'pop'];
+let show = null; // { list, at }
+function newShow() {
+  const k = state.show++ % LIST.length;
+  save();
+  show = { list: [...LIST.slice(k), ...LIST.slice(0, k)].slice(0, state.set.games), at: 0 };
+}
+
 let running = null;
 let lock = null;
+let entering = '';
 async function go(name, from) {
+  if (from && entering === name) return; // 문이 커지는 동안 또 눌러도 처음부터 다시 하지 않습니다
+  entering = '';
   running?.abort();
   hush();
   const ac = new AbortController();
@@ -31,18 +50,20 @@ async function go(name, from) {
   const room = ROOMS[name];
   if (from && !calm()) { // 문이 커지면서 방으로 들어갑니다
     const r = from.getBoundingClientRect();
+    entering = name;
     wipe.style.background = room.color;
     const at = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
     await wipe.animate([{ clipPath: `circle(0 at ${at})`, opacity: 1 }, { clipPath: `circle(150vmax at ${at})`, opacity: 1 }], { duration: 480, easing: 'ease-in', fill: 'forwards' }).finished;
     if (signal.aborted) return;
+    entering = '';
   }
-  const root = h('section', { class: `room ${name}`, 'data-room': name });
+  const root = h('section', { class: `room ${name}`, 'data-room': name }, scenery(name === 'pals' ? 'talk' : name));
   stage.replaceChildren(root);
   document.querySelector('meta[name=theme-color]').content = room.color;
   if (from && !calm()) wipe.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' });
-  const goHome = (e) => { fx('tap'); go('home', e?.currentTarget); };
+  const goHome = (e) => { show = null; fx('tap'); go('home', e?.currentTarget); };
   try {
-    await room.play(root, { signal, home: goHome, finish: () => reward(name, root, signal) });
+    await room.play(root, { signal, home: goHome, next: () => go('home'), finish: () => reward(name, root, signal) });
   } catch (e) {
     if (e?.name !== 'AbortError') { console.error(e); if (name !== 'home') go('home'); }
   }
@@ -59,14 +80,21 @@ async function reward(name, room, signal) {
   const next = h('div', { class: 'row', hidden: true });
   const el = h('div', { class: 'reward' }, h('div', { class: 'burst-bg' }), h('div', { class: 'prize' }, gift, word, state.set.korean && ko), next, momo.el);
   room.replaceChildren(el);
+  const team = kids();
+  if (team.length) el.append(h('div', { class: 'crew cheer' }, team.map(badge)));
   confetti(el);
   fx('tada');
   if (w) {
     preload([`its-${w.id}`]);
     momo.act('dance').catch(() => {});
-    const open = tapped(gift, signal);
-    say('present', signal).catch(() => {});
-    await open;
+    if (auto()) { // 하나, 둘, 셋! 다 같이 세면 선물이 열립니다
+      await say('present', signal);
+      for (const n of [1, 2, 3]) { bump(gift, 'hop'); fx('boing'); await say(`cnt-${n}`, signal); await wait(260, signal); }
+    } else {
+      const open = tapped(gift, signal);
+      say('present', signal).catch(() => {});
+      await open;
+    }
     hush();
     fx('pop');
     confetti(el, 24);
@@ -82,6 +110,12 @@ async function reward(name, room, signal) {
     momo.act('dance').catch(() => {});
     await say('all-done', signal);
   }
+  if (show) {
+    if (show.list[show.at] === name) show.at++;
+    await wait(1600, signal);
+    go('home');
+    return;
+  }
   const btn = (label, cls, fn) => h('button', { class: `big ${cls}`, onclick: fn }, label);
   next.append(
     btn('또 할래!', 'solid', () => { fx('tap'); go(name); }),
@@ -89,12 +123,6 @@ async function reward(name, room, signal) {
     btn('집으로', 'plain', (e) => { fx('tap'); go('home', e.currentTarget); }));
   next.hidden = false;
 }
-
-const HILLS = `<svg class="hills" viewBox="0 0 1200 500" preserveAspectRatio="none" aria-hidden="true">
-  <path d="M0 210C180 90 380 60 620 120s420 70 580-30v400H0z" fill="#58CF8C"/>
-  <path d="M0 330c260-90 520-90 760-40s330 40 440 0v210H0z" fill="#2FB46C"/></svg>`;
-const CLOUDS = `<svg class="clouds" viewBox="0 0 600 200" aria-hidden="true"><g fill="#fff">
-  <path d="M60 90c-22 0-30-28-8-36 2-24 38-30 48-8 24-6 38 22 22 38-6 6-14 6-22 6z"/><path opacity=".8" d="M430 60c-18 0-26-24-6-30 2-20 32-24 40-6 20-4 32 18 18 30-4 6-12 6-18 6z"/></g></svg>`;
 
 async function home(root, { signal }) {
   const momo = createMomo(signal);
@@ -104,11 +132,13 @@ async function home(root, { signal }) {
       h('span', { class: 'sign' }, title));
     el.addEventListener('click', async () => {
       if (root.dataset.leaving) return;
+      if (show && show.list[show.at] !== name) show = null; // 직접 고르면 고른 놀이만
       root.dataset.leaving = '1';
       fx('whoosh');
       el.classList.add('opened');
       const line = say(`go-${name}`, signal).catch(() => {});
       await Promise.all([line, wait(420, signal).catch(() => {})]);
+      if (signal.aborted) return; // 그사이 어른이 멈췄음
       go(name, el.firstElementChild);
     });
     return el;
@@ -116,14 +146,21 @@ async function home(root, { signal }) {
   const n = state.stickers.length;
   const gear = h('button', { class: 'gear', 'aria-label': '보호자 방 (꾹 누르기)' }, h('i', { class: 'fill' }), '보호자');
   let hold = 0;
-  const open = () => openParent();
+  const open = () => { // 어른이 설정하는 동안에는 저절로 이어지지 않게 멈춥니다
+    show = null;
+    running?.abort();
+    hush();
+    openParent(() => go('home'));
+  };
   gear.addEventListener('pointerdown', () => { gear.classList.add('holding'); hold = setTimeout(() => { gear.classList.remove('holding'); open(); }, 1200); });
   for (const t of ['pointerup', 'pointerleave', 'pointercancel']) gear.addEventListener(t, () => { clearTimeout(hold); gear.classList.remove('holding'); });
   gear.addEventListener('contextmenu', (e) => e.preventDefault());
   gear.addEventListener('click', (e) => { if (e.detail === 0) open(); }); // 키보드·화면 읽기 도구
 
-  root.append(h('div', { html: CLOUDS + HILLS, class: 'back' }), gear,
+  const team = kids();
+  root.append(gear,
     h('h1', { class: 'title' }, h('span', {}, '모모랑'), ' ', h('span', {}, '영어놀이')),
+    team.length > 0 && h('div', { class: 'crew house' }, team.map(badge)),
     h('div', { class: 'yard' },
       h('div', { class: 'doors' },
         door('say', '따라 말해요', [art('parrot'), art('musical-notes', 'mini')]),
@@ -137,14 +174,39 @@ async function home(root, { signal }) {
   momo.el.addEventListener('click', () => { momo.act('jump').catch(() => {}); fx('boing'); });
   preload(['go-say', 'go-talk', 'go-feed', 'go-pop', 'go-stickers']);
 
-  if (!started) await start(root, momo, signal);
+  if (show) for (const n of show.list.slice(0, show.at)) root.querySelector(`.door.${n}`).append(h('span', { class: 'did' }, art('star')));
+  if (!started) {
+    await start(root, momo, signal);
+    if (auto()) newShow();
+    if (state.duo && !kids().length) { go('pals'); return; }
+  } else if (show && state.duo && !kids().length) { go('pals'); return; }
+  if (!auto()) return;
+  if (missing()) root.append(h('p', { class: 'mic-note' }, '마이크가 없어서 말할 시간만 드려요. 마이크를 꽂고 새로고침하면 말을 알아들어요.'));
+  if (show && show.at < show.list.length) {
+    await wait(missing() && show.at === 0 ? 4000 : 1100, signal);
+    root.querySelector(`.door.${show.list[show.at]}`).click();
+    return;
+  }
+  if (show) { // 다 놀았어요
+    show = null;
+    confetti(root);
+    fx('tada');
+    momo.act('dance').catch(() => {});
+    await say(['all-done', 'again-no'], signal);
+  }
+  const more = h('button', { class: 'play-all', html: PLAY });
+  more.append('이어서 놀기');
+  more.addEventListener('click', () => { newShow(); fx('star'); go('home'); });
+  addEventListener('keydown', (e) => { if (isGo(e)) { e.preventDefault(); more.click(); } }, { signal });
+  root.append(more);
 }
+const PLAY = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 7.500c0-2.700 3-4.300 5.200-2.800l17 12.300c1.900 1.400 1.900 4.200 0 5.600l-17 12.300C15 36.500 12 34.900 12 32.200z" fill="currentColor"/></svg>';
 
 let started = false;
 // 브라우저는 한 번 누른 뒤에야 소리를 낼 수 있어서 시작 단추가 필요합니다.
 async function start(root, momo, signal) {
   root.classList.add('waiting');
-  const btn = h('button', { class: 'start' }, h('span', { html: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 7.500c0-2.700 3-4.300 5.200-2.800l17 12.300c1.900 1.400 1.900 4.200 0 5.600l-17 12.300C15 36.500 12 34.900 12 32.200z" fill="currentColor"/></svg>' }), '시작');
+  const btn = h('button', { class: 'start' }, h('span', { html: PLAY }), '시작');
   const ua = navigator.userAgent;
   const inApp = /KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\//i.test(ua);
   const kakao = /KAKAOTALK/i.test(ua);
@@ -153,12 +215,25 @@ async function start(root, momo, signal) {
       ? ['여기서는 마이크가 안 될 수 있어요. ', kakao && location.protocol === 'https:'
         ? h('a', { href: `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}` }, '크롬·사파리로 열기')
         : '크롬이나 사파리로 열어 주세요.']
-      : '마이크는 따라 말하기와 대답하기에 써요. 자세한 내용은 보호자 방에 있어요.');
+      : auto() ? '한 번만 누르면 끝까지 저절로 이어져요. 마이크를 물으면 허용해 주세요. 말소리는 브라우저의 음성 인식(구글 등)이 처리할 수 있어요.'
+        : '마이크는 따라 말하기와 대답하기에 써요. 자세한 내용은 보호자 방에 있어요.');
   const cover = h('div', { class: 'cover' }, btn, note);
   root.append(cover);
-  await tapped(btn, signal);
+  btn.focus({ preventScroll: true }); // 리모컨이나 엔터 키로도 시작
+  const press = tapped(btn, signal);
+  press.catch(() => {});
+  if (auto()) { // 소리가 이미 허용된 창이면 누르지 않아도 시작합니다
+    unlock().catch(() => {});
+    await wait(1500, signal);
+    if (context().state !== 'running') await press;
+  } else await press;
   started = true;
   await unlock();
+  if (auto()) {
+    if (innerWidth > innerHeight && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    await Promise.race([askMic(), wait(20000, signal)]);
+  }
+  startMusic();
   fx('star');
   cover.remove();
   root.classList.remove('waiting');
@@ -178,6 +253,9 @@ if ('serviceWorker' in navigator && !globalThis.__PACK__ && location.protocol.st
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden) hush();
   else if (started && lock?.released) { try { lock = await navigator.wakeLock.request('screen'); } catch { /* 괜찮음 */ } }
+});
+addEventListener('keydown', (e) => { // 어른이 멈출 때
+  if (e.key === 'Escape' && started && !document.querySelector('dialog[open], .play-all')) { show = null; go('home'); }
 });
 document.addEventListener('contextmenu', (e) => { if (e.target.closest('#stage')) e.preventDefault(); });
 document.addEventListener('gesturestart', (e) => e.preventDefault());

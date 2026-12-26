@@ -1,23 +1,34 @@
 // 냠냠 먹여요: 듣고 고르기. 끌어다 먹여도 되고, 톡 눌러도 됩니다.
+// 큰 화면 놀이에서는 음식 이름이나 개수를 말하면 그 접시가 모모 입으로 날아갑니다.
 import { h, art, topBar, bump, some, shuffle, one, wait, calm } from '../ui.js';
-import { byTheme, FEED_COUNTABLE } from '../content.js';
+import { byTheme, number, FEED_COUNTABLE } from '../content.js';
 import { state, practice, tried } from '../store.js';
 import { say, preload, fx } from '../audio.js';
 import { createMomo } from '../momo.js';
+import { createCrew, grows } from '../crew.js';
+import { auto, micButton, takeTurn } from '../turn.js';
 
 export async function play(root, { signal, home, finish }) {
-  const bar = topBar(5, home);
+  const crew = createCrew(root, signal, state.plays.feed % 2);
+  const bar = topBar(5, home, crew.el);
+  const mic = micButton();
   const momo = createMomo(signal);
   const line = h('p', { class: 'line', lang: 'en' });
   const table = h('div', { class: 'table' });
-  root.append(bar.el, h('div', { class: 'scene feed' }, h('div', { class: 'bubble order' }, line), momo.el, table));
+  root.append(bar.el, h('div', { class: 'scene feed' }, h('div', { class: 'bubble order' }, line), momo.el, table, auto() && mic.el));
   const counts = Math.min(3, state.plays.feed); // 놀이를 할수록 "두 개, 세 개" 문제가 늘어납니다
-  preload(['yum-1', 'yum-2', 'yum-3']);
+  preload(['yum-1', 'yum-2', 'yum-3', 'again-2', 'louder', 'together']);
   await momo.act('wave');
 
   const singles = practice(byTheme('food'), 5);
   for (let i = 0; i < 5; i++) {
-    const counting = i >= 5 - counts;
+    const together = crew.duo && i === 4;
+    const kid = crew.duo && !together ? crew.kid(i) : undefined;
+    const counting = i >= 5 - counts && grows(kid);
+    line.textContent = '';
+    line.parentElement.classList.add('empty');
+    table.replaceChildren();
+    if (together) await crew.both(); else await crew.turn(i);
     let order, text, plates;
     if (counting) {
       const w = one(FEED_COUNTABLE), n = 2 + Math.floor(Math.random() * 3);
@@ -33,6 +44,7 @@ export async function play(root, { signal, home, finish }) {
         .map((x) => ({ right: x === w, name: `its-${x.id}`, w: x, n: 1 }));
     }
     line.textContent = text;
+    line.parentElement.classList.remove('empty');
     bump(line.parentElement, 'arrive');
     for (const [j, p] of plates.entries()) {
       p.el = h('button', { class: 'plate', 'aria-label': `${p.w.ko}${p.n > 1 ? ` ${p.n}개` : ''}`, style: { '--i': j } },
@@ -43,16 +55,17 @@ export async function play(root, { signal, home, finish }) {
 
     let prompt = [order];
     for (;;) {
-      const p = await choose(plates, prompt, order, momo, signal);
+      const p = auto() ? await tell(plates, prompt, order, { mic, momo, signal }) : await choose(plates, prompt, order, momo, signal);
       if (!p.right) {
         fx('no');
-        if (!counting) tried(singles[i].id, false);
+        if (!counting) tried(singles[i].id, false, kid);
+        p.el.disabled = true;
         bump(p.el, 'shake');
         await say(p.name, signal);
         prompt = [order];
         continue;
       }
-      if (!counting) tried(p.w.id, true);
+      if (!counting) tried(p.w.id, true, kid);
       await eat(p.el, momo, signal);
       bar.add();
       await Promise.all([say([`yum-${1 + Math.floor(Math.random() * 3)}`, p.name], signal), momo.act('munch')]);
@@ -63,6 +76,23 @@ export async function play(root, { signal, home, finish }) {
   fx('burp');
   await Promise.all([momo.act('hug'), wait(700, signal)]);
   finish();
+}
+
+// 말로 고르기: 못 알아들어도 두세 번이면 알맞은 접시로 넘어갑니다
+async function tell(plates, first, order, { mic, momo, signal }) {
+  let prompt = first, misses = 0;
+  for (;;) {
+    const open = plates.filter((p) => !p.el.disabled);
+    const counting = plates.some((p) => p.n > 1);
+    const answers = open.map((p) => (counting ? { id: p.name, en: number(p.n).en, hear: number(p.n).hear } : { id: p.name, en: p.w.en, hear: p.w.hear }));
+    const r = await takeTurn({ mic, momo, answers, choices: open.map((p) => ({ id: p.name, el: p.el })), prompt, signal });
+    if (r.changed) { prompt = [order]; continue; }
+    const said = open.find((p) => p.name === (r.by === 'tap' ? r.id : r.match?.id));
+    if (said) return said;
+    misses++;
+    if (r.by !== 'voice' || r.blob || (r.heard && misses >= 2) || misses >= 3) return open.find((p) => p.right);
+    prompt = [r.heard ? 'again-2' : 'louder', order];
+  }
 }
 
 // 톡 누르기와 끌기를 함께 받습니다

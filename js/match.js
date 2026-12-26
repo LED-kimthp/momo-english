@@ -34,6 +34,8 @@ export function score(heard, answer) {
   const names = [answer.en, ...(answer.also || [])].map(normalize);
   if (names.some((n) => has(text, n))) return 1;
   if ((answer.hear || []).map(normalize).some((h) => has(text, h))) return 0.85;
+  // 흔한 말("yes"가 S처럼 들림)은 그 말만 했을 때만 인정
+  if ((answer.alone || []).some((h) => text.split(' ').every((w) => w === h) || text === h)) return 0.8;
   // 한두 글자 다른 것도 인정: 긴 낱말일수록 너그럽게
   const words = text.split(' ');
   const pieces = [...words, ...words.slice(1).map((w, i) => words[i] + w)];

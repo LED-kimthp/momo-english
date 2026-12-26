@@ -1,0 +1,34 @@
+// 누가 놀까요: 두 아이가 차례로 좋아하는 동물을 말하거나 골라서 자기 친구로 삼습니다.
+import { h, topBar, some } from '../ui.js';
+import { word, PALS } from '../content.js';
+import { state, save } from '../store.js';
+import { createMomo } from '../momo.js';
+import { TINT, badge } from '../crew.js';
+import { micButton } from '../turn.js';
+import { momoAsks, pics } from './talk.js';
+
+export async function play(root, { signal, home, next }) {
+  const crew = h('div', { class: 'crew' });
+  const bar = topBar(2, home, crew);
+  const momo = createMomo(signal);
+  const mic = micButton();
+  const bubble = h('div', { class: 'bubble' });
+  const ko = h('p', { class: 'ko' });
+  const tray = h('div', { class: 'tray four' });
+  root.append(bar.el, h('div', { class: 'scene talk' },
+    h('div', { class: 'chat' }, momo.el, h('div', { class: 'says' }, bubble, ko)),
+    tray, h('div', { class: 'dock-mic' }, mic.el)));
+  const ui = { bar, momo, mic, bubble, ko, tray, signal, star: true };
+  for (const [i, kid] of state.kids.entries()) {
+    root.style.setProperty('--tint', TINT[i]);
+    const free = PALS.filter((id) => id !== state.kids[1 - i].pal || i === 0);
+    kid.pal = await momoAsks(ui, {
+      ask: ['q-animal'], ko: `${kid.name || (i ? '두 번째 친구' : '첫 번째 친구')}, 어떤 동물이 좋아요?`,
+      show: h('p', { class: 'line', lang: 'en' }, 'What animal do you like?'),
+      choices: pics(some(free, 4).map(word)), give: true, reply: (id) => [`its-${id}`, 'yes-5'],
+    });
+    crew.append(badge(kid, i));
+    save();
+  }
+  next();
+}

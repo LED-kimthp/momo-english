@@ -1,10 +1,20 @@
-// "이제 네 차례!" — 마이크로 말하기, 그림 누르기를 한꺼번에 기다립니다.
+// "이제 네 차례!" — 마이크로 말하기, 그림 누르기, 리모컨·키보드를 한꺼번에 기다립니다.
+// 큰 화면 놀이(auto)에서는 모모의 말이 끝나면 마이크가 저절로 켜집니다.
 import { h, aborted, wait } from './ui.js';
 import { fx, hush, say } from './audio.js';
 import { listen, mode } from './speech.js';
+import { state } from './store.js';
+import { tuneMusic } from './music.js';
 
 const MIC = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="4" width="16" height="25" rx="8" fill="currentColor"/><path d="M9 22v2a15 15 0 0 0 30 0v-2M24 39v6M16 45h16" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" fill="none"/></svg>';
 const TALK = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c11.600 0 20 7 20 16s-8.400 16-20 16c-2 0-4-.2-5.800-.6L8 43l2.400-9C6.500 31 4 27 4 22 4 13 12.400 6 24 6z" fill="currentColor"/><path d="M15 22.500l6 6L33.500 17" stroke="var(--mic)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+
+export const auto = () => !!state.set.auto;
+export const isGo = (e) => !e.repeat && [' ', 'Enter', 'ArrowRight', 'PageDown'].includes(e.key) && !document.querySelector('dialog[open]');
+const TALK_TIME = 4200; // 마이크가 없을 때 아이가 말할 시간
+const NAP_AFTER = 6;    // 이만큼 잇따라 조용하면 마이크를 끄고 쉽니다
+const HUSH = 450;       // 스피커에 남은 모모 목소리를 아이 말로 착각하지 않게 기다리는 시간
+let silent = 0;
 
 export function micButton() {
   const label = h('span', { class: 'mic-label' });
@@ -17,7 +27,8 @@ export function micButton() {
       const none = mode() === 'none';
       el.dataset.s = s;
       icon.innerHTML = none ? TALK : MIC;
-      label.textContent = s === 'listen' ? '듣고 있어요' : s === 'ready' ? (none ? '말하고 눌러요' : '누르고 말해요') : ' ';
+      label.textContent = s === 'listen' ? (none ? '크게 말해 봐요' : '듣고 있어요')
+        : s === 'ready' ? (none ? '말하고 눌러요' : '누르고 말해요') : ' ';
       btn.setAttribute('aria-label', none ? '말했어요' : '마이크');
     },
     level(v) { el.style.setProperty('--v', v.toFixed(2)); },
@@ -26,15 +37,58 @@ export function micButton() {
   return m;
 }
 
-// → { by: 'voice', heard, match, blob, changed } | { by: 'tap', id } | { by: 'button' } | { by: 'skip' }
-export function takeTurn({ mic, momo, answers = [], choices = [], prompt = [], again = null, skip = null, signal, needMic = true }) {
+// 아무도 없을 때: 마이크를 끄고, 누르면 다시 시작합니다
+function nap(signal) {
+  return new Promise((resolve, reject) => {
+    const ac = new AbortController();
+    const on = { signal: ac.signal };
+    const el = h('button', { class: 'nap' }, h('b', {}, '모모가 쉬고 있어요'), h('span', {}, '마이크는 꺼졌어요. 화면이나 스페이스 키를 누르면 다시 놀아요.'));
+    const end = (fn) => { ac.abort(); el.remove(); tuneMusic({ resting: false }); fn(); };
+    tuneMusic({ resting: true });
+    const wake = () => end(() => { silent = 0; fx('star'); resolve(); });
+    el.addEventListener('click', wake, on);
+    addEventListener('keydown', (e) => { if (isGo(e)) { e.preventDefault(); wake(); } }, on);
+    signal.addEventListener('abort', () => end(() => reject(aborted())), on);
+    document.getElementById('stage').append(el);
+  });
+}
+
+// → { by: 'voice', heard, match, text, blob, changed } | { by: 'tap', id } | { by: 'button' } | { by: 'auto' } | { by: 'skip' }
+//   auto: 마이크 없이 말할 시간만 준 경우
+export async function takeTurn(options) {
+  const r = await once(options);
+  if (r.by !== 'voice' || r.heard) silent = 0;
+  else if (!r.changed && ++silent >= NAP_AFTER && auto()) await nap(options.signal);
+  return r;
+}
+
+function once({ mic, momo, answers = [], choices = [], prompt = [], again = null, skip = null, signal, needMic = true }) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(aborted());
     const ac = new AbortController();
     const on = { signal: ac.signal };
     let busy = false, quiet = () => {};
-    const done = (v) => { ac.abort(); momo?.listening(false); mic?.set('rest'); mic?.level(0); resolve(v); };
-    signal.addEventListener('abort', () => { ac.abort(); reject(aborted()); }, on);
+    const ear = (v) => { document.body.classList.toggle('hearing', v); tuneMusic({ hearing: v }); momo?.listening(v); };
+    const done = (v) => { ac.abort(); ear(false); mic?.set('rest'); mic?.level(0); resolve(v); };
+    signal.addEventListener('abort', () => { ac.abort(); ear(false); reject(aborted()); }, on);
+
+    const begin = async () => {
+      if (busy) return;
+      busy = true;
+      quiet();
+      hush();
+      if (mode() === 'none') {
+        if (!auto()) { fx('star'); done({ by: 'button' }); return; }
+        mic?.set('listen');
+        ear(true);
+        try { await wait(TALK_TIME, ac.signal); done({ by: 'auto' }); } catch { /* 먼저 눌렀음 */ }
+        return;
+      }
+      mic?.set('listen');
+      ear(true);
+      const r = await listen({ answers, signal: ac.signal, onLevel: mic?.level });
+      if (!ac.signal.aborted) done({ by: 'voice', ...r });
+    };
 
     // 문제를 들려주고, 한참 조용하면 다시 들려줍니다.
     (async () => {
@@ -43,25 +97,25 @@ export function takeTurn({ mic, momo, answers = [], choices = [], prompt = [], a
       quiet = () => talk.abort();
       try {
         await say(prompt, talk.signal);
-
         if (needMic) mic?.set('ready');
+        if (needMic && auto()) { tuneMusic({ hearing: true }); await wait(HUSH, talk.signal); begin(); return; }
         for (let i = 0; i < 3 && again; i++) { await wait(9000, talk.signal); await say(again, talk.signal); }
       } catch { /* 아이가 먼저 시작함 */ }
     })();
 
-    if (needMic) mic?.btn.addEventListener('click', async () => {
-      if (busy) return;
-      busy = true;
-      quiet();
-      hush();
-      if (mode() === 'none') { fx('star'); done({ by: 'button' }); return; }
-      mic.set('listen');
-      momo?.listening(true);
-      const r = await listen({ answers, signal: ac.signal, onLevel: mic.level });
-      if (!ac.signal.aborted) done({ by: 'voice', ...r });
-    }, on);
-    for (const c of choices) c.el.addEventListener('click', () => { fx('tap'); done({ by: 'tap', id: c.id }); }, on);
+    if (needMic) {
+      mic?.btn.addEventListener('click', () => {
+        if (busy && mode() === 'none') { fx('star'); done({ by: 'button' }); } else begin();
+      }, on);
+      if (auto()) addEventListener('keydown', (e) => { // 어른이 리모컨이나 키보드로 넘겨줄 때
+        if (!isGo(e)) return;
+        e.preventDefault();
+        hush();
+        fx('star');
+        done({ by: 'button' });
+      }, on);
+    }
+    for (const c of choices) c.el.addEventListener('click', () => { fx('tap'); hush(); done({ by: 'tap', id: c.id }); }, on);
     skip?.addEventListener('click', () => done({ by: 'skip' }), on);
   });
 }
-

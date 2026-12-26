@@ -8,6 +8,9 @@ const levels = new Set();
 let ctx, voiceBus, meter, fxBus, now = null;
 
 export const context = () => ctx;
+const talkers = new Set(); // 모모가 말하는 동안 배경음악을 줄이려고 알려 줍니다
+export const onTalk = (fn) => talkers.add(fn);
+const talk = (on) => talkers.forEach((fn) => fn(on));
 export const onLevel = (fn, signal) => { levels.add(fn); signal?.addEventListener('abort', () => levels.delete(fn), { once: true }); };
 
 export function route(type) { // iPhone 무음 스위치·통화 스피커 문제를 피하기 위한 설정
@@ -73,11 +76,13 @@ function playBuffer(buffer, signal, lips) {
     const end = () => {
       if (now !== end) return;
       now = null;
+      talk(false);
       try { src.stop(); } catch { /* 이미 끝남 */ }
       signal?.removeEventListener('abort', end);
       signal?.aborted ? no(aborted()) : ok();
     };
     now = end;
+    talk(true);
     src.onended = end;
     // 소리 장치가 멈춰 있어도 놀이가 멈추지 않게
     setTimeout(end, buffer.duration * 1000 + 700);

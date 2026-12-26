@@ -1,5 +1,7 @@
 // 이 기기(브라우저) 안에만 저장합니다. 서버로 보내는 것은 없습니다.
 const KEY = 'momo-english-1';
+// pal: 동물 친구, level: grow(조금씩 어렵게) | easy(낱말만), name: 화면에만 보이고 이 기기에만 저장
+const kid = () => ({ name: '', pal: null, level: 'grow', met: false, words: {} });
 const blank = () => ({
   plays: { say: 0, talk: 0, feed: 0, pop: 0 },
   words: {},      // id → { t: 말해 본 횟수, o: 알아들은 횟수 }
@@ -7,7 +9,12 @@ const blank = () => ({
   theme: 0,       // 따라 말해요에서 다음에 할 테마
   topic: 0,       // 묻고 답해요에서 다음에 할 이야기
   metName: false,
-  set: { korean: true, mic: 'hear' }, // mic: hear(음성 인식) | echo(기기 안 녹음) | off
+  show: 0,        // 큰 화면 놀이를 한 횟수 (첫 놀이가 매번 바뀝니다)
+  duo: true,      // 둘이 번갈아 놀기
+  kids: [kid(), kid()],
+  // mic: hear(음성 인식) | echo(기기 안 녹음) | off
+  // auto: 손대지 않고 이어지는 큰 화면 놀이 (컴퓨터에서는 기본으로 켜짐), games: 한 번에 할 놀이 수
+  set: { korean: true, mic: 'hear', music: true, auto: !matchMedia('(pointer: coarse)').matches, games: 4 },
 });
 
 function read() {
@@ -15,7 +22,8 @@ function read() {
     const s = JSON.parse(localStorage.getItem(KEY));
     const b = blank();
     if (!s || typeof s !== 'object') return b;
-    return { ...b, ...s, plays: { ...b.plays, ...s.plays }, set: { ...b.set, ...s.set } };
+    if (Array.isArray(s.kids)) b.kids = b.kids.map((k, i) => ({ ...k, ...s.kids[i] }));
+    return { ...b, ...s, kids: b.kids, plays: { ...b.plays, ...s.plays }, set: { ...b.set, ...s.set } };
   } catch { return blank(); }
 }
 
@@ -24,20 +32,21 @@ export function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* 사생활 보호 모드 등 */ }
 }
 export function reset() {
-  const keep = state.set;
-  Object.assign(state, blank(), { set: keep });
+  const { set, duo } = state;
+  const kids = state.kids.map(({ name, level }) => ({ ...kid(), name, level }));
+  Object.assign(state, blank(), { set, duo, kids });
   save();
 }
-export function tried(id, ok) {
-  const w = (state.words[id] ||= { t: 0, o: 0 });
+export function tried(id, ok, who = state) {
+  const w = (who.words[id] ||= { t: 0, o: 0 });
   w.t++;
   if (ok) w.o++;
   save();
 }
 // 덜 해 본 말, 어려워한 말이 더 자주 나오도록
-export function practice(list, n) {
+export function practice(list, n, who = state) {
   const weight = (w) => {
-    const s = state.words[w.id];
+    const s = who.words[w.id] || state.words[w.id]; // 혼자 놀던 때의 기록도 이어서 씁니다
     return s ? 0.4 + 1.6 * (1 - s.o / s.t) + 1 / (1 + s.t) : 2;
   };
   return list.map((w) => [Math.random() ** (1 / weight(w)), w]).sort((a, b) => b[0] - a[0]).slice(0, n).map((x) => x[1]);

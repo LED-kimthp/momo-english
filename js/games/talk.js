@@ -5,10 +5,11 @@
 import { h, art, topBar, bump, one, some, shuffle, rand, wait } from '../ui.js';
 import * as C from '../content.js';
 import { state, save, practice, tried } from '../store.js';
+import { createCrew, grows } from '../crew.js';
 import { say, preload, fx } from '../audio.js';
 import { mode } from '../speech.js';
 import { createMomo } from '../momo.js';
-import { micButton, takeTurn } from '../turn.js';
+import { auto, micButton, takeTurn } from '../turn.js';
 import { YES } from './say.js';
 
 const ansOf = (w) => ({ id: w.id, en: w.en, hear: w.hear });
@@ -61,7 +62,7 @@ const MAKE = {
 const yesNo = () => C.YESNO.map((c) => ({ ...c, face: art(c.art, '', c.ko) }));
 const digits = (list) => list.map((n) => ({ id: n, en: n > 5 ? C.ageWord(n) : C.number(n).en, hear: [String(n), ...(C.number(n)?.hear || [])], face: h('b', { class: 'digit', lang: 'en' }, String(n)) }));
 const paints = (list) => list.map((c) => ({ id: c.id, en: c.id, hear: c.hear, face: h('span', { class: 'paint', role: 'img', 'aria-label': c.ko, html: blob(c) }) }));
-const pics = (list) => list.map((x) => ({ id: x.id, en: x.en || x.id, hear: x.hear, face: art(x.art, '', x.ko) }));
+export const pics = (list) => list.map((x) => ({ id: x.id, en: x.en || x.id, hear: x.hear, face: art(x.art, '', x.ko) }));
 const feelings = (list) => pics(list);
 
 // 이어지는 이야기 --------------------------------------------------------------
@@ -152,7 +153,8 @@ const BACK = {
 const askBack = (ui, q) => (q.food ? BACK.like : C.TRICKS.some((t) => t.id === q.id) ? BACK.can : BACK[q.id])(ui, q);
 
 export async function play(root, { signal, home, finish }) {
-  const bar = topBar(6, home);
+  const crew = createCrew(root, signal, state.plays.talk % 2);
+  const bar = topBar(6, home, crew.el);
   const momo = createMomo(signal);
   const mic = micButton();
   const bubble = h('div', { class: 'bubble' });
@@ -161,10 +163,11 @@ export async function play(root, { signal, home, finish }) {
   root.append(bar.el, h('div', { class: 'scene talk' },
     h('div', { class: 'chat' }, momo.el, h('div', { class: 'says' }, bubble, state.set.korean && ko)),
     tray, h('div', { class: 'dock-mic' }, mic.el)));
-  const ui = { bar, momo, mic, bubble, ko, tray, signal, star: true, asked: new Set() };
+  const ui = { bar, momo, mic, bubble, ko, tray, signal, star: true, asked: new Set(), crew, step: 0 };
   preload([...YES, 'again-1', 'again-2', 'louder', 'your-turn', 'ask-me', 'show-me', 'about-you']);
 
-  if (!state.metName && mode() !== 'none') await askName(ui);
+  const met = crew.kid(0) || { get met() { return state.metName; } };
+  if (!met.met && (mode() !== 'none' || auto())) await askName(ui);
   else await momoAsks(ui, MAKE[one(Object.keys(MAKE))]());
 
   const topics = Object.keys(TOPICS); // 할 때마다 다른 이야기
@@ -175,11 +178,22 @@ export async function play(root, { signal, home, finish }) {
     ui.star = false;
     const q = await kidAsks(ui);
     ui.star = true; // 묻고, 듣고, 되묻는 말에 답해야 별 하나
+    ui.same = true; // 물어본 아이가 이어서 대답합니다
     await askBack(ui, q);
   }
   finish();
 }
 
+// 둘이 놀 때 차례를 넘깁니다. 지금 차례인 아이를 돌려줍니다.
+async function nextKid(ui) {
+  if (!ui.crew?.duo) return undefined;
+  if (ui.same) { ui.same = false; return ui.crew.kid(ui.step - 1); }
+  ui.tray.replaceChildren();
+  ui.ko.textContent = '';
+  setBubble(ui);
+  await ui.crew.turn(ui.step);
+  return ui.crew.kid(ui.step++);
+}
 const setBubble = (ui, ...kids) => {
   ui.bubble.replaceChildren(...kids.filter(Boolean));
   ui.bubble.classList.toggle('empty', !kids.some(Boolean));
@@ -193,6 +207,7 @@ const cheer = async (ui, ids, act = 'jump') => {
 // 정해진 답이 없는 말: 무슨 말이든 하면 됩니다
 async function freely(ui, { ask, ko: hint, show, reply, act }) {
   const { momo, mic, tray, ko, signal } = ui;
+  await nextKid(ui);
   setBubble(ui, show);
   ko.textContent = hint;
   tray.replaceChildren();
@@ -200,7 +215,7 @@ async function freely(ui, { ask, ko: hint, show, reply, act }) {
   for (let i = 0; ; i++) {
     const r = await takeTurn({ mic, momo, prompt, again: ask.at(-1), signal });
     if (r.changed) { prompt = ['your-turn']; continue; }
-    if (r.by === 'button' || r.heard || i >= 2) break;
+    if (r.by !== 'voice' || r.heard || i >= 2) break;
     prompt = ['louder', ask.at(-1)];
   }
   await cheer(ui, reply, act);
@@ -209,15 +224,20 @@ async function freely(ui, { ask, ko: hint, show, reply, act }) {
 
 async function askName(ui) {
   await freely(ui, { ask: ['q-name'], ko: '이름이 뭐예요?', show: h('p', { class: 'line', lang: 'en' }, "What's your name?"), reply: ['nice-name'], act: 'wave' });
+  const kid = ui.crew.duo ? ui.crew.kid(0) : null;
+  if (kid) kid.met = true;
   state.metName = true;
   save();
 }
 
-async function momoAsks(ui, q) {
+export async function momoAsks(ui, q) {
   const { momo, mic, tray, bubble, ko, signal } = ui;
+  const kid = await nextKid(ui);
   setBubble(ui, q.show);
   ko.textContent = q.ko;
-  let open = q.choices.map((c) => ({ ...c, el: h('button', { class: 'choice' }, c.face) }));
+  const easy = q.right != null && q.choices.length > 2 && !grows(kid); // 쉬운 단계는 둘 중에 고르기
+  const drop = easy && one(q.choices.filter((c) => c.id !== q.right));
+  let open = q.choices.filter((c) => c !== drop).map((c) => ({ ...c, el: h('button', { class: 'choice' }, c.face) }));
   tray.replaceChildren(...open.map((c) => c.el));
   open.forEach((c, i) => c.el.style.setProperty('--i', i));
   preload([...q.ask, ...open.map((c) => c.wrong).filter(Boolean)]);
@@ -226,7 +246,9 @@ async function momoAsks(ui, q) {
   for (;;) {
     const r = await takeTurn({ mic, momo, answers: open, choices: open, prompt, again: q.again || q.ask, signal });
     if (r.changed) { prompt = ['your-turn']; continue; }
-    const id = r.by === 'tap' ? r.id : r.match?.id;
+    let id = r.by === 'tap' ? r.id : r.match?.id;
+    // 큰 화면 놀이: 못 알아들어도 멈추지 않고 모모가 하나 골라 이어 갑니다
+    if (id == null && auto() && (r.by !== 'voice' || r.blob || misses >= (r.heard ? 1 : 2))) id = q.right ?? one(open).id;
 
     if (id == null) { // 말은 했는데 뭔지 모를 때: 한 번 더, 그다음엔 손으로 보여 달라고
       misses++;
@@ -238,7 +260,7 @@ async function momoAsks(ui, q) {
     const hit = open.find((c) => c.id === id);
     if (q.right != null && id !== q.right) { // 다른 답: 그 이름을 알려 주고 하나 줄여 줍니다
       fx('no');
-      if (q.learn) tried(q.learn, false);
+      if (q.learn) tried(q.learn, false, kid);
       bump(hit.el, 'shake');
       await say(hit.wrong, signal);
       hit.el.disabled = true;
@@ -247,7 +269,8 @@ async function momoAsks(ui, q) {
       continue;
     }
     tray.classList.remove('pulse');
-    if (q.learn) tried(q.learn, true);
+    if (q.learn && r.match) tried(q.learn, true, kid);
+    else if (q.learn && r.by === 'tap') tried(q.learn, true, kid);
     q.reveal?.(bubble);
     for (const c of open) c.el.classList.toggle('dim', c !== hit);
     bump(hit.el, 'hop');
@@ -265,6 +288,7 @@ async function momoAsks(ui, q) {
 
 async function kidAsks(ui) {
   const { momo, mic, tray, ko, signal } = ui;
+  await nextKid(ui);
   const speech = h('p', { class: 'line', lang: 'en' }, 'Ask me!');
   setBubble(ui, speech);
   ko.textContent = '이번에는 모모한테 물어보세요!';
@@ -277,17 +301,25 @@ async function kidAsks(ui) {
   preload(list.flatMap((q) => [`ask-${q.id}`, `ans-${q.id}`]));
 
   let chosen = null, prompt = ['ask-me'], misses = 0;
+  const choose = (q) => { // 고르면 질문을 들려주고, 아이가 따라 물어봅니다
+    chosen = q;
+    list.forEach((x) => x.el.classList.toggle('picked', x === q));
+    speech.textContent = q.q;
+    ko.textContent = q.ko;
+    bump(q.el, 'hop');
+  };
+  if (auto()) { // 큰 화면 놀이에서는 모모 친구가 먼저 질문을 하나 들려줍니다
+    await say('ask-me', signal);
+    choose(one(list));
+    prompt = [`ask-${chosen.id}`];
+  }
   for (;;) {
     const r = await takeTurn({
       mic, momo, answers: list, choices: list, prompt, signal,
       again: chosen ? `ask-${chosen.id}` : 'ask-me', needMic: !!chosen || mode() === 'hear',
     });
-    if (r.by === 'tap') { // 고르면 질문을 들려주고, 아이가 따라 물어봅니다
-      chosen = list.find((q) => q.id === r.id);
-      list.forEach((q) => q.el.classList.toggle('picked', q === chosen));
-      speech.textContent = chosen.q;
-      ko.textContent = chosen.ko;
-      bump(chosen.el, 'hop');
+    if (r.by === 'tap') {
+      choose(list.find((q) => q.id === r.id));
       prompt = [`ask-${chosen.id}`];
       continue;
     }
