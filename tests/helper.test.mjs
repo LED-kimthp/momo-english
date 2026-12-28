@@ -27,7 +27,7 @@ const says = (text, stop = 'end_turn') => (res) => res.writeHead(200, { 'content
   content: [{ type: 'text', text }], usage: { input_tokens: 400, output_tokens: 10 } }));
 const fails = (status, type) => (res) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify({ type: 'error', error: { type, message: 'x' } }));
 const ask = (helper) => answer(helper, 'understand', { heard: ['lab bit', 'talkie'], answers: ['dog', 'rabbit', 'cat'] });
-const NONE = { index: null, reply: null };
+const NONE = { index: null, reply: null, about: null };
 test.after(() => { fake.close(); fake.closeAllConnections(); fs.rmSync(dir, { recursive: true, force: true }); });
 
 test('키가 없으면 꺼져 있다', async () => {
@@ -38,7 +38,7 @@ test('키가 없으면 꺼져 있다', async () => {
 test('못 알아들은 말을 고를 수 있는 답 가운데서 짐작한다', async () => {
   const helper = await createHelper('test-key');
   calls = []; reply = says('{"choice":2,"reply":0}');
-  assert.deepEqual(await ask(helper), { index: 1, reply: null });
+  assert.deepEqual(await ask(helper), { index: 1, reply: null, about: null });
   assert.equal(calls[0].model, 'claude-haiku-5-5');
   assert.ok(calls[0].key.endsWith('test-key'));
   assert.equal(calls[0].output_config.format.type, 'json_schema');
@@ -56,12 +56,14 @@ test('딴 이야기에는 준비된 모모의 말 가운데서 고른다', async
   const n = REPLIES.findIndex((r) => r.id === 'ans-dance') + 1;
   const talk = (more) => answer(helper, 'understand', { heard: ['can you dance'], answers: ['yes', 'no'], question: 'Is it yummy?', ...more });
   calls = []; reply = says(`{"choice":0,"reply":${n}}`);
-  assert.deepEqual(await talk({ chat: true }), { index: null, reply: 'ans-dance' });
+  assert.deepEqual(await talk({ chat: true }), { index: null, reply: 'ans-dance', about: null });
   assert.ok(calls[0].system.includes(`${n}. when the child asks Momo "Can you dance?"`));
   assert.ok(calls[0].messages[0].content.includes('Is it yummy?'));
   assert.deepEqual(await talk({ chat: false }), NONE);
   reply = says(`{"choice":1,"reply":${n}}`);
-  assert.deepEqual(await talk({ chat: true }), { index: 0, reply: null });
+  assert.deepEqual(await talk({ chat: true }), { index: 0, reply: null, about: null });
+  reply = says('{"choice":0,"reply":0,"about":2}');
+  assert.equal((await talk({ chat: true })).about, 'dog'); // 아이가 꺼낸 것은 다음 장면에 씁니다
 });
 test('거절, 이상한 답, 오류, 느린 답에도 멈추지 않는다', async () => {
   const helper = await createHelper('test-key');

@@ -5,7 +5,7 @@ import { state, save, reset } from './store.js';
 import { retryMic, denied, missing } from './speech.js';
 import { TINT } from './crew.js';
 import { tuneMusic } from './music.js';
-import { findHelper, forgetKey, hasHelper, ownKey, report, saveKey } from './helper.js';
+import { findHelper, forgetKey, hasHelper, leaveDoor, ownKey, report, saveKey, viaOnline } from './helper.js';
 
 const SAID = {
   ok: '연결됐어요! 이제 모모가 아이 말을 더 잘 알아들어요.',
@@ -71,7 +71,8 @@ export function openParent(onClose, keyOnly = false) {
     let sure = false;
     const claude = [
       ...(hasHelper() ? [
-        check(state.set.helper, '못 알아들은 말을 짐작하고, 딴 이야기도 받아 주기', '브라우저가 받아 적은 글을 Anthropic의 Claude에게 보냅니다. 아이 이름과 목소리는 따로 보내지 않지만, 아이가 말한 내용에 이름이 들어 있으면 함께 갈 수 있습니다. Claude는 녹음된 모모의 말 가운데서 고르기만 합니다.', (v) => { state.set.helper = v; }),
+        viaOnline() && h('p', {}, '비밀번호로 들어온 기기라서 Claude 도움이 켜져 있어요. ', h('button', { class: 'link', onclick: () => { leaveDoor(); location.reload(); } }, '이 기기에서 나가기')),
+        check(state.set.helper, '못 알아들은 말을 짐작하고, 딴 이야기도 받아 주기', (viaOnline() ? '브라우저가 받아 적은 글을 이 앱의 서버(Supabase)를 거쳐 Anthropic의 Claude에게 보냅니다. 서버에는 쓴 횟수만 남고, 아이가 한 말은 남지 않습니다.' : '브라우저가 받아 적은 글을 Anthropic의 Claude에게 보냅니다.') + ' 아이 이름과 목소리는 따로 보내지 않지만, 아이가 말한 내용에 이름이 들어 있으면 함께 갈 수 있습니다. Claude는 녹음된 모모의 말 가운데서 고르기만 합니다.', (v) => { state.set.helper = v; }),
         !keyOnly && h('p', { class: 'fine' }, h('button', { class: 'plain', disabled: busy, onclick: tidy }, busy ? '정리하고 있어요…' : '연습 기록 정리해 보기')),
         note && h('p', { class: 'note', 'aria-live': 'polite' }, note),
         used?.calls > 0 && h('p', { class: 'fine' }, `이번 달에 ${used.calls}번 썼고, 요금은 약 ${used.dollars.toFixed(3)}달러예요. (어림값)`),

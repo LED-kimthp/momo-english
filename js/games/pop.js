@@ -1,16 +1,24 @@
-// 풍선 팡팡: 색깔과 알파벳을 듣고 그 풍선만 터뜨립니다.
-// 큰 화면 놀이에서는 "Red!" 하고 외칠 때마다 그 풍선이 터집니다.
-import { h, art, topBar, some, one, wait, aborted, bump, calm } from '../ui.js';
-import { COLORS, LETTERS } from '../content.js';
-import { state } from '../store.js';
-import { say, hush, preload, fx } from '../audio.js';
+// 풍선 팡팡: 문장으로 말하면 풍선이 터지고, 안에서 무언가 나옵니다.
+//  1) "What color do you like?" 아이가 색을 고르면 모모가 되받아 확인합니다: "Red! I like red, too!"
+//  2) "Pop the red balloons!" 하고 말하면 그 색이 한꺼번에 터집니다. 낱말만 말하면 흔들리기만 합니다
+//  3) "Guess! What is it?" 그림자를 맞히고 "It's a rocket!" 하고 말합니다. 아이가 아까 꺼낸 것이 나오기도 합니다
+//  4) 그것에 대해 한 번 더 이야기합니다: "Do you like pizza?", "What does a cow say?"
+// 둘이 놀 때는 한 아이가 터뜨리고, 친구가 맞힙니다. 마지막에는 함께 "Pop, pop, balloons!"
+import { h, art, topBar, one, wait, bump, calm } from '../ui.js';
+import { COLORS, LETTERS, SOUNDS, WORDS, byTheme, color, sentence } from '../content.js';
+import { state, tried } from '../store.js';
+import { say, preload, fx, textOf } from '../audio.js';
+import { createLine } from '../line.js';
+import { createMomo } from '../momo.js';
 import { createCrew, grows } from '../crew.js';
-import { normalize } from '../match.js';
+import { again, bring, fresh, praise } from '../today.js';
+import { answerBack, askOn, follow, full, lead } from '../frame.js';
+import { whole } from '../match.js';
 import { auto, micButton, takeTurn } from '../turn.js';
 
-const NEED = 3;
-// 글자 이름을 음성 인식이 흔히 받아 적는 말
-const SOUNDS_LIKE = { a: ['hey', 'eh', 'ay'], b: ['be', 'bee', 'bi'], c: ['see', 'sea', 'si'], d: ['the', 'dee'], e: ['he', 'ee'], f: ['if', 'ef'], g: ['gee', 'ji'], h: ['age', 'each'], i: ['eye', 'hi'], j: ['jay'], k: ['okay', 'kay'], l: ['el', 'elle', 'well'], m: ['am', 'em'], n: ['and', 'an', 'en'], o: ['oh', 'owe'], p: ['pee', 'pea'], q: ['queue', 'cute'], r: ['are', 'our'], s: ['yes', 'ass', 'es'], t: ['tea', 'tee'], u: ['you'], v: ['we', 'vee'], w: ['double you'], x: ['ex', 'eggs'], y: ['why'], z: ['zee', 'jee'] };
+const ROUNDS = 3; // 그리고 마지막에 다 함께 한 판
+const TAPS = 3;   // 손으로 터뜨릴 때는 세 개
+const INSIDE = [byTheme('animals'), byTheme('food'), WORDS.filter((w) => ['go', 'sky'].includes(w.theme))]; // 판마다 풍선에 숨는 것
 const balloonSvg = (c) => `<svg viewBox="0 0 100 132" aria-hidden="true">
   <path d="M50 108c-6 8 5 12 0 22" stroke="#321B41" stroke-width="2.500" fill="none" opacity=".45"/>
   <path d="M43 109l7-9 7 9z" fill="${c.dark}"/>
@@ -19,138 +27,213 @@ const balloonSvg = (c) => `<svg viewBox="0 0 100 132" aria-hidden="true">
 
 export async function play(root, { signal, home, finish }) {
   const crew = createCrew(root, signal, state.plays.pop % 2);
-  const abc = state.plays.pop % 2 === 1; // 한 번은 색깔, 한 번은 알파벳
-  const mic = micButton();
-  const rounds = crew.duo ? 5 : 4; // 둘이 놀 때 마지막은 함께
-  const deck = { colors: some(COLORS, 5), letters: some(LETTERS, 4) };
-  const bar = topBar(rounds, home, crew.el);
-  const line = h('p', { class: 'line', lang: 'en' });
-  const count = h('div', { class: 'need', 'aria-hidden': 'true' });
-  const sky = h('div', { class: 'sky' });
-  root.append(bar.el, h('div', { class: 'scene pop' }, sky, h('div', { class: 'bubble order' }, line, count), auto() && mic.el));
+  const abc = state.plays.pop % 2 === 1; // 두 번에 한 번은 글자 풍선도 나옵니다
+  const mic = micButton(), momo = createMomo(signal), line = createLine('line');
+  const bar = topBar(ROUNDS + 1, home, crew.el);
+  const ko = h('p', { class: 'ko' });
+  const bubble = h('div', { class: 'bubble order empty' }, line.el, state.set.korean && ko);
+  const sky = createSky(signal);
+  root.append(bar.el, h('div', { class: 'scene pop' }, sky.el, bubble, momo.el, mic.el));
+  const ui = { mic, momo, line, signal };
+  const show = (s, hint) => {
+    bubble.classList.toggle('empty', !s);
+    if (!s) return;
+    line.set(s);
+    ko.textContent = hint;
+    bump(bubble, 'arrive');
+  };
+  preload(['q-likecolor', 'q-who', 'q-what', 'nice-1', 'go-pop']);
 
-  for (let i = 0; i < rounds; i++) {
-    const letters = abc && i < 4 && grows(crew.kid(i));
-    const t = (letters ? deck.letters : deck.colors)[i];
-    line.parentElement.classList.add('empty');
-    await (i < 4 ? crew.turn(i) : crew.both());
-    line.parentElement.classList.remove('empty');
-    const name = letters ? `l-${t.id}` : `c-${t.id}`;
-    const order = letters ? `pop-l-${t.id}` : `pop-${t.id}`;
-    line.textContent = letters ? `Pop the letter ${t.L}!` : `Pop the ${t.id} balloons!`;
-    count.replaceChildren(...Array.from({ length: NEED }, () => h('i', letters ? {} : { style: { '--c': t.hex } })));
-    bump(line.parentElement, 'arrive');
-    const others = some((letters ? LETTERS : COLORS).filter((x) => x.id !== t.id), letters ? 5 : 4);
-    preload([order, name, ...others.map((x) => (letters ? `l-${x.id}` : `c-${x.id}`))]);
-    await round({ t, others, letters, name, order, sky, count, mic, signal });
+  const used = new Set(); // 이번 놀이에서 터뜨린 색
+  const other = () => fresh(COLORS.filter((x) => !used.has(x.id)), 1, (x) => `pop-color-${x.id}`)[0];
+  for (let i = 0; i < ROUNDS; i++) {
+    show(null);
+    sky.float(COLORS);
+    await crew.turn(i);
+    const kid = crew.kid(i), L = abc && i === 1 && grows(kid) && fresh(LETTERS)[0];
+    const c = L ? null : i < (crew.duo ? 2 : 1) ? await pickColor() : other(); // 좋아하는 색은 아이마다 한 번만 물어봅니다
+    if (c) used.add(c.id);
+    const s = sentence(L ? `pop-l-${L.id}` : `pop-${c.id}`);
+    sky.float(L ? COLORS : [c], L?.L);
+    show(s, s.ko);
+    await burstAll(s, kid);
+    crew.cheer();
+    if (L) await letterGift(L); else await guess(bring(INSIDE[i], crew.kid(i + 1), WORDS), i);
     fx('star');
     bar.add();
-    if (letters) {
-      const gift = h('div', { class: 'reveal' }, art(t.art), h('b', { lang: 'en' }, t.L));
-      sky.append(gift);
-      await say(`for-${t.id}`, signal);
-      await wait(500, signal);
-      gift.remove();
-    } else await say([one(['yes-1', 'yes-2', 'yes-5']), `itc-${t.id}`], signal);
+    await wait(300, signal);
   }
+
+  // 마지막 판: 다 함께 외치면 모두 터집니다
+  show(null);
+  sky.float(COLORS);
+  if (crew.duo) await crew.both();
+  for (const c of [other(), null]) { // 새 색 한 번, 그리고 모든 풍선
+    const s = sentence(c ? `pop-${c.id}` : 'go-pop');
+    sky.float(c ? [c] : COLORS);
+    show(s, s.ko);
+    await burstAll(s, undefined, 1);
+  }
+  bar.add();
+  crew.cheer();
+  await Promise.all([say(praise(), signal), momo.act('dance')]);
   finish();
+
+  // 떠 있는 풍선이 그대로 보기가 됩니다
+  async function pickColor() {
+    const picks = COLORS.map((c) => ({ id: c.id, el: h('button') })); // 풍선을 누르면 대신 눌리는 단추
+    sky.onTap = (b) => picks.find((p) => p.id === b.c.id).el.click();
+    show({ id: 'q-likecolor', en: textOf('q-likecolor') }, '무슨 색이 좋아요?');
+    let id = null, misses = 0, chats = 0, prompt = ['q-likecolor'];
+    while (id == null) {
+      const r = await takeTurn({ mic, momo, answers: COLORS.map((c) => ({ id: c.id, en: c.id, hear: c.hear })), choices: picks, prompt, again: 'q-likecolor', signal, onPlay: line.sing, question: textOf('q-likecolor'), chat: chats < 1 });
+      if (r.changed) { prompt = ['your-turn']; continue; }
+      if (r.reply) {
+        const said = r.reply.id.startsWith('likec-') && r.reply.id.slice(6);
+        if (said) { id = said; break; }
+        chats++;
+        await answerBack(ui, r.reply);
+        prompt = ['q-likecolor'];
+        continue;
+      }
+      id = r.by === 'tap' ? r.id : r.match?.id ?? null;
+      if (id == null && (r.by !== 'voice' || r.blob || ++misses >= 2)) id = one(COLORS).id;
+      prompt = [again(r.heard), 'q-likecolor'];
+    }
+    sky.onTap = null;
+    sky.float([color(id)]);
+    preload([`pop-${id}`]);
+    await Promise.all([say(`likec-${id}`, signal), momo.act('jump1')]);
+    return color(id);
+  }
+
+  async function burstAll(s, kid, chances) {
+    const enough = h('button');
+    let taps = 0;
+    sky.onTap = (b) => { sky.hit(b); if (++taps >= TAPS) enough.click(); };
+    await lead(ui, s, { kid, chances, choices: [{ id: 'taps', el: enough }], part: sky.wobble });
+    sky.onTap = null;
+    await Promise.all([sky.popAll(), momo.act('jump')]);
+  }
+
+  async function letterGift(L) {
+    const gift = h('div', { class: 'reveal' }, art(L.art), h('b', { lang: 'en' }, L.L));
+    sky.el.append(gift);
+    line.set({ id: `for-${L.id}`, en: textOf(`for-${L.id}`) });
+    ko.textContent = '';
+    await say(`for-${L.id}`, signal, line.sing);
+    await wait(500, signal);
+    gift.remove();
+  }
+
+  // 그림자 맞히기. 둘이 놀 때는 풍선을 터뜨린 아이가 아니라 친구가 맞힙니다
+  async function guess(w, i) {
+    const kid = crew.kid(i + 1), s = sentence(`its-${w.id}`);
+    const shade = art(w.art, 'shadow', w.ko), gift = h('button', { class: 'reveal' }, shade);
+    const [ask] = fresh([w.theme === 'animals' ? 'q-who' : 'q-what', ...(SOUNDS.some((x) => x.id === w.id) ? [`says-${w.id}`] : [])], 1, (x) => (x.startsWith('says') ? x : `${x}-${i}`));
+    preload([ask, s.id]);
+    sky.el.append(gift);
+    show({ id: ask, en: textOf(ask) }, w.theme === 'animals' ? '누구일까요?' : '무엇일까요?');
+    await crew.call(i + 1);
+    let r, misses = 0, chats = 0, prompt = [ask];
+    for (;;) {
+      r = await takeTurn({ mic, momo, answers: byTheme(w.theme), choices: [{ id: w.id, el: gift }], prompt, again: ask, signal, onPlay: line.sing, question: textOf(ask), chat: chats < 1 });
+      if (r.changed) { prompt = ['your-turn']; continue; }
+      if (r.reply && r.reply.id !== s.id) { chats++; await answerBack(ui, r.reply); prompt = [ask]; continue; }
+      if (r.by !== 'voice' || r.match || r.blob || r.reply || ++misses >= 2) break;
+      prompt = [again(r.heard), ask];
+    }
+    const right = r.match?.id === w.id || r.reply?.id === s.id;
+    if (r.by === 'voice' && r.heard && !r.blob) tried(w.id, right, kid);
+    shade.classList.remove('shadow'); // 틀려도 꾸짖지 않고 열어 보여 줍니다
+    bump(gift, 'hop');
+    fx(right || r.by === 'tap' ? 'star' : 'boing');
+    show(s, s.ko);
+    if (r.match && !(right && whole(r.guesses || [], s, full(kid)))) await say(right ? praise() : 'nice-1', signal); // 벌써 문장으로 말했으면 칭찬은 아래에서 한 번만
+    await lead(ui, s, { said: r.guesses, kid, choices: [{ id: 'next', el: gift }], chances: grows(kid) ? 2 : 1 });
+    bump(gift, 'hop');
+    await Promise.all([say(s.reply || praise(), signal), momo.act(s.act)]);
+    const q = askOn(s.reply?.[0]?.startsWith('said-') ? sentence(s.reply[0]) : s);
+    if (q) {
+      await crew.call(i); // 이번에는 풍선을 터뜨린 아이에게 물어봅니다
+      show({ id: q.ask, en: textOf(q.ask) }, q.ko);
+      if (q.ask.startsWith('size-')) { gift.classList.add('sizes'); gift.append(art(w.art, 'tiny')); } // 큰 것과 작은 것을 나란히
+      await follow(ui, q, { choices: [{ id: 'next', el: gift }] });
+    }
+    gift.classList.add('gone');
+    await wait(260, signal);
+    gift.remove();
+  }
 }
 
-function round({ t, others, letters, name, order, sky, count, mic, signal }) {
-  return new Promise((resolve, reject) => {
-    const ac = new AbortController();
-    const live = new Set();
-    let popped = 0, born = 0, timer = 0, raf = 0, last = performance.now(), lastLane = -1;
-    const stop = () => { ac.abort(); clearTimeout(timer); cancelAnimationFrame(raf); };
-    signal.addEventListener('abort', () => { stop(); reject(aborted()); }, { signal: ac.signal });
-    const speak = (ids) => say(ids, ac.signal).catch(() => {});
-    // 외치기: 말할 때마다 하나씩, "red red red"는 세 개를 한꺼번에
-    const shout = async () => {
-      const answers = [t, ...others].map((x) => (letters ? { id: x.id, en: x.L, hear: [x.id, x.word], alone: SOUNDS_LIKE[x.id] } : { id: x.id, en: x.id, hear: x.hear }));
-      let misses = 0;
-      await say(order, ac.signal);
-      for (;;) {
-        const r = await takeTurn({ mic, answers, signal: ac.signal });
-        if (r.changed) continue;
-        const other = r.match && r.match.id !== t.id && [...live].find((b) => b.t.id === r.match.id && b.y > 0);
-        if (other) { bump(other.el.firstElementChild, 'shake'); fx('boing'); await say(letters ? `l-${other.t.id}` : `c-${other.t.id}`, ac.signal); await say(name, ac.signal); continue; }
-        const right = r.match?.id === t.id;
-        // 소리는 냈는데 못 알아들었을 때도 두 번째에는 터집니다
-        if (!right && r.by === 'voice' && !r.blob && ++misses % (r.heard ? 2 : 3)) { await say(r.heard ? name : order, ac.signal); continue; }
-        misses = 0;
-        const times = right ? Math.max(1, normalize(r.text).split(' ').filter((w) => w === normalize(letters ? t.L : t.id)).length) : 1;
-        for (let k = 0; k < times; k++) { await popOne(); await wait(260, ac.signal); }
-        await say(name, ac.signal);
-      }
-    };
-    const popOne = async () => {
-      const H = sky.clientHeight;
-      for (;;) { // 화면에 충분히 올라온 정답 풍선이 생길 때까지 잠깐 기다립니다
-        const b = [...live].filter((x) => x.t === t && x.y < H - x.el.offsetHeight * 0.7).sort((p, q) => p.y - q.y)[0];
-        if (b) { hit(b); return; }
-        await wait(120, ac.signal);
-      }
-    };
-    if (auto()) shout().catch(() => {});
-    else (async () => {
-      await say(order, ac.signal);
-      for (;;) { await wait(8000, ac.signal); await say(order, ac.signal); }
-    })().catch(() => {});
-
-    const spawn = () => {
-      const w = sky.clientWidth, H = sky.clientHeight;
-      const size = Math.max(96, Math.min(150, Math.min(w, H) * 0.24));
-      // 화면에 정답 풍선이 늘 한 개는 떠 있게
-      const hits = [...live].filter((b) => b.t === t).length;
-      const what = auto() && born < 4 ? (born % 2 ? one(others) : t) : hits === 0 && born > 0 || Math.random() < 0.42 ? t : one(others);
-      const c = letters ? one(COLORS) : what;
-      const lanes = Math.max(3, Math.floor(w / size));
-      // 바로 앞 풍선과 겹치지 않는 줄만 고릅니다
-      const free = Array.from({ length: lanes }, (_, i) => i)
-        .filter((i) => i !== lastLane && !(auto() && Math.abs((i + 0.5) / lanes - 0.5) * w < size * 0.9) && // 가운데 마이크 뒤로 숨지 않게
-           ![...live].some((b) => b.lane === i && b.y > H - size * 1.25));
-      if (!free.length) { timer = setTimeout(spawn, 250); return; }
-      const lane = lastLane = one(free);
-      const x = (lane + 0.5) * (w / lanes) - size / 2;
-      const el = h('button', { class: 'balloon', 'aria-label': letters ? what.L : what.ko, style: { width: `${size}px` }, html: balloonSvg(c) });
-      if (letters) el.append(h('b', { lang: 'en' }, what.L));
-      const b = { t: what, el, lane, x, y: auto() && born < 4 ? H * (0.42 + born * 0.13) : H + 10, // 큰 화면에서는 처음부터 몇 개 떠 있게
-        v: H / (auto() ? 14 : calm() ? 13 : 9.5), sway: Math.random() * 6 };
-      el.addEventListener('pointerdown', (e) => { e.preventDefault(); hit(b); });
-      el.addEventListener('click', (e) => { if (e.detail === 0) hit(b); }); // 키보드
-      sky.append(el);
-      live.add(b);
-      born++;
-      timer = setTimeout(spawn, auto() && born < 4 ? 120 : live.size > 7 ? 1500 : 850);
-    };
-    const hit = (b) => {
-      if (ac.signal.aborted || !live.has(b)) return;
-      hush();
-      if (b.t !== t) { fx('boing'); bump(b.el.firstElementChild, 'shake'); speak(letters ? `l-${b.t.id}` : `c-${b.t.id}`); return; }
-      live.delete(b);
+// 풍선이 떠다니는 하늘. 놀이가 끝날 때까지 하나를 씁니다
+function createSky(signal) {
+  const el = h('div', { class: 'sky' });
+  const live = new Set();
+  let kinds = [], letter = '', timer = 0, raf = 0, last = performance.now(), lastLane = -1, quick = 0;
+  signal.addEventListener('abort', () => { clearTimeout(timer); cancelAnimationFrame(raf); }, { once: true });
+  const inView = (b) => b.y > -b.el.offsetHeight * 0.3 && b.y < el.clientHeight - b.el.offsetHeight * 0.7;
+  const sky = {
+    el,
+    onTap: null,
+    // 이 색들만 떠다니게. 나머지는 흩어집니다
+    float(colors, text = '') {
+      for (const b of [...live]) if (!colors.includes(b.c) || b.letter !== text) { live.delete(b); b.el.classList.add('away'); setTimeout(() => b.el.remove(), 600); }
+      kinds = colors; letter = text; quick = 5;
+      clearTimeout(timer);
+      spawn();
+    },
+    wobble() { for (const b of live) if (inView(b)) bump(b.el.firstElementChild, 'shake'); fx('boing'); },
+    hit(b) {
+      if (!live.delete(b)) return;
       fx('pop');
-      burst(b);
-      count.children[popped++]?.classList.add('on');
-      if (popped < NEED) { if (!auto()) speak(name); return; }
-      stop();
-      for (const o of live) { o.el.classList.add('away'); setTimeout(() => o.el.remove(), 600); }
-      resolve();
-    };
-    const burst = (b) => {
       b.el.classList.add('burst');
       setTimeout(() => b.el.remove(), 260);
-    };
-    const step = (now) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      for (const b of live) {
-        b.y -= b.v * dt;
-        b.el.style.transform = `translate(${b.x + Math.sin(now / 900 + b.sway) * 9}px, ${b.y}px)`;
-        if (b.y < -b.el.offsetHeight) { live.delete(b); b.el.remove(); }
-      }
-      raf = requestAnimationFrame(step);
-    };
-    spawn();
+    },
+    async popAll() {
+      while ([...live].filter(inView).length < 4 && add(el.clientHeight * (0.25 + Math.random() * 0.3))) { /* 터질 것이 모자라면 바로 띄웁니다 */ }
+      kinds = [];
+      clearTimeout(timer);
+      await wait(200, signal);
+      for (const b of [...live].filter(inView).sort((p, q) => p.y - q.y)) { sky.hit(b); await wait(130, signal); }
+      for (const b of live) { b.el.classList.add('away'); setTimeout(() => b.el.remove(), 600); }
+      live.clear();
+    },
+  };
+  const spawn = () => {
+    if (!kinds.length || signal.aborted) return;
+    const ok = live.size < 9 && add(quick > 0 ? el.clientHeight * (0.3 + Math.random() * 0.45) : null);
+    if (ok && quick > 0) quick--;
+    timer = setTimeout(spawn, quick > 0 ? 120 : ok ? 900 : 300);
+  };
+  // 풍선 하나 띄우기. y를 주면 그 높이에서 나타납니다. 빈자리가 없으면 false
+  const add = (y) => {
+    const w = el.clientWidth, H = el.clientHeight;
+    const size = Math.max(90, Math.min(170, Math.min(w, H) * 0.22)), lanes = Math.max(3, Math.floor(w / (size * 1.06)));
+    const at = y ?? H + 10;
+    const free = Array.from({ length: lanes }, (_, i) => i).filter((i) => (i !== lastLane || lanes < 4) && ![...live].some((b) => b.lane === i && Math.abs(b.y - at) < size * 1.35));
+    if (!free.length || !kinds.length) return false;
+    const lane = lastLane = one(free), c = one(kinds);
+    const b = { c, letter, lane, y: at, x: (lane + 0.5) * (w / lanes) - size / 2, v: H / (calm() ? 20 : 15), sway: Math.random() * 6 };
+    b.el = h('button', { class: 'balloon', 'aria-label': letter || c.ko, style: { width: `${size}px` }, html: balloonSvg(c) });
+    if (letter) b.el.append(h('b', { lang: 'en' }, letter));
+    const tap = () => { if (live.has(b)) sky.onTap?.(b); };
+    b.el.addEventListener('pointerdown', (e) => { e.preventDefault(); tap(); });
+    b.el.addEventListener('click', (e) => { if (e.detail === 0) tap(); }); // 키보드
+    el.append(b.el);
+    live.add(b);
+    return true;
+  };
+  const step = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    for (const b of live) {
+      b.y -= b.v * dt;
+      b.el.style.transform = `translate(${b.x + Math.sin(now / 900 + b.sway) * 9}px, ${b.y}px)`;
+      if (b.y < -b.el.offsetHeight) { live.delete(b); b.el.remove(); }
+    }
     raf = requestAnimationFrame(step);
-  });
+  };
+  raf = requestAnimationFrame(step);
+  return sky;
 }

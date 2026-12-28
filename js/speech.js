@@ -36,21 +36,22 @@ export async function askMic() {
 
 // → { heard, match, text, blob, changed }  changed: 듣는 방식이 바뀌었으니 다시 물어봐 주세요
 // onText(글): 듣는 동안 받아 적은 말, enough(글들): 이만하면 다 말한 것인지 (문장을 기다릴 때)
-export async function listen({ answers = [], signal, onLevel, onText, enough } = {}) {
+// lang: 아이 이름을 들을 때만 ko-KR
+export async function listen({ answers = [], signal, onLevel, onText, enough, lang = 'en-US' } = {}) {
   const how = mode();
   route('play-and-record');
   try {
-    if (how === 'hear') return await recognize(answers, signal, onText, enough);
+    if (how === 'hear') return await recognize(answers, signal, onText, enough, lang);
     if (how === 'echo') return await record(signal, onLevel);
     return { heard: false, match: null, changed: true };
   } finally { route('playback'); }
 }
 
 const SETTLE = 550; // 알아들은 뒤에도 아이가 말을 이어 가는지 잠깐 기다립니다
-function recognize(answers, signal, onText, enough) {
+function recognize(answers, signal, onText, enough, lang) {
   return new Promise((resolve) => {
     const r = new SR();
-    r.lang = 'en-US';
+    r.lang = lang;
     r.interimResults = true;
     r.continuous = false;
     r.maxAlternatives = 5;
@@ -98,17 +99,21 @@ async function record(signal, onLevel) {
     return { heard: false, match: null, changed: true };
   }
   const ctx = context();
+  let rec;
+  try { rec = new MediaRecorder(stream); rec.start(); } catch {
+    micDenied = true;
+    stream.getTracks().forEach((t) => t.stop());
+    return { heard: false, match: null, changed: true };
+  }
   const src = ctx.createMediaStreamSource(stream);
   const an = ctx.createAnalyser();
   an.fftSize = 1024;
   src.connect(an);
-  const rec = new MediaRecorder(stream);
   const parts = [];
   rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
   const buf = new Float32Array(an.fftSize);
   const t0 = performance.now();
   let floor = 0.01, loudMs = 0, voicedAt = 0, prev = t0;
-  rec.start();
   await new Promise((ok) => {
     const tick = () => {
       if (signal?.aborted) return ok();

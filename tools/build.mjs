@@ -48,6 +48,11 @@ const html = read('index.html').toString()
   .replace('href="icons/icon.svg"', () => `href="${data('icons/icon.svg')}"`)
   .replace('<link rel="stylesheet" href="css/style.css">', () => `<style>\n${css}</style>`)
   .replace('<script type="module" src="js/main.js"></script>', () => `<script>globalThis.__PACK__ = ${JSON.stringify(pack)};</script>\n<script>\n'use strict';\n${js.replace(/<\/script/g, '<\\/script')}\n</script>`);
+// 온라인 연결(Supabase)에 올릴 한 파일. 모모의 말 가운데 필요한 것만 넣습니다
+const { REPLIES, THINGS } = await import('../js/content.js');
+const plain = (f) => read(f).toString().replace(/^import .*\n/gm, '').replace(/^export /gm, '');
+fs.writeFileSync(path.join(root, 'server/momo-helper.ts'), `// @ts-nocheck\n// npm run build가 server/momo.js로 만든 파일입니다. 직접 고치지 마세요.\nconst REPLIES = ${JSON.stringify(REPLIES.map(({ id, when, text }) => ({ id, when, text })))};\nconst THINGS = ${JSON.stringify(THINGS)};\n${plain('js/claude.js')}\n${plain('server/momo.js')}\nDeno.serve((req) => handle(req, (name) => Deno.env.get(name), (job) => globalThis.EdgeRuntime?.waitUntil?.(job)));\n`);
+
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 const out = 'dist/모모랑-영어놀이.html';
 fs.writeFileSync(path.join(root, out), html);

@@ -6,6 +6,8 @@ import { listen, mode } from './speech.js';
 import { state } from './store.js';
 import { tuneMusic } from './music.js';
 import { helping, understand } from './helper.js';
+import { normalize } from './match.js';
+import { overhear, remember } from './today.js';
 
 const MIC = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="4" width="16" height="25" rx="8" fill="currentColor"/><path d="M9 22v2a15 15 0 0 0 30 0v-2M24 39v6M16 45h16" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" fill="none"/></svg>';
 const TALK = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c11.600 0 20 7 20 16s-8.400 16-20 16c-2 0-4-.2-5.800-.6L8 43l2.400-9C6.500 31 4 27 4 22 4 13 12.400 6 24 6z" fill="currentColor"/><path d="M15 22.500l6 6L33.500 17" stroke="var(--mic)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
@@ -15,7 +17,9 @@ export const isGo = (e) => !e.repeat && [' ', 'Enter', 'ArrowRight', 'PageDown']
 const TALK_TIME = 4200; // 마이크가 없을 때 아이가 말할 시간
 const NAP_AFTER = 6;    // 이만큼 잇따라 조용하면 마이크를 끄고 쉽니다
 const HUSH = 450;       // 스피커에 남은 모모 목소리를 아이 말로 착각하지 않게 기다리는 시간
-let silent = 0;
+const NAP_TIME = [25000, 25000, 25000, 120000]; // 쉬었다가 저절로 다시 불러 보는 시간. 처음에는 금방, 그다음에는 2분에 한 번
+const NAPS = 13;        // 저절로 깨어 보는 횟수(20분쯤). 그래도 조용하면 누를 때까지 쉽니다
+let silent = 0, naps = 0;
 
 export function micButton() {
   const label = h('span', { class: 'mic-label' });
@@ -39,18 +43,19 @@ export function micButton() {
   return m;
 }
 
-// 아무도 없을 때: 마이크를 끄고, 누르면 다시 시작합니다
+// 아무도 없을 때: 마이크를 끄고 쉽니다. 20분쯤은 저절로 다시 불러 보고, 누르면 바로 시작합니다
 function nap(signal) {
   return new Promise((resolve, reject) => {
     const ac = new AbortController();
     const on = { signal: ac.signal };
-    const el = h('button', { class: 'nap' }, h('b', {}, '모모가 쉬고 있어요'), h('span', {}, '마이크는 꺼졌어요. 화면이나 스페이스 키를 누르면 다시 놀아요.'));
-    const end = (fn) => { ac.abort(); el.remove(); tuneMusic({ resting: false }); fn(); };
+    const el = h('button', { class: 'nap' }, h('b', {}, '모모가 쉬고 있어요'), h('span', {}, naps < NAPS ? '마이크는 꺼졌어요. 조금 뒤에 다시 불러 볼게요.' : '마이크는 꺼졌어요. 화면이나 스페이스 키를 누르면 다시 놀아요.'));
+    const again = naps++ < NAPS ? setTimeout(() => end(() => { silent = NAP_AFTER - 2; resolve(); }), NAP_TIME[Math.min(naps, NAP_TIME.length) - 1]) : 0;
+    const end = (fn) => { clearTimeout(again); ac.abort(); el.remove(); tuneMusic({ resting: false }); fn(); };
     tuneMusic({ resting: true });
-    const wake = () => end(() => { silent = 0; fx('star'); resolve(); });
+    const wake = () => end(() => { silent = naps = 0; fx('star'); resolve(); });
     el.addEventListener('click', wake, on);
     addEventListener('keydown', (e) => { if (isGo(e)) { e.preventDefault(); wake(); } }, on);
-    signal.addEventListener('abort', () => end(() => reject(aborted())), on);
+    signal.addEventListener('abort', () => end(() => { silent = naps = 0; reject(aborted()); }), on);
     document.getElementById('stage').append(el);
   });
 }
@@ -60,12 +65,23 @@ function nap(signal) {
 //   auto: 마이크 없이 말할 시간만 준 경우
 export async function takeTurn(options) {
   const r = await once(options);
-  if (r.by !== 'voice' || r.heard) silent = 0;
+  if (r.by !== 'voice' || r.heard) silent = naps = 0;
   else if (!r.changed && ++silent >= NAP_AFTER && auto()) await nap(options.signal);
   return r;
 }
 
-function once({ mic, momo, answers = [], choices = [], prompt = [], again = null, skip = null, signal, needMic = true, onText, enough, onPlay, question = '', chat = false }) {
+// 아이가 꺼낸 것을 기억해 둡니다. 답에 다른 말을 덧붙였으면("Blue! 아빠 차!") 놀이를 멈추지 않고 뒤에서 Claude에게 물어봅니다
+function listenFor(r, answers, question) {
+  const echo = answers.map((a) => a.say || '').join(' ');
+  overhear(r.text, echo);
+  if (r.about) { remember(r.about); return; }
+  const hit = r.match && answers.find((a) => a.id === r.match.id);
+  if (!hit || r.match.guessed || !helping()) return;
+  const known = normalize(`${hit.say || hit.en}`).split(' ');
+  if (normalize(r.text).split(' ').filter((w) => !known.includes(w)).length >= 2) understand(r.guesses, answers, { question }).then((x) => remember(x.about)).catch(() => {});
+}
+
+function once({ mic, momo, answers = [], choices = [], prompt = [], again = null, skip = null, signal, needMic = true, onText, enough, onPlay, question = '', chat = false, lang }) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(aborted());
     const ac = new AbortController();
@@ -89,7 +105,7 @@ function once({ mic, momo, answers = [], choices = [], prompt = [], again = null
       }
       mic?.set('listen');
       ear(true);
-      const r = await listen({ answers, signal: ac.signal, onLevel: mic?.level, onText, enough });
+      const r = await listen({ answers, signal: ac.signal, onLevel: mic?.level, onText, enough, lang });
       if (ac.signal.aborted) return;
       if (r.heard && !r.match && r.guesses?.length && answers.length && helping()) { // 못 알아들은 말은 Claude에게 한 번 더 물어봅니다 (길어야 3초)
         mic?.set('think');
@@ -98,6 +114,7 @@ function once({ mic, momo, answers = [], choices = [], prompt = [], again = null
         try { Object.assign(r, await understand(r.guesses, answers, { question, chat, signal: ac.signal })); } finally { momo?.thinking(false); }
         if (ac.signal.aborted) return;
       }
+      if (r.heard && r.text && !lang) listenFor(r, answers, question);
       done({ by: 'voice', ...r });
     };
 

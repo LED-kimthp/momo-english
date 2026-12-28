@@ -254,7 +254,14 @@ const colorLine = ([pic, id]) => ({ id: `itc-${id}`, art: pic, en: `It's ${id}!`
 const cryLine = (s) => ({ id: `said-${s.id}`, art: word(s.id).art, en: `The ${s.id} says, ${s.s}!`, ko: `${word(s.id).ko}${be(word(s.id).ko).includes('이에요') ? '은' : '는'} ${CRY_KO[s.id]}!`, key: word(s.id), step: 2, word: s.id, reply: PETS.some((p) => p.id === s.id) ? [`wow-${s.id}`] : null, act: 'jump' });
 const askLine = (q) => ({ id: `ask-${q.id}`, art: q.art, en: q.q, ko: q.ko, key: { en: q.keys[0], hear: q.keys }, step: ['dance', 'jump', 'fly', 'how', 'hide'].includes(q.id) ? 1 : 2, word: q.food, reply: [`ans-${q.id}`], act: q.act });
 
+// 놀이 안에서 말하면 일이 일어나는 문장: 풍선 터뜨리기, 음식 건네기
+const doLine = (id, art, en, ko, key) => ({ id, art, en, ko, key, step: 2, reply: null, act: 'jump' });
+
 export const SENTENCES = [
+  ...COLORS.map((c) => doLine(`pop-${c.id}`, 'balloon', `Pop the ${c.id} balloons!`, `${c.ko} 풍선을 터뜨려요!`, { ...c, en: c.id })),
+  ...LETTERS.map((l) => doLine(`pop-l-${l.id}`, l.art, `Pop the letter ${l.L}!`, `${l.L} 글자를 터뜨려요!`, { en: 'letter', hear: ['later', 'ladder', 'better', 'lettuce', 'let her', l.L] })),
+  doLine('go-pop', 'balloon', LINES['go-pop'], '팡, 팡, 풍선!', { en: 'pop', hear: ['balloon', 'balloons', 'pup', 'pub', 'hop', 'up', 'papa', 'pap', 'top'] }),
+  doLine('here-you-are', 'wrapped-gift', LINES['here-you-are'], '여기 있어요!', { en: 'here', hear: ['hear', 'you are', 'hair', 'he', 'ear', 'hi', 'here you go'] }),
   ...WORDS.map(itsLine), ...byTheme('food').map(wantLine), ...COUNTABLE.flatMap((w) => [1, 2, 3, 4, 5].map((n) => countLine(w, n))),
   ...COLORS.map((c) => colorLine(COLORED.find((x) => x[1] === c.id))), ...SOUNDS.map(cryLine), ...ASKS.map(askLine),
 ];
@@ -270,17 +277,28 @@ export const SCENES = [
 
 // 아이가 딴 이야기를 할 때 모모가 받아 주는 말 --------------------------------
 // Claude는 이 안에서 고르기만 하고 새 말을 짓지 않습니다. 그래서 늘 모모 목소리이고, 준비하지 않은 말은 나오지 않습니다.
+export const THINGS = WORDS.map(({ id, en }) => ({ id, en })); // 아이가 무엇 이야기를 했는지 알려 줄 때
 export const REPLIES = [
   ...ASKS.map((q) => ({ id: `ans-${q.id}`, act: q.act, text: q.a, when: `asks Momo "${q.q}"` })),
   ...FEELINGS.map((f) => ({ id: `feel-${f.id}`, act: f.act, text: f.reply, when: `says they are ${f.id}` })),
   ...[
     ['sad-no', 'hug', 'is scared, hurt, upset or lonely, or wants their mum or dad'],
-    ['you-like-it', 'jump', 'tells Momo about something they like, have, saw or did'],
+    ['you-like-it', 'jump', 'says they like something that no other line names'],
+    ['sad-yes', 'hug', 'asks Momo for a hug'],
+    ['yum-2', 'munch', 'gives or offers Momo food'],
     ['hello', 'wave', 'says hello'],
     ['share-yes', 'hug', 'thanks or praises Momo, or says they love Momo'],
     ['okay-no', 'wave', "says no, does not want to, or does not know"],
+    ['me-too', 'munch', 'says they are eating, or want to eat or drink, something tasty'],
+    ['yummy-no', 'hug', 'is thirsty, or says something tastes bad or is too hot'],
+    ['yes-4', 'jump', 'is proud, won, or did something well'],
     ['nice-2', 'wave', 'clearly says something to Momo that no other line fits'],
   ].map(([id, act, when]) => ({ id, act, text: LINES[id], when })),
+  ...PETS.map((p) => ({ id: `too-${p.id}`, act: 'jump', text: `Wow! I like ${p.id}s, too!`, when: `says they like ${p.id}s` })),
+  ...COLORS.map((c) => ({ id: `likec-${c.id}`, act: 'dance', text: `${cap(c.id)}! I like ${c.id}, too!`, when: `says they like the colour ${c.id}` })),
+  ...COLORS.map((c) => ({ id: `itc-${c.id}`, act: 'dance', text: `It's ${c.id}!`, when: `points out that something is ${c.id}` })),
+  ...AGES.map((n) => ({ id: `old-${n}`, act: 'jump', text: `Wow! You're ${AGE_WORD[n]}! Cool!`, when: `says they are ${AGE_WORD[n]} years old` })),
+  ...WORDS.map((w) => ({ id: `its-${w.id}`, act: 'jump', text: w.its, when: `just names or notices ${w.like || a(w.en)}` })),
 ];
 
 // 음성 목록 --------------------------------------------------------------

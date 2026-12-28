@@ -189,6 +189,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .says .bubble::before { content: ""; position: absolute; left: -22px; top: 56%; border: 14px solid transparent; border-right-color: var(--paper); border-left-width: 0; border-right-width: 26px; }
 .says .bubble.empty { display: none; }
 .says .bubble > .art { width: calc(var(--u) * 25); height: calc(var(--u) * 25); }
+.question-pics { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1); width: 100%; }
+.question-pics .art { width: 0; height: calc(var(--u) * 16); flex: 1; }
 .shadow { filter: brightness(0) opacity(.82); }
 .art { transition: filter .35s; }
 .says .bubble .line { font-size: clamp(24px, calc(var(--u) * 5), 110px); line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
@@ -205,6 +207,13 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .choice .tiny { width: 38%; }
 .digit { font-family: var(--en); font-size: calc(var(--u) * 13); line-height: 1; }
 .tray.pulse .choice:not(:disabled) { animation: beckon 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: no-preference) {
+  .scene.talk:has(.mic-box[data-s=listen]) .tray.pulse .choice:not(:disabled) { animation: none; }
+  .scene.talk:has(.mic-box[data-s=listen]) .choice:not(:disabled) > * {
+    animation: choice-cue .28s ease-out calc(var(--i, 0) * 100ms) 1;
+  }
+  @keyframes choice-cue { 45% { transform: translateY(-7%) scale(1.04); } }
+}
 .flock { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 4%; width: 100%; height: 100%; }
 .flock .art { width: 46%; height: auto; }
 .flock.n1 .art { width: 100%; }
@@ -226,20 +235,27 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .plate .flock { pointer-events: none; }
 .plate .flock .art { width: 44%; }
 .plate .flock.n1 .art { width: 100%; }
+.plate:has(.flock):not(:has(.n1)) { padding: calc(var(--pw) * .12); }
 
 /* 풍선 팡팡 --------------------------------------------------------------- */
 .scene.pop { display: flex; justify-content: center; align-items: flex-start; }
 .sky { position: absolute; inset: 0 -16px -12px; overflow: hidden; }
 .scene.pop .order { display: flex; flex-direction: column; align-items: center; gap: 6px; border-radius: 30px; margin-top: 6px; pointer-events: none; box-shadow: 0 5px 0 rgb(50 27 65 / .15); }
-.need { display: flex; gap: 10px; }
-.need i { width: max(24px, calc(var(--u) * 2.6)); height: max(28px, calc(var(--u) * 3)); border-radius: 50% 50% 48% 48%; border: 4px solid var(--ink); background: transparent; }
-.need i.on { background: var(--c, var(--sun)); }
 .balloon { position: absolute; left: 0; top: 0; touch-action: none; will-change: transform; }
 .balloon svg, .balloon b { animation: arrive .4s cubic-bezier(.3, 1.6, .5, 1); }
 .balloon svg { display: block; pointer-events: none; }
 .balloon b { position: absolute; inset: 0 0 24%; display: grid; place-items: center; font-size: clamp(44px, calc(var(--u) * 8), 170px); line-height: 1; color: var(--ink); -webkit-text-stroke: 8px #fff; paint-order: stroke fill; pointer-events: none; }
 .balloon.burst svg { animation: burst .26s ease-out forwards; transform-origin: 50% 38%; }
 .balloon.burst b { display: none; }
+/* 모모가 하늘 아래에서 함께 봅니다 */
+.scene.pop .momo { position: absolute; left: 0; bottom: 0; width: min(calc(var(--u) * 27), 30vw); z-index: 3; pointer-events: none; }
+.scene.pop .order .ko { font-size: clamp(17px, calc(var(--u) * 2.6), 56px); }
+.scene.pop .reveal { z-index: 2; transition: scale .25s, opacity .25s; }
+@media (orientation: landscape) { .scene.pop .reveal { inset: 17% 0 0; width: calc(var(--u) * 40); height: calc(var(--u) * 40); } }
+.scene.pop .reveal.gone { scale: .3; opacity: 0; }
+.plate.chosen { z-index: 5; scale: 1.06; outline: 7px solid var(--sun); }
+.top .pal.hop { animation-name: glad; }
+@keyframes glad { 40% { transform: scale(.86) rotate(-9deg); } 70% { transform: rotate(9deg); } }
 .balloon.away { opacity: 0; transition: opacity .5s; }
 .reveal { position: absolute; inset: 0; margin: auto; width: calc(var(--u) * 44); height: calc(var(--u) * 44); background: var(--paper); border-radius: 50%; padding: calc(var(--u) * 7); animation: arrive .5s cubic-bezier(.3, 1.6, .5, 1); }
 .reveal b { position: absolute; left: -4%; top: -4%; font-size: calc(var(--u) * 15); line-height: 1; color: var(--sun); -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; }
@@ -313,6 +329,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .scene.feed .order { grid-column: 2; align-self: end; }
   .scene.feed .order::after { left: -20px; bottom: 34%; border: 12px solid transparent; border-right: 24px solid var(--paper); border-left: 0; }
   .scene.feed .mic-box { grid-area: 3 / 2; }
+  .scene.feed .mic { width: clamp(72px, calc(var(--u) * 12), 260px); }
   .scene.feed .table { grid-area: 2 / 2; }
   .scene.feed .momo { grid-area: 1 / 1 / 4 / 2; width: calc(var(--u) * 38); align-self: end; }
   .plate { --pw: calc(var(--u) * 18); }
@@ -346,6 +363,14 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .digit { font-size: calc(var(--u) * 9.5); }
   .table { gap: calc(var(--u) * 1.2); min-height: calc(var(--u) * 18); }
   .plate { --pw: calc(var(--u) * 15.4); }
+}
+@media (orientation: portrait) and (max-width: 480px) {
+  .scene.feed .momo { width: calc(var(--u) * 35); }
+  .scene.feed .table { gap: 6px; }
+  .scene.feed .plate { --pw: calc((100vw - 28px) / 3); }
+  .scene.feed .plate:has(.flock:not(.n1)) { padding: calc(var(--pw) * .10); }
+  .scene.feed .plate .flock:not(.n1) { gap: 4px; }
+  .scene.feed .plate .flock:not(.n1) .art { width: calc((100% - 4px) / 2); }
 }
 /* 텔레비전, 프로젝터처럼 넓은 화면 */
 @media (min-aspect-ratio: 16/10) and (min-height: 600px) {
@@ -381,11 +406,27 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .w { display: inline-block; padding: 0 .14em; margin: 0 -.06em; border-radius: .3em; transition: background .2s; }
 .w.sung { animation: hop-kf .42s ease-out var(--at, 0s); }
 .w.said { background: var(--sun); color: var(--ink); }
-.pic .flock { width: 100%; height: 100%; }
+.pic .flock { width: 100%; height: 100%; gap: 2%; }
+.pic .flock.n5 .art { width: 32%; }
+.pic:has(.n5) { padding: calc(var(--u) * 3.5); }
+.reveal.sizes { display: flex; align-items: flex-end; justify-content: center; gap: 4%; padding-bottom: calc(var(--u) * 11); }
+.reveal.sizes > .art { width: 66%; height: auto; }
+.reveal.sizes > .tiny { width: 26%; }
 .says .bubble.both { grid-auto-flow: row; align-content: center; gap: calc(var(--u) * 1); }
 .says .bubble.both > .art, .says .bubble.both > .paint { width: calc(var(--u) * 15); height: calc(var(--u) * 15); }
 .says .bubble.both > .flock { min-height: 0; height: calc(var(--u) * 15); }
 .says .bubble.both .line { font-size: clamp(22px, calc(var(--u) * 4.3), 96px); }
+/* 아이 이름을 부르며 확인할 때 */
+.name { font-size: clamp(34px, calc(var(--u) * 8.5), 190px); line-height: 1.15; text-align: center; word-break: keep-all; }
+/* 친구에게 묻기: 묻는 아이 → 대답하는 아이 */
+.duet { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1.6); }
+.duet .pal { --p: calc(var(--u) * 10); }
+.duet .to { width: calc(var(--u) * 6); display: block; transition: rotate .4s; animation: beckon .9s ease-in-out infinite; }
+.duet.answer .to { rotate: 180deg; }
+.duet .to svg { display: block; }
+.says .bubble:has(.duet) { width: calc(var(--u) * 40); padding-inline: calc(var(--u) * 1.5); }
+.says .bubble:has(.duet) .line { font-size: clamp(20px, calc(var(--u) * 3.9), 88px); overflow-wrap: normal; }
+.says .bubble:has(.duet) > .art { width: calc(var(--u) * 11); height: calc(var(--u) * 11); position: relative; }
 /* Claude가 무슨 말인지 짐작하는 동안: 모모가 고개를 갸웃합니다 */
 .momo.thinking .m-all { animation: ponder .9s ease-in-out infinite alternate; }
 .mic-box[data-s=think] { --mic: #8D65C5; }
@@ -416,11 +457,10 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .top:has(.crew:not([hidden])) .stars { gap: 3px; }
 }
 .top .pal.on, .room.pals .top .pal { opacity: 1; scale: 1; box-shadow: 0 5px 0 rgb(50 27 65 / .2); }
-.turn-card { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 5); background: rgb(50 27 65 / .42); }
+.turn-card { position: absolute; inset: 0 0 46%; z-index: 30; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 5); padding: var(--safe-t) 0 4vh; background: linear-gradient(rgb(50 27 65 / .42) 75%, transparent); }
 .turn-pal { display: grid; justify-items: center; gap: calc(var(--u) * 1.6); animation: arrive .5s cubic-bezier(.3, 1.6, .5, 1), nod .55s .5s ease-in-out infinite alternate; }
-.turn-pal .pal { --p: calc(var(--u) * 38); }
-.turn-card:has(.turn-pal + .turn-pal) .pal { --p: min(calc(var(--u) * 38), 38vw); }
-.turn-pal b { font-weight: 400; font-size: clamp(34px, calc(var(--u) * 7), 170px); line-height: 1.1; background: var(--paper); border-radius: 99px; padding: .08em .6em .14em; }
+.turn-pal .pal { --p: min(calc(var(--u) * 38), 29vh, 38vw); }
+.turn-pal b { font-weight: 400; font-size: clamp(26px, calc(var(--u) * 6), 8vh); line-height: 1.1; background: var(--paper); border-radius: 99px; padding: .08em .6em .14em; max-width: 44vw; overflow-wrap: anywhere; text-align: center; }
 .crew.house { position: absolute; z-index: 6; left: 14px; top: calc(14px + var(--safe-t)); }
 .crew.cheer { position: absolute; left: 18px; top: 18px; }
 .crew.cheer .pal { --p: clamp(56px, calc(var(--u) * 11), 220px); animation: nod .5s ease-in-out infinite alternate; }
@@ -433,6 +473,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .scene.pop .mic-box, .scene.feed .mic-box { z-index: 4; }
 .scene.pop .mic-box { position: absolute; bottom: 0; left: 50%; translate: -50% 0; }
 .scene.pop .mic { width: clamp(76px, calc(var(--u) * 11), 220px); }
+@media (orientation: landscape) { .scene.pop .mic-box { left: auto; right: calc(var(--u) * 6); translate: none; } }
 .did { position: absolute; width: 42%; right: -8%; top: -6%; animation: arrive .5s cubic-bezier(.3, 1.8, .5, 1); }
 .door { position: relative; }
 .play-all { position: absolute; z-index: 8; left: 50%; top: 27%; translate: -50% 0; display: flex; align-items: center; gap: .35em; background: var(--momo); border: 6px solid var(--ink); border-radius: 99px; padding: .3em 1.1em .36em .9em; font-size: clamp(26px, calc(var(--u) * 5), 110px); line-height: 1.1; animation: beckon 1.5s ease-in-out infinite; white-space: nowrap; }
@@ -490,6 +531,24 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .parent .key { font: inherit; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 12px; width: 100%; margin-top: 4px; }
 .sheet > .solid { font-size: 22px; padding: 18px 28px; border-radius: 16px; border: 2px solid var(--ink); width: 100%; margin: 14px 0; }
 .sheet button:disabled { opacity: .6; }
+
+/* 비밀번호 화면 ------------------------------------------------------------------ */
+.pass { display: grid; justify-items: center; gap: 14px; width: min(420px, 90vw); max-height: 94vh; overflow: auto; background: var(--paper); color: var(--ink); border-radius: 34px; padding: 26px 28px 22px; text-align: center; }
+.cover.gate { padding: 0 16px; background: rgb(50 27 65 / .3); }
+.pass .face { width: 104px; }
+.pass h2 { font-weight: 400; font-size: 30px; line-height: 1.2; }
+.pass label { display: grid; gap: 6px; width: 100%; text-align: left; font-size: 18px; }
+.pass input { width: 100%; font: inherit; font-size: 24px; padding: 10px 16px; border: 3px solid var(--ink); border-radius: 18px; background: #fff; color: var(--ink); }
+.pass .pin { font-size: 34px; letter-spacing: .5em; text-align: center; padding-left: calc(16px + .5em); }
+.pass .link { font-size: 17px; text-decoration: underline; padding: 6px 10px; }
+.pass .enter { width: 100%; font-size: 24px; padding: 12px; border-radius: 99px; background: var(--sun); color: var(--ink); }
+.pass .enter:disabled { opacity: .5; }
+.pass .note { word-break: keep-all; font-size: 17px; line-height: 1.45; min-height: 2.9em; }
+@media (min-width: 1500px) and (min-height: 850px) { .pass { zoom: 1.5; max-height: 62vh; } }
+@media (orientation: landscape) and (max-height: 480px) { .pass { gap: 8px; padding: 14px 22px 10px; } .pass .face { display: none; } .pass .note { min-height: 0; } }
+/* 다 놀고 나서 "Again?" */
+.encore { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 3); background: rgb(50 27 65 / .45); }
+.encore .line { background: var(--paper); border-radius: 99px; padding: .1em .7em; font-size: clamp(40px, calc(var(--u) * 9), 180px); line-height: 1.3; animation: arrive .5s cubic-bezier(.3, 1.6, .5, 1); }
 </style>
 </head>
 <body>
@@ -613,7 +672,7 @@ const blank = () => ({
   duo: true,      // 둘이 번갈아 놀기
   kids: [kid(), kid()],
   // mic: hear(음성 인식) | echo(기기 안 녹음) | off
-  // helper: Claude 도움 (보호자가 키를 넣은 곳에서만)
+  // helper: Claude 도움 (온라인 주소이거나 보호자가 키를 넣은 곳에서만)
   // auto: 손대지 않고 이어지는 큰 화면 놀이 (컴퓨터에서는 기본으로 켜짐), games: 한 번에 할 놀이 수
   set: { korean: true, mic: 'hear', music: true, helper: true, auto: !matchMedia('(pointer: coarse)').matches, games: 4 },
 });
@@ -912,7 +971,14 @@ const colorLine = ([pic, id]) => ({ id: `itc-${id}`, art: pic, en: `It's ${id}!`
 const cryLine = (s) => ({ id: `said-${s.id}`, art: word(s.id).art, en: `The ${s.id} says, ${s.s}!`, ko: `${word(s.id).ko}${be(word(s.id).ko).includes('이에요') ? '은' : '는'} ${CRY_KO[s.id]}!`, key: word(s.id), step: 2, word: s.id, reply: PETS.some((p) => p.id === s.id) ? [`wow-${s.id}`] : null, act: 'jump' });
 const askLine = (q) => ({ id: `ask-${q.id}`, art: q.art, en: q.q, ko: q.ko, key: { en: q.keys[0], hear: q.keys }, step: ['dance', 'jump', 'fly', 'how', 'hide'].includes(q.id) ? 1 : 2, word: q.food, reply: [`ans-${q.id}`], act: q.act });
 
+// 놀이 안에서 말하면 일이 일어나는 문장: 풍선 터뜨리기, 음식 건네기
+const doLine = (id, art, en, ko, key) => ({ id, art, en, ko, key, step: 2, reply: null, act: 'jump' });
+
 const SENTENCES = [
+  ...COLORS.map((c) => doLine(`pop-${c.id}`, 'balloon', `Pop the ${c.id} balloons!`, `${c.ko} 풍선을 터뜨려요!`, { ...c, en: c.id })),
+  ...LETTERS.map((l) => doLine(`pop-l-${l.id}`, l.art, `Pop the letter ${l.L}!`, `${l.L} 글자를 터뜨려요!`, { en: 'letter', hear: ['later', 'ladder', 'better', 'lettuce', 'let her', l.L] })),
+  doLine('go-pop', 'balloon', LINES['go-pop'], '팡, 팡, 풍선!', { en: 'pop', hear: ['balloon', 'balloons', 'pup', 'pub', 'hop', 'up', 'papa', 'pap', 'top'] }),
+  doLine('here-you-are', 'wrapped-gift', LINES['here-you-are'], '여기 있어요!', { en: 'here', hear: ['hear', 'you are', 'hair', 'he', 'ear', 'hi', 'here you go'] }),
   ...WORDS.map(itsLine), ...byTheme('food').map(wantLine), ...COUNTABLE.flatMap((w) => [1, 2, 3, 4, 5].map((n) => countLine(w, n))),
   ...COLORS.map((c) => colorLine(COLORED.find((x) => x[1] === c.id))), ...SOUNDS.map(cryLine), ...ASKS.map(askLine),
 ];
@@ -928,17 +994,28 @@ const SCENES = [
 
 // 아이가 딴 이야기를 할 때 모모가 받아 주는 말 --------------------------------
 // Claude는 이 안에서 고르기만 하고 새 말을 짓지 않습니다. 그래서 늘 모모 목소리이고, 준비하지 않은 말은 나오지 않습니다.
+const THINGS = WORDS.map(({ id, en }) => ({ id, en })); // 아이가 무엇 이야기를 했는지 알려 줄 때
 const REPLIES = [
   ...ASKS.map((q) => ({ id: `ans-${q.id}`, act: q.act, text: q.a, when: `asks Momo "${q.q}"` })),
   ...FEELINGS.map((f) => ({ id: `feel-${f.id}`, act: f.act, text: f.reply, when: `says they are ${f.id}` })),
   ...[
     ['sad-no', 'hug', 'is scared, hurt, upset or lonely, or wants their mum or dad'],
-    ['you-like-it', 'jump', 'tells Momo about something they like, have, saw or did'],
+    ['you-like-it', 'jump', 'says they like something that no other line names'],
+    ['sad-yes', 'hug', 'asks Momo for a hug'],
+    ['yum-2', 'munch', 'gives or offers Momo food'],
     ['hello', 'wave', 'says hello'],
     ['share-yes', 'hug', 'thanks or praises Momo, or says they love Momo'],
     ['okay-no', 'wave', "says no, does not want to, or does not know"],
+    ['me-too', 'munch', 'says they are eating, or want to eat or drink, something tasty'],
+    ['yummy-no', 'hug', 'is thirsty, or says something tastes bad or is too hot'],
+    ['yes-4', 'jump', 'is proud, won, or did something well'],
     ['nice-2', 'wave', 'clearly says something to Momo that no other line fits'],
   ].map(([id, act, when]) => ({ id, act, text: LINES[id], when })),
+  ...PETS.map((p) => ({ id: `too-${p.id}`, act: 'jump', text: `Wow! I like ${p.id}s, too!`, when: `says they like ${p.id}s` })),
+  ...COLORS.map((c) => ({ id: `likec-${c.id}`, act: 'dance', text: `${cap(c.id)}! I like ${c.id}, too!`, when: `says they like the colour ${c.id}` })),
+  ...COLORS.map((c) => ({ id: `itc-${c.id}`, act: 'dance', text: `It's ${c.id}!`, when: `points out that something is ${c.id}` })),
+  ...AGES.map((n) => ({ id: `old-${n}`, act: 'jump', text: `Wow! You're ${AGE_WORD[n]}! Cool!`, when: `says they are ${AGE_WORD[n]} years old` })),
+  ...WORDS.map((w) => ({ id: `its-${w.id}`, act: 'jump', text: w.its, when: `just names or notices ${w.like || a(w.en)}` })),
 ];
 
 // 음성 목록 --------------------------------------------------------------
@@ -995,7 +1072,7 @@ function clips() {
   return out;
 }
 
-return { WORDS, word, THEMES, byTheme, COLORS, color, COLORED, NUMBERS, number, COUNTABLE, FEED_COUNTABLE, LETTERS, SOUNDS, FEELINGS, ASKS, PETS, PALS, SIZES, YESNO, TRICKS, AGES, ageWord, LINES, SENTENCES, sentence, SCENES, REPLIES, clips };
+return { WORDS, word, THEMES, byTheme, COLORS, color, COLORED, NUMBERS, number, COUNTABLE, FEED_COUNTABLE, LETTERS, SOUNDS, FEELINGS, ASKS, PETS, PALS, SIZES, YESNO, TRICKS, AGES, ageWord, LINES, SENTENCES, sentence, SCENES, THINGS, REPLIES, clips };
 })();
 const m3 = (() => {
 // 영어 음성 재생 + 효과음. 음성은 audio/*.mp3, 효과음은 그 자리에서 만들어 냅니다.
@@ -1105,6 +1182,44 @@ function robot(text, signal) { // 음성 파일을 못 읽을 때만 기기의 �
   });
 }
 
+// 아이 이름은 녹음해 둘 수 없어서 기기에 들어 있는 한국어 목소리로 부릅니다.
+// 인터넷에서 소리를 만들어 오는 목소리는 쓰지 않습니다. 이름이 밖으로 나가지 않게요.
+const korean = () => globalThis.speechSynthesis?.getVoices().find((v) => /^ko/i.test(v.lang) && v.localService);
+try { korean(); } catch { /* 목소리 목록은 한 번 물어봐야 채워집니다 */ }
+const canCall = () => !!korean();
+// → 정말로 불렀는지
+function callName(name, signal, ask = false) {
+  return new Promise((ok, no) => {
+    const voice = korean();
+    if (signal?.aborted) return no(aborted());
+    if (!voice || !name) return ok(false);
+    hush();
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(`${name}${ask ? '?' : '!'}`);
+    Object.assign(u, { voice, lang: voice.lang, pitch: 1.4, rate: 0.9 });
+    let beat = 0;
+    const lips = setInterval(() => levels.forEach((f) => f(beat++ % 2 ? 0.1 : 0.6)), 130); // 모모 입도 함께 움직입니다
+    const end = (stopped) => {
+      if (now !== end) return;
+      now = null;
+      clearInterval(lips); clearTimeout(limit);
+      levels.forEach((f) => f(0));
+      talk(false);
+      signal?.removeEventListener('abort', cut);
+      if (stopped !== 'said') speechSynthesis.cancel();
+      signal?.aborted ? no(aborted()) : ok(stopped === 'said');
+    };
+    const cut = () => end();
+    const limit = setTimeout(cut, 4000); // 소리가 안 나는 기기에서도 멈추지 않게
+    now = end;
+    talk(true);
+    u.onend = () => end('said');
+    u.onerror = () => end('failed');
+    signal?.addEventListener('abort', cut, { once: true });
+    speechSynthesis.speak(u);
+  });
+}
+
 // say('w-cat', signal) 또는 say(['yes-1', 'its-cat'], signal)
 // onPlay(id, 초): 소리가 나기 시작할 때
 const textOf = (ids) => [ids].flat().map((id) => TEXT.get(id)).filter(Boolean).join(' ');
@@ -1167,7 +1282,7 @@ const FX = {
 };
 function fx(name) { if (ctx) FX[name]?.(); }
 
-return { context, onTalk, onLevel, route, unlock, load, preload, hush, textOf, say, playBlob, fx };
+return { context, onTalk, onLevel, route, unlock, load, preload, hush, canCall, callName, textOf, say, playBlob, fx };
 })();
 const m5 = (() => {
 // 모모: 귀가 커다란 주황 괴물. 귀를 쫑긋 세우면 "지금 네 말을 듣고 있어"라는 뜻입니다.
@@ -1368,21 +1483,22 @@ async function askMic() {
 
 // → { heard, match, text, blob, changed }  changed: 듣는 방식이 바뀌었으니 다시 물어봐 주세요
 // onText(글): 듣는 동안 받아 적은 말, enough(글들): 이만하면 다 말한 것인지 (문장을 기다릴 때)
-async function listen({ answers = [], signal, onLevel, onText, enough } = {}) {
+// lang: 아이 이름을 들을 때만 ko-KR
+async function listen({ answers = [], signal, onLevel, onText, enough, lang = 'en-US' } = {}) {
   const how = mode();
   route('play-and-record');
   try {
-    if (how === 'hear') return await recognize(answers, signal, onText, enough);
+    if (how === 'hear') return await recognize(answers, signal, onText, enough, lang);
     if (how === 'echo') return await record(signal, onLevel);
     return { heard: false, match: null, changed: true };
   } finally { route('playback'); }
 }
 
 const SETTLE = 550; // 알아들은 뒤에도 아이가 말을 이어 가는지 잠깐 기다립니다
-function recognize(answers, signal, onText, enough) {
+function recognize(answers, signal, onText, enough, lang) {
   return new Promise((resolve) => {
     const r = new SR();
-    r.lang = 'en-US';
+    r.lang = lang;
     r.interimResults = true;
     r.continuous = false;
     r.maxAlternatives = 5;
@@ -1430,17 +1546,21 @@ async function record(signal, onLevel) {
     return { heard: false, match: null, changed: true };
   }
   const ctx = context();
+  let rec;
+  try { rec = new MediaRecorder(stream); rec.start(); } catch {
+    micDenied = true;
+    stream.getTracks().forEach((t) => t.stop());
+    return { heard: false, match: null, changed: true };
+  }
   const src = ctx.createMediaStreamSource(stream);
   const an = ctx.createAnalyser();
   an.fftSize = 1024;
   src.connect(an);
-  const rec = new MediaRecorder(stream);
   const parts = [];
   rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
   const buf = new Float32Array(an.fftSize);
   const t0 = performance.now();
   let floor = 0.01, loudMs = 0, voicedAt = 0, prev = t0;
-  rec.start();
   await new Promise((ok) => {
     const tick = () => {
       if (signal?.aborted) return ok();
@@ -1472,13 +1592,15 @@ const m9 = (() => {
 // 같이 노는 두 아이. 글을 몰라도 알 수 있게 동물 친구와 색으로 차례를 알려 줍니다.
 const { h, art, bump } = m1;
 const { state } = m2;
-const { say, fx } = m3;
+const { say, fx, canCall, callName } = m3;
 const { word } = m4;
 
 const TINT = ['#8D65C5', '#FCD53F'];
 const kids = () => (state.duo && state.kids.every((k) => k.pal) ? state.kids : []);
 const grows = (kid) => kid?.level !== 'easy';
 const badge = (kid, i) => h('span', { class: 'pal', style: { '--tint': TINT[i] } }, art(word(kid.pal).art, '', kid.name || word(kid.pal).ko));
+
+const ARROW = '<svg viewBox="0 0 60 40" aria-hidden="true"><path d="M5 20h44M35 6l15 14-15 14" stroke="#321B41" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
 
 // 놀이마다 먼저 하는 아이가 바뀝니다 (first)
 function createCrew(root, signal, first = 0) {
@@ -1488,20 +1610,29 @@ function createCrew(root, signal, first = 0) {
   const card = h('div', { class: 'turn-card', hidden: true });
   root.append(card);
   const who = (n) => (n + first) % 2;
-  const show = async (list, ids) => {
+  const show = async (list, ids, name) => {
     small.forEach((b, i) => b.classList.toggle('on', list.includes(i)));
     root.style.setProperty('--tint', list.length > 1 ? '#FF822D' : TINT[list[0]]);
     card.replaceChildren(...list.map((i) => h('div', { class: 'turn-pal' }, badge(team[i], i), team[i].name && h('b', {}, team[i].name))));
     card.hidden = false;
     bump(card, 'card-in');
     fx('whoosh');
-    try { await say(ids, signal); } finally { card.hidden = true; }
+    try {
+      if (name && canCall() && await callName(name, signal)) ids = ids.slice(1); // 이름을 알면 동물 대신 이름을 부릅니다
+      await say(ids, signal);
+    } finally { card.hidden = true; }
   };
   return {
     el,
     duo: team.length === 2,
     kid: (n) => (team.length ? team[who(n)] : undefined),
-    turn: async (n) => { if (team.length) await show([who(n)], [`w-${team[who(n)].pal}`, 'your-turn']); },
+    // 이름만 불러 다른 아이에게 말을 넘깁니다 (차례 화면보다 짧게)
+    call: async (n) => { if (team.length) await show([who(n)], [`w-${team[who(n)].pal}`], team[who(n)].name); },
+    // 잘 말한 친구에게 다른 아이도 함께 기뻐합니다
+    cheer: () => small.forEach((b) => bump(b, 'hop')),
+    // 누가 누구에게 묻는지: 토끼 → 사자
+    duet: (n) => h('div', { class: 'duet' }, badge(team[who(n)], who(n)), h('span', { class: 'to', html: ARROW }), badge(team[who(n + 1)], who(n + 1))),
+    turn: async (n) => { if (team.length) await show([who(n)], [`w-${team[who(n)].pal}`, 'your-turn'], team[who(n)].name); },
     both: async () => { if (team.length) await show([0, 1], ['together']); },
   };
 }
@@ -1612,12 +1743,13 @@ function startMusic() {
 return { RATE, compose, render, tuneMusic, startMusic };
 })();
 const m12 = (() => {
-// Claude에게 보내는 말과 답 읽기. 이 컴퓨터의 실행 프로그램(tools/helper.mjs)과 브라우저(helper.js)가 함께 씁니다.
-const { REPLIES } = m4;
+// Claude에게 보내는 말과 답 읽기. 이 컴퓨터의 실행 프로그램(tools/helper.mjs), 온라인 연결(server/momo.js), 브라우저(helper.js)가 함께 씁니다.
+const { REPLIES, THINGS } = m4;
 
 const MODEL = 'claude-haiku-5-5';
 const PRICE = { in: 0.1, out: 0.5 }; // 백만 토큰당 달러 (2026년 12월 기준, 사용량을 어림하는 데만 씁니다)
 const PER_DAY = 600; // 하루에 부를 수 있는 횟수. 고장이 나도 요금이 불어나지 않게
+const REPORTS_PER_DAY = 20; // 온라인 연결에서 하루에 정리할 수 있는 기록
 const KEY_SHAPE = /^sk-ant-[A-Za-z0-9_-]{6,}$/; // 길이는 키 종류마다 달라서 따지지 않고, 맞는 키인지는 Claude에게 물어봅니다
 const UNDERSTAND = `You are the ears of Momo, a cartoon friend in a speaking game for Korean children aged 4 and 5 who are learning English.
 Momo said something and the child spoke. A speech recogniser tuned for adult English wrote down what it heard. It is often wrong, so you get several guesses at the same words.
@@ -1628,6 +1760,10 @@ choice: the number of the answer the child most likely meant.
 
 reply: only when choice is 0 and the child seems to be telling or asking Momo something else, the number of the line Momo should say back. Otherwise 0.
 - 0 when you cannot tell what the child said. A wrong reply is worse than none, because Momo then simply asks again.
+
+about: the number of the thing the child talked about, in any language, even when it is not one of the answers. 0 when there is none. Momo brings it back later in the game.
+
+Things: ${THINGS.map((t, i) => `${i + 1} ${t.en}`).join(', ')}
 
 Momo's lines:
 ${REPLIES.map((r, i) => `${i + 1}. when the child ${r.when}: "${r.text}"`).join('\n')}
@@ -1640,7 +1776,7 @@ Write in warm, plain Korean (해요체). For each child, one short paragraph of 
 - Do not compare the children with each other.
 - If a child has tried fewer than five of them, say that it is still early and just encourage them.
 - Plain text only: no headings, lists, asterisks or emoji.`;
-const CHOICE = { type: 'object', properties: { choice: { type: 'integer' }, reply: { type: 'integer' } }, required: ['choice', 'reply'], additionalProperties: false };
+const CHOICE = { type: 'object', properties: { choice: { type: 'integer' }, reply: { type: 'integer' }, about: { type: 'integer' } }, required: ['choice', 'reply', 'about'], additionalProperties: false };
 
 const understandRequest = ({ heard, answers, question }) => ({
   model: MODEL, max_tokens: 512, thinking: { type: 'disabled' }, output_config: { effort: 'low', format: { type: 'json_schema', schema: CHOICE } }, system: UNDERSTAND,
@@ -1648,13 +1784,28 @@ const understandRequest = ({ heard, answers, question }) => ({
 });
 const reportRequest = (kids) => ({ model: MODEL, max_tokens: 4000, output_config: { effort: 'medium' }, system: REPORT, messages: [{ role: 'user', content: JSON.stringify(kids) }] });
 
+// 화면에서 온 부탁의 모양을 확인하고 필요한 것만 남깁니다. 모양이 다르면 null
+const text = (v, n) => typeof v === 'string' && v.trim() !== '' && v.length <= n;
+const count = (v) => Number.isInteger(v) && v >= 0 && v < 1e6;
+function tidyUnderstand({ heard, answers, question = '', chat = false }) {
+  if (!Array.isArray(heard) || !heard.length || heard.length > 6 || !heard.every((t) => text(t, 200))) return null;
+  if (!Array.isArray(answers) || !answers.length || answers.length > 12 || !answers.every((t) => text(t, 60))) return null;
+  if (typeof question !== 'string' || question.length > 200) return null;
+  return { heard, answers, question, chat: chat === true };
+}
+function tidyReport(body) {
+  const kids = Array.isArray(body.kids) ? body.kids.slice(0, 2) : [];
+  if (!kids.length || !kids.every((k) => text(k?.label, 20) && Array.isArray(k.words) && k.words.length <= 80 && k.words.every((w) => text(w?.word, 60) && count(w.tried) && count(w.understood)))) return null;
+  return kids.map(({ label, words }) => ({ label, words: words.map(({ word, tried, understood }) => ({ word, tried, understood })) }));
+}
+
 const textOf = (r) => (r?.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
-// → { index: 몇 번째 답인지 (0부터) | null, reply: 모모가 받아 줄 말 | null }
+// → { index: 몇 번째 답인지 (0부터) | null, reply: 모모가 받아 줄 말 | null, about: 아이가 꺼낸 것 | null }
 function readChoice(r, { answers, chat }) {
   let c = {};
   try { c = JSON.parse(textOf(r)) || {}; } catch { /* 답이 없거나 모양이 다름 */ }
   const index = Number.isInteger(c.choice) && c.choice >= 1 && c.choice <= answers.length ? c.choice - 1 : null;
-  return { index, reply: (chat && index == null && REPLIES[c.reply - 1]?.id) || null };
+  return { index, reply: (chat && index == null && REPLIES[c.reply - 1]?.id) || null, about: THINGS[c.about - 1]?.id || null };
 }
 
 // 이번 달 사용량 세기
@@ -1666,23 +1817,27 @@ function turnDay(used, day = new Date().toLocaleDateString('sv-SE')) {
 }
 const dollars = (used) => (used.in * PRICE.in + used.out * PRICE.out) / 1e6;
 
-return { MODEL, PRICE, PER_DAY, KEY_SHAPE, understandRequest, reportRequest, textOf, readChoice, noUse, turnDay, dollars };
+return { MODEL, PRICE, PER_DAY, REPORTS_PER_DAY, KEY_SHAPE, understandRequest, reportRequest, tidyUnderstand, tidyReport, textOf, readChoice, noUse, turnDay, dollars };
 })();
 const m11 = (() => {
-// Claude 도움을 부르는 곳. 보호자가 자기 키를 넣었을 때만 켜집니다. 길은 두 가지입니다.
+// Claude 도움을 부르는 곳. 길은 세 가지이고, 위에서부터 되는 것을 씁니다.
 //  1) "모모 켜기"로 연 컴퓨터(localhost): 키는 실행 프로그램 쪽에 있고, 이 화면은 모릅니다 (tools/helper.mjs)
-//  2) 그 밖의 곳(온라인 주소, 휴대폰, 맥): 보호자 방에서 넣은 키를 이 브라우저에만 저장하고, Anthropic에만 보냅니다
+//  2) 보호자 방에서 넣은 키: 이 브라우저에만 저장하고, Anthropic에만 보냅니다
+//  3) 온라인 주소: 우리 연결(server/momo.js)에 부탁합니다. 키는 그쪽 비밀 저장소에만 있고, 이 화면은 모릅니다.
+//     비밀번호를 한 번 넣은 기기만 쓸 수 있습니다. 비밀번호가 아니라 그때 받은 출입증만 이 기기에 남깁니다
 const { state } = m2;
 const { REPLIES } = m4;
 const { KEY_SHAPE, MODEL, PER_DAY, dollars, noUse, readChoice, reportRequest, textOf, turnDay, understandRequest } = m12;
 
 const API = 'https://api.anthropic.com/v1/';
-const KEY = 'momo-english-key', USED = 'momo-english-usage';
+const ONLINE = 'https://alluyuuliogbkvrwagrl.supabase.co/functions/v1/momo-helper', HOME = 'led-kimthp.github.io';
+const KEY = 'momo-english-key', USED = 'momo-english-usage', PASS = 'momo-english-pass';
 const read = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 const write = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); return true; } catch { return false; } };
 const usage = () => { try { return turnDay({ ...noUse(), ...JSON.parse(read(USED) || '{}') }); } catch { return turnDay(noUse()); } };
 
-let server = false, refused = false;
+let server = false, refused = false, online = false;
+let pass = read(PASS), door = ''; // door: new(아직 비밀번호가 없음) | shut(비밀번호를 넣어야 함) | ''(열려 있거나 모름)
 // 정해진 시간 안에 답이 없으면 null
 async function within(ms, signal, run) {
   const ac = new AbortController();
@@ -1693,6 +1848,10 @@ async function within(ms, signal, run) {
 }
 const askServer = (name, body, ms, signal) => within(ms, signal, async (s) => {
   const r = await fetch(`helper/${name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: s });
+  return r.ok ? r.json() : null;
+});
+const askOnline = (name, body, ms, signal) => within(ms, signal, async (s) => {
+  const r = await fetch(ONLINE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, ask: name, pass }), signal: s });
   return r.ok ? r.json() : null;
 });
 const headers = (key) => ({ 'x-api-key': key, 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true', 'content-type': 'application/json' });
@@ -1716,18 +1875,56 @@ async function askClaude(body, ms, signal) {
 }
 
 const mine = () => !server && !refused && !!read(KEY);
-const hasHelper = () => server || mine();
+const hasHelper = () => server || mine() || online;
 const helping = () => hasHelper() && state.set.helper;
 const ownKey = () => mine(); // 이 브라우저에 넣은 키로 켜졌는지
+const viaOnline = () => online && !server && !mine(); // 키 없이 우리 연결로 켜졌는지
+// 켤 때 답이 없었으면 놀이 뒤에서 다시 확인합니다. 하루 종일 켜 두는 화면이 도움 없이 남지 않게요
+const RETRY = [5000, 15000, 60000, 300000];
+let tries = 0, later = 0;
+function lookAgain(most = Infinity) {
+  clearTimeout(later);
+  if (tries >= most) return;
+  later = setTimeout(() => { if (!hasHelper()) findHelper(); }, RETRY[Math.min(tries++, RETRY.length - 1)]);
+  later.unref?.();
+}
 async function findHelper() {
   if (location.hostname === 'localhost') {
-    const s = await askServer('status', {}, 1500);
+    const s = await askServer('status', {}, 4000);
     server = !!s?.on;
     if (server) return s;
+    if (!s) lookAgain(3);
+  }
+  if (location.hostname === HOME) {
+    const s = await askOnline('status', {}, 6000);
+    if (!s && pass) lookAgain(); else tries = 0;
+    online = !!s?.on;
+    door = s?.door || '';
+    if (door) { pass = ''; write(PASS, ''); } // 비밀번호가 바뀌었으면 다시 물어봅니다
+    if (viaOnline()) return s;
   }
   const used = usage();
   return { on: mine(), calls: used.calls, dollars: dollars(used) };
 }
+// 비밀번호로 들어갈 곳인지 → '' | new | shut. 한 번 들어온 기기와 연결이 없는 곳에서는 묻지 않습니다
+async function needsPass(found) {
+  if (location.hostname !== HOME || pass || mine()) return '';
+  await found;
+  return door;
+}
+// 비밀번호를 넣거나(open), 설정 번호로 처음 정하기(set) → ok | wrong | wait | new | offline
+async function openDoor(password, code = '', signal) {
+  const r = await askOnline(code ? 'set' : 'open', code ? { password, code } : { password }, 10000);
+  if (signal?.aborted) return 'offline';
+  if (r?.said !== 'ok') return r?.said || 'offline';
+  pass = r.pass;
+  write(PASS, pass);
+  online = true;
+  door = '';
+  return 'ok';
+}
+const PIN = /^\d{4}$/; // 비밀번호는 숫자 네 자리
+function leaveDoor() { pass = ''; write(PASS, ''); online = false; }
 // 키를 넣으면 먼저 맞는 키인지 물어봅니다 (요금이 들지 않는 확인) → ok | empty | link | cut | other | shape | refused | scope | offline | full
 async function saveKey(raw) {
   const key = String(raw || '').replace(/\s/g, '');
@@ -1748,21 +1945,21 @@ async function saveKey(raw) {
 function forgetKey() { write(KEY, ''); }
 
 // 음성 인식이 받아 적은 말(heard)이 어느 답인지 짐작하고, 딴 이야기면 모모가 받아 줄 말을 고릅니다
-// → { match: { id, score, guessed } | null, reply: { id, act } | null }
+// → { match: { id, score, guessed } | null, reply: { id, act } | null, about: 아이가 꺼낸 낱말 | null }
 async function understand(heard, answers, { question = '', chat = false, signal } = {}) {
   const list = answers.slice(0, 12);
-  if (!helping() || !heard?.length || !list.length) return { match: null, reply: null };
+  if (!helping() || !heard?.length || !list.length) return { match: null, reply: null, about: null };
   const q = { heard: heard.slice(0, 5).map((t) => t.slice(0, 200)), answers: list.map((a) => String(a.say || a.en)), question: question.slice(0, 200), chat };
-  const r = server ? await askServer('understand', q, 3000, signal) : readChoice(await askClaude(understandRequest(q), 3000, signal), q);
+  const r = server ? await askServer('understand', q, 3000, signal) : viaOnline() ? await askOnline('understand', q, 4000, signal) : readChoice(await askClaude(understandRequest(q), 3000, signal), q);
   const hit = list[r?.index ?? -1];
-  return { match: hit ? { id: hit.id, score: 0.7, guessed: true } : null, reply: (chat && !hit && REPLIES.find((x) => x.id === r?.reply)) || null };
+  return { match: hit ? { id: hit.id, score: 0.7, guessed: true } : null, reply: (chat && !hit && REPLIES.find((x) => x.id === r?.reply)) || null, about: r?.about || null };
 }
 // 이름 대신 "첫째 아이"처럼 부르는 말만 보냅니다
 async function report(kids) {
-  return (server ? (await askServer('report', { kids }, 45000))?.text : textOf(await askClaude(reportRequest(kids), 45000))) || null;
+  return (server ? (await askServer('report', { kids }, 45000))?.text : viaOnline() ? (await askOnline('report', { kids }, 45000))?.text : textOf(await askClaude(reportRequest(kids), 45000))) || null;
 }
 
-return { hasHelper, helping, ownKey, findHelper, saveKey, forgetKey, understand, report };
+return { hasHelper, helping, ownKey, viaOnline, findHelper, needsPass, openDoor, PIN, leaveDoor, saveKey, forgetKey, understand, report };
 })();
 const m6 = (() => {
 // 보호자 방: 톱니바퀴를 1초 넘게 꾹 눌러야 열립니다.
@@ -1772,7 +1969,7 @@ const { state, save, reset } = m2;
 const { retryMic, denied, missing } = m7;
 const { TINT } = m9;
 const { tuneMusic } = m10;
-const { findHelper, forgetKey, hasHelper, ownKey, report, saveKey } = m11;
+const { findHelper, forgetKey, hasHelper, leaveDoor, ownKey, report, saveKey, viaOnline } = m11;
 
 const SAID = {
   ok: '연결됐어요! 이제 모모가 아이 말을 더 잘 알아들어요.',
@@ -1838,7 +2035,8 @@ function openParent(onClose, keyOnly = false) {
     let sure = false;
     const claude = [
       ...(hasHelper() ? [
-        check(state.set.helper, '못 알아들은 말을 짐작하고, 딴 이야기도 받아 주기', '브라우저가 받아 적은 글을 Anthropic의 Claude에게 보냅니다. 아이 이름과 목소리는 따로 보내지 않지만, 아이가 말한 내용에 이름이 들어 있으면 함께 갈 수 있습니다. Claude는 녹음된 모모의 말 가운데서 고르기만 합니다.', (v) => { state.set.helper = v; }),
+        viaOnline() && h('p', {}, '비밀번호로 들어온 기기라서 Claude 도움이 켜져 있어요. ', h('button', { class: 'link', onclick: () => { leaveDoor(); location.reload(); } }, '이 기기에서 나가기')),
+        check(state.set.helper, '못 알아들은 말을 짐작하고, 딴 이야기도 받아 주기', (viaOnline() ? '브라우저가 받아 적은 글을 이 앱의 서버(Supabase)를 거쳐 Anthropic의 Claude에게 보냅니다. 서버에는 쓴 횟수만 남고, 아이가 한 말은 남지 않습니다.' : '브라우저가 받아 적은 글을 Anthropic의 Claude에게 보냅니다.') + ' 아이 이름과 목소리는 따로 보내지 않지만, 아이가 말한 내용에 이름이 들어 있으면 함께 갈 수 있습니다. Claude는 녹음된 모모의 말 가운데서 고르기만 합니다.', (v) => { state.set.helper = v; }),
         !keyOnly && h('p', { class: 'fine' }, h('button', { class: 'plain', disabled: busy, onclick: tidy }, busy ? '정리하고 있어요…' : '연습 기록 정리해 보기')),
         note && h('p', { class: 'note', 'aria-live': 'polite' }, note),
         used?.calls > 0 && h('p', { class: 'fine' }, `이번 달에 ${used.calls}번 썼고, 요금은 약 ${used.dollars.toFixed(3)}달러예요. (어림값)`),
@@ -1985,6 +2183,289 @@ async function play(root, { signal, home }) {
 return { total, artOf, newSticker, play };
 })();
 const m15 = (() => {
+// 오늘 나눈 이야기. 같은 말을 되풀이하지 않고, 아이가 꺼낸 것을 다음 장면에 쓰려고 기억합니다.
+// 창을 닫으면 사라집니다. 저장하지도, 어디로 보내지도 않습니다.
+const { WORDS, word } = m4;
+const { normalize } = m8;
+const { practice } = m2;
+const { shuffle } = m1;
+
+const told = new Set(); // 이미 한 질문, 이미 나온 그림
+const mind = [];        // 아이가 말한 것 (새것이 앞에)
+const NAMES = WORDS.map((w) => [w.id, [w.en, w.many].filter(Boolean).map(normalize)]);
+
+function remember(id) {
+  if (!word(id)) return;
+  if (mind.includes(id)) mind.splice(mind.indexOf(id), 1);
+  mind.unshift(id);
+}
+// "I like dogs"처럼 말 속에 나온 것을 기억합니다. 모모를 따라 한 말(echo)에 있던 것은 빼고
+function overhear(text, echo = '') {
+  const has = (t, n) => ` ${t} `.includes(` ${n} `), said = normalize(text), copy = normalize(echo);
+  for (const [id, names] of NAMES) if (names.some((n) => has(said, n)) && !names.some((n) => has(copy, n))) remember(id);
+}
+// 오늘 아직 안 한 것을 먼저 고릅니다
+function fresh(list, n = 1, key = (x) => x.id) {
+  const mixed = shuffle(list);
+  const out = [...mixed.filter((x) => !told.has(key(x))), ...mixed.filter((x) => told.has(key(x)))].slice(0, n);
+  for (const x of out) told.add(key(x));
+  return out;
+}
+// 낱말 고르기: 아이가 꺼낸 것 → 오늘 안 나온 것 → 나머지. mine을 주면 아이가 꺼낸 것은 그 안에서 찾습니다
+function bring(list, kid, mine = list) {
+  const isNew = (w) => !told.has(`w-${w.id}`), left = list.filter(isNew);
+  const w = mind.map(word).find((x) => mine.includes(x) && isNew(x)) || practice(left.length ? left : list, 1, kid)[0];
+  told.add(`w-${w.id}`);
+  return w;
+}
+
+// 칭찬과 "한 번 더"도 돌아가면서 합니다
+const BAG = { praise: ['yes-1', 'yes-2', 'yes-3', 'yes-4', 'yes-5'], heard: ['again-1', 'again-2'], echo: ['again-1', 'again-2', 'together'], quiet: ['louder', 'your-turn'] };
+const bags = {};
+let lately = ''; // 방금 한 말
+const next = (k) => {
+  if (!bags[k]?.length) bags[k] = shuffle(BAG[k]);
+  if (bags[k].at(-1) === lately) bags[k].unshift(bags[k].pop());
+  return (lately = bags[k].pop());
+};
+const praise = () => next('praise');
+// echo: 문장을 따라 말하는 중일 때는 "Let's do it together!"도 합니다
+const again = (heard, echo) => next(!heard ? 'quiet' : echo ? 'echo' : 'heard');
+
+return { remember, overhear, fresh, bring, praise, again };
+})();
+const m17 = (() => {
+// "이제 네 차례!" — 마이크로 말하기, 그림 누르기, 리모컨·키보드를 한꺼번에 기다립니다.
+// 큰 화면 놀이(auto)에서는 모모의 말이 끝나면 마이크가 저절로 켜집니다.
+const { h, aborted, wait } = m1;
+const { fx, hush, say } = m3;
+const { listen, mode } = m7;
+const { state } = m2;
+const { tuneMusic } = m10;
+const { helping, understand } = m11;
+const { normalize } = m8;
+const { overhear, remember } = m15;
+
+const MIC = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="4" width="16" height="25" rx="8" fill="currentColor"/><path d="M9 22v2a15 15 0 0 0 30 0v-2M24 39v6M16 45h16" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" fill="none"/></svg>';
+const TALK = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c11.600 0 20 7 20 16s-8.400 16-20 16c-2 0-4-.2-5.800-.6L8 43l2.400-9C6.500 31 4 27 4 22 4 13 12.400 6 24 6z" fill="currentColor"/><path d="M15 22.500l6 6L33.500 17" stroke="var(--mic)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+
+const auto = () => !!state.set.auto;
+const isGo = (e) => !e.repeat && [' ', 'Enter', 'ArrowRight', 'PageDown'].includes(e.key) && !document.querySelector('dialog[open]');
+const TALK_TIME = 4200; // 마이크가 없을 때 아이가 말할 시간
+const NAP_AFTER = 6;    // 이만큼 잇따라 조용하면 마이크를 끄고 쉽니다
+const HUSH = 450;       // 스피커에 남은 모모 목소리를 아이 말로 착각하지 않게 기다리는 시간
+const NAP_TIME = [25000, 25000, 25000, 120000]; // 쉬었다가 저절로 다시 불러 보는 시간. 처음에는 금방, 그다음에는 2분에 한 번
+const NAPS = 13;        // 저절로 깨어 보는 횟수(20분쯤). 그래도 조용하면 누를 때까지 쉽니다
+let silent = 0, naps = 0;
+
+function micButton() {
+  const label = h('span', { class: 'mic-label' });
+  const icon = h('span', { class: 'mic-icon' });
+  const btn = h('button', { class: 'mic' }, h('i', { class: 'ring' }), h('i', { class: 'ring two' }), icon);
+  const el = h('div', { class: 'mic-box' }, btn, label);
+  const m = {
+    el, btn,
+    set(s) { // rest(쉬는 중) | think(생각하는 중) | ready(눌러 주세요) | listen(듣는 중)
+      const none = mode() === 'none';
+      el.dataset.s = s;
+      icon.innerHTML = none ? TALK : MIC;
+      label.textContent = s === 'listen' ? (none ? '크게 말해 봐요' : '듣고 있어요')
+        : s === 'think' ? '생각하고 있어요'
+        : s === 'ready' ? (none ? '말하고 눌러요' : '누르고 말해요') : ' ';
+      btn.setAttribute('aria-label', none ? '말했어요' : '마이크');
+    },
+    level(v) { el.style.setProperty('--v', v.toFixed(2)); },
+  };
+  m.set('rest');
+  return m;
+}
+
+// 아무도 없을 때: 마이크를 끄고 쉽니다. 20분쯤은 저절로 다시 불러 보고, 누르면 바로 시작합니다
+function nap(signal) {
+  return new Promise((resolve, reject) => {
+    const ac = new AbortController();
+    const on = { signal: ac.signal };
+    const el = h('button', { class: 'nap' }, h('b', {}, '모모가 쉬고 있어요'), h('span', {}, naps < NAPS ? '마이크는 꺼졌어요. 조금 뒤에 다시 불러 볼게요.' : '마이크는 꺼졌어요. 화면이나 스페이스 키를 누르면 다시 놀아요.'));
+    const again = naps++ < NAPS ? setTimeout(() => end(() => { silent = NAP_AFTER - 2; resolve(); }), NAP_TIME[Math.min(naps, NAP_TIME.length) - 1]) : 0;
+    const end = (fn) => { clearTimeout(again); ac.abort(); el.remove(); tuneMusic({ resting: false }); fn(); };
+    tuneMusic({ resting: true });
+    const wake = () => end(() => { silent = naps = 0; fx('star'); resolve(); });
+    el.addEventListener('click', wake, on);
+    addEventListener('keydown', (e) => { if (isGo(e)) { e.preventDefault(); wake(); } }, on);
+    signal.addEventListener('abort', () => end(() => { silent = naps = 0; reject(aborted()); }), on);
+    document.getElementById('stage').append(el);
+  });
+}
+
+// question: 모모가 한 말, chat: 딴 이야기를 하면 모모가 받아 줄지 (Claude 도움이 켜졌을 때 r.reply = { id, act })
+// → { by: 'voice', heard, match, text, blob, changed, reply } | { by: 'tap', id } | { by: 'button' } | { by: 'auto' } | { by: 'skip' }
+//   auto: 마이크 없이 말할 시간만 준 경우
+async function takeTurn(options) {
+  const r = await once(options);
+  if (r.by !== 'voice' || r.heard) silent = naps = 0;
+  else if (!r.changed && ++silent >= NAP_AFTER && auto()) await nap(options.signal);
+  return r;
+}
+
+// 아이가 꺼낸 것을 기억해 둡니다. 답에 다른 말을 덧붙였으면("Blue! 아빠 차!") 놀이를 멈추지 않고 뒤에서 Claude에게 물어봅니다
+function listenFor(r, answers, question) {
+  const echo = answers.map((a) => a.say || '').join(' ');
+  overhear(r.text, echo);
+  if (r.about) { remember(r.about); return; }
+  const hit = r.match && answers.find((a) => a.id === r.match.id);
+  if (!hit || r.match.guessed || !helping()) return;
+  const known = normalize(`${hit.say || hit.en}`).split(' ');
+  if (normalize(r.text).split(' ').filter((w) => !known.includes(w)).length >= 2) understand(r.guesses, answers, { question }).then((x) => remember(x.about)).catch(() => {});
+}
+
+function once({ mic, momo, answers = [], choices = [], prompt = [], again = null, skip = null, signal, needMic = true, onText, enough, onPlay, question = '', chat = false, lang }) {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(aborted());
+    const ac = new AbortController();
+    const on = { signal: ac.signal };
+    let busy = false, quiet = () => {};
+    const ear = (v) => { document.body.classList.toggle('hearing', v); tuneMusic({ hearing: v }); momo?.listening(v); };
+    const done = (v) => { ac.abort(); ear(false); mic?.set('rest'); mic?.level(0); resolve(v); };
+    signal.addEventListener('abort', () => { ac.abort(); ear(false); reject(aborted()); }, on);
+
+    const begin = async () => {
+      if (busy) return;
+      busy = true;
+      quiet();
+      hush();
+      if (mode() === 'none') {
+        if (!auto()) { fx('star'); done({ by: 'button' }); return; }
+        mic?.set('listen');
+        ear(true);
+        try { await wait(TALK_TIME, ac.signal); done({ by: 'auto' }); } catch { /* 먼저 눌렀음 */ }
+        return;
+      }
+      mic?.set('listen');
+      ear(true);
+      const r = await listen({ answers, signal: ac.signal, onLevel: mic?.level, onText, enough, lang });
+      if (ac.signal.aborted) return;
+      if (r.heard && !r.match && r.guesses?.length && answers.length && helping()) { // 못 알아들은 말은 Claude에게 한 번 더 물어봅니다 (길어야 3초)
+        mic?.set('think');
+        momo?.listening(false);
+        momo?.thinking(true);
+        try { Object.assign(r, await understand(r.guesses, answers, { question, chat, signal: ac.signal })); } finally { momo?.thinking(false); }
+        if (ac.signal.aborted) return;
+      }
+      if (r.heard && r.text && !lang) listenFor(r, answers, question);
+      done({ by: 'voice', ...r });
+    };
+
+    // 문제를 들려주고, 한참 조용하면 다시 들려줍니다.
+    (async () => {
+      const talk = new AbortController();
+      ac.signal.addEventListener('abort', () => talk.abort(), { once: true });
+      quiet = () => talk.abort();
+      try {
+        await say(prompt, talk.signal, onPlay);
+        if (needMic) mic?.set('ready');
+        if (needMic && auto()) { tuneMusic({ hearing: true }); await wait(HUSH, talk.signal); begin(); return; }
+        for (let i = 0; i < 3 && again; i++) { await wait(9000, talk.signal); await say(again, talk.signal, onPlay); }
+      } catch { /* 아이가 먼저 시작함 */ }
+    })();
+
+    if (needMic) {
+      mic?.btn.addEventListener('click', () => {
+        if (busy && mode() === 'none') { fx('star'); done({ by: 'button' }); } else begin();
+      }, on);
+      if (auto()) addEventListener('keydown', (e) => { // 어른이 리모컨이나 키보드로 넘겨줄 때
+        if (!isGo(e)) return;
+        e.preventDefault();
+        hush();
+        fx('star');
+        done({ by: 'button' });
+      }, on);
+    }
+    for (const c of choices) c.el.addEventListener('click', () => { fx('tap'); hush(); done({ by: 'tap', id: c.id }); }, on);
+    skip?.addEventListener('click', () => done({ by: 'skip' }), on);
+  });
+}
+
+return { auto, isGo, micButton, takeTurn };
+})();
+const m16 = (() => {
+// 문장으로 말하게 이끄는 흐름. 모든 놀이가 함께 씁니다.
+//  묻기 → 아이 대답 → 모모가 되받기 → 문장으로 말하면 일이 일어남(lead) → 이어지는 질문(follow)
+const { ASKS, COLORED, COLORS, PETS, SIZES, TRICKS, YESNO, word } = m4;
+const { tried } = m2;
+const { fx, preload, say, textOf } = m3;
+const { whole } = m8;
+const { grows } = m9;
+const { again, fresh, praise } = m15;
+const { takeTurn } = m17;
+
+// 이만큼 말해야 문장입니다. "Here you are!"에서 "You are"는 아직 아닙니다 (쉬운 단계는 조금 빠져도 괜찮아요)
+const full = (kid) => (grows(kid) ? 0.75 : 0.6);
+const target = (s) => [{ ...s.key, id: s.id, say: s.en }];
+// 아이가 꺼낸 딴 이야기를 받아 줍니다
+const answerBack = ({ momo, signal }, reply) => Promise.all([say(reply.id, signal), momo?.act(reply.act)]);
+
+// 이 문장을 말해야 일이 일어납니다. 낱말만 말하면 문장으로 늘려 들려주고 한 번 더. 두 번째에는 꼭 됩니다.
+//  said: 방금 한 말 (벌써 문장이면 다시 시키지 않음), part(): 낱말만 말했을 때 보여 줄 것
+//  → 문장으로 말했는지
+async function lead({ mic, momo, line, signal }, s, { prompt = [s.id], said = [], choices = [], kid, chances = 2, part } = {}) {
+  const need = full(kid);
+  line.set(s);
+  preload([s.id]);
+  let all = whole(said, s, need), tries = 0, chats = 0, r = null;
+  while (!all) {
+    line.clear();
+    r = await takeTurn({ mic, momo, answers: target(s), choices, prompt, again: s.id, signal, onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99), question: s.en, chat: chats < 1 });
+    if (r.changed) { prompt = ['your-turn']; continue; }
+    if (r.reply) { chats++; await answerBack({ momo, signal }, r.reply); prompt = [s.id]; continue; }
+    if (r.by !== 'voice' || r.blob) break;
+    all = whole(r.guesses || [], s, need);
+    if (all || ++tries >= (r.heard ? chances : 3)) break;
+    if (r.heard) part?.();
+    prompt = [again(r.heard, true), s.id];
+  }
+  if (all || (r?.by === 'voice' && r.heard && !r.blob)) tried(s.id, all, kid);
+  line.full();
+  return all;
+}
+
+// 방금 한 말에서 이어지는 질문 → { ask, ko, answers, reply(답), act(답) } | null. 오늘 안 한 질문을 먼저 고릅니다
+function askOn(s) {
+  const w = s.word && word(s.word), list = [];
+  const pet = PETS.find((p) => p.id === s.word), food = ASKS.find((q) => q.food && q.food === s.word), trick = TRICKS.find((t) => s.id === `ask-${t.id}`);
+  const paint = w && COLORED.find(([pic]) => pic === w.art);
+  if (pet && !s.id.startsWith('said-')) list.push({ ask: `what-${pet.id}`, ko: '어떤 소리를 낼까요? 흉내 내 봐요!', reply: (a) => [a ? `wow-${pet.id}` : `said-${pet.id}`], act: () => 'jump' });
+  if (pet) list.push({ ask: `size-${pet.id}`, ko: '클까요, 작을까요?', answers: SIZES.map((z) => ({ ...z, en: z.id })), right: pet.size, reply: (a) => [a === pet.size ? `sized-${pet.id}` : `z-${pet.size}`], act: () => 'jump' });
+  if (food && !s.id.startsWith('ask-')) {
+    const loves = food.act !== 'no';
+    list.push({ ask: `like-${food.food}`, ko: food.ko, answers: YESNO, reply: (a) => [!a ? 'okay-no' : a === 'no' ? (loves ? 'okay-no' : 'me-neither') : loves ? 'me-too' : 'you-like-it'], act: (a) => (a === 'yes' ? 'munch' : 'wave') });
+  }
+  if (trick) list.push({ ask: `can-${trick.id}`, ko: `너도 ${ASKS.find((q) => q.id === trick.id).ko}`, answers: YESNO, reply: (a) => [a === 'yes' ? 'together' : 'try-together'], act: () => trick.id });
+  if (paint) list.push({ ask: 'q-color', key: `q-color-${w.id}`, ko: '무슨 색일까요?', answers: COLORS.map((c) => ({ id: c.id, en: c.id, hear: c.hear })), reply: (a) => [...(a === paint[1] ? [praise()] : []), `itc-${paint[1]}`], act: () => 'dance' });
+  return fresh(list, 1, (q) => q.key || q.ask)[0] || null;
+}
+
+// 이어지는 질문을 하고 대답을 듣습니다. 답에 따라 모모의 말이 달라집니다. 조용하면 하지 않은 말을 지어내지 않습니다(said = null)
+async function follow({ mic, momo, line, signal }, q, { choices = [] } = {}) {
+  line.set({ id: q.ask, en: textOf(q.ask) });
+  preload([q.ask]);
+  let prompt = [q.ask], said = null, tries = 0, chats = 0;
+  for (;;) {
+    const r = await takeTurn({ mic, momo, answers: q.answers || [], choices, prompt, again: q.ask, signal, onPlay: line.sing, question: textOf(q.ask), chat: chats < 1 });
+    if (r.id === 'replay') { prompt = [q.ask]; continue; }
+    if (r.changed) { prompt = ['your-turn']; continue; }
+    if (r.reply) { chats++; await answerBack({ momo, signal }, r.reply); prompt = [q.ask]; continue; }
+    if (r.match && q.right && r.match.id !== q.right && !tries++) { await say(`z-${r.match.id}`, signal); prompt = [q.ask]; continue; } // 다른 답: 그 말을 되받고 한 번 더 물어봅니다
+    if (r.match) said = r.match.id; else if (!q.answers && (r.heard || r.blob)) said = 'yes';
+    if (r.by !== 'voice' || r.blob || r.match || (r.heard && !q.answers) || ++tries >= (r.heard ? 2 : 3)) break;
+    prompt = [again(r.heard), q.ask];
+  }
+  fx('star');
+  await Promise.all([say(q.reply(said), signal), momo?.act(q.act(said))]);
+}
+
+return { full, target, answerBack, lead, askOn, follow };
+})();
+const m18 = (() => {
 // 문장 한 줄: 모모가 말할 때 낱말이 차례로 튀어 오르고, 아이가 말한 낱말에는 불이 켜집니다.
 const { h } = m1;
 const { covered } = m8;
@@ -2021,160 +2502,25 @@ function createLine(cls) {
 
 return { createLine };
 })();
-const m16 = (() => {
-// "이제 네 차례!" — 마이크로 말하기, 그림 누르기, 리모컨·키보드를 한꺼번에 기다립니다.
-// 큰 화면 놀이(auto)에서는 모모의 말이 끝나면 마이크가 저절로 켜집니다.
-const { h, aborted, wait } = m1;
-const { fx, hush, say } = m3;
-const { listen, mode } = m7;
-const { state } = m2;
-const { tuneMusic } = m10;
-const { helping, understand } = m11;
-
-const MIC = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="4" width="16" height="25" rx="8" fill="currentColor"/><path d="M9 22v2a15 15 0 0 0 30 0v-2M24 39v6M16 45h16" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" fill="none"/></svg>';
-const TALK = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c11.600 0 20 7 20 16s-8.400 16-20 16c-2 0-4-.2-5.800-.6L8 43l2.400-9C6.500 31 4 27 4 22 4 13 12.400 6 24 6z" fill="currentColor"/><path d="M15 22.500l6 6L33.500 17" stroke="var(--mic)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
-
-const auto = () => !!state.set.auto;
-const isGo = (e) => !e.repeat && [' ', 'Enter', 'ArrowRight', 'PageDown'].includes(e.key) && !document.querySelector('dialog[open]');
-const TALK_TIME = 4200; // 마이크가 없을 때 아이가 말할 시간
-const NAP_AFTER = 6;    // 이만큼 잇따라 조용하면 마이크를 끄고 쉽니다
-const HUSH = 450;       // 스피커에 남은 모모 목소리를 아이 말로 착각하지 않게 기다리는 시간
-let silent = 0;
-
-function micButton() {
-  const label = h('span', { class: 'mic-label' });
-  const icon = h('span', { class: 'mic-icon' });
-  const btn = h('button', { class: 'mic' }, h('i', { class: 'ring' }), h('i', { class: 'ring two' }), icon);
-  const el = h('div', { class: 'mic-box' }, btn, label);
-  const m = {
-    el, btn,
-    set(s) { // rest(쉬는 중) | think(생각하는 중) | ready(눌러 주세요) | listen(듣는 중)
-      const none = mode() === 'none';
-      el.dataset.s = s;
-      icon.innerHTML = none ? TALK : MIC;
-      label.textContent = s === 'listen' ? (none ? '크게 말해 봐요' : '듣고 있어요')
-        : s === 'think' ? '생각하고 있어요'
-        : s === 'ready' ? (none ? '말하고 눌러요' : '누르고 말해요') : ' ';
-      btn.setAttribute('aria-label', none ? '말했어요' : '마이크');
-    },
-    level(v) { el.style.setProperty('--v', v.toFixed(2)); },
-  };
-  m.set('rest');
-  return m;
-}
-
-// 아무도 없을 때: 마이크를 끄고, 누르면 다시 시작합니다
-function nap(signal) {
-  return new Promise((resolve, reject) => {
-    const ac = new AbortController();
-    const on = { signal: ac.signal };
-    const el = h('button', { class: 'nap' }, h('b', {}, '모모가 쉬고 있어요'), h('span', {}, '마이크는 꺼졌어요. 화면이나 스페이스 키를 누르면 다시 놀아요.'));
-    const end = (fn) => { ac.abort(); el.remove(); tuneMusic({ resting: false }); fn(); };
-    tuneMusic({ resting: true });
-    const wake = () => end(() => { silent = 0; fx('star'); resolve(); });
-    el.addEventListener('click', wake, on);
-    addEventListener('keydown', (e) => { if (isGo(e)) { e.preventDefault(); wake(); } }, on);
-    signal.addEventListener('abort', () => end(() => reject(aborted())), on);
-    document.getElementById('stage').append(el);
-  });
-}
-
-// question: 모모가 한 말, chat: 딴 이야기를 하면 모모가 받아 줄지 (Claude 도움이 켜졌을 때 r.reply = { id, act })
-// → { by: 'voice', heard, match, text, blob, changed, reply } | { by: 'tap', id } | { by: 'button' } | { by: 'auto' } | { by: 'skip' }
-//   auto: 마이크 없이 말할 시간만 준 경우
-async function takeTurn(options) {
-  const r = await once(options);
-  if (r.by !== 'voice' || r.heard) silent = 0;
-  else if (!r.changed && ++silent >= NAP_AFTER && auto()) await nap(options.signal);
-  return r;
-}
-
-function once({ mic, momo, answers = [], choices = [], prompt = [], again = null, skip = null, signal, needMic = true, onText, enough, onPlay, question = '', chat = false }) {
-  return new Promise((resolve, reject) => {
-    if (signal.aborted) return reject(aborted());
-    const ac = new AbortController();
-    const on = { signal: ac.signal };
-    let busy = false, quiet = () => {};
-    const ear = (v) => { document.body.classList.toggle('hearing', v); tuneMusic({ hearing: v }); momo?.listening(v); };
-    const done = (v) => { ac.abort(); ear(false); mic?.set('rest'); mic?.level(0); resolve(v); };
-    signal.addEventListener('abort', () => { ac.abort(); ear(false); reject(aborted()); }, on);
-
-    const begin = async () => {
-      if (busy) return;
-      busy = true;
-      quiet();
-      hush();
-      if (mode() === 'none') {
-        if (!auto()) { fx('star'); done({ by: 'button' }); return; }
-        mic?.set('listen');
-        ear(true);
-        try { await wait(TALK_TIME, ac.signal); done({ by: 'auto' }); } catch { /* 먼저 눌렀음 */ }
-        return;
-      }
-      mic?.set('listen');
-      ear(true);
-      const r = await listen({ answers, signal: ac.signal, onLevel: mic?.level, onText, enough });
-      if (ac.signal.aborted) return;
-      if (r.heard && !r.match && r.guesses?.length && answers.length && helping()) { // 못 알아들은 말은 Claude에게 한 번 더 물어봅니다 (길어야 3초)
-        mic?.set('think');
-        momo?.listening(false);
-        momo?.thinking(true);
-        try { Object.assign(r, await understand(r.guesses, answers, { question, chat, signal: ac.signal })); } finally { momo?.thinking(false); }
-        if (ac.signal.aborted) return;
-      }
-      done({ by: 'voice', ...r });
-    };
-
-    // 문제를 들려주고, 한참 조용하면 다시 들려줍니다.
-    (async () => {
-      const talk = new AbortController();
-      ac.signal.addEventListener('abort', () => talk.abort(), { once: true });
-      quiet = () => talk.abort();
-      try {
-        await say(prompt, talk.signal, onPlay);
-        if (needMic) mic?.set('ready');
-        if (needMic && auto()) { tuneMusic({ hearing: true }); await wait(HUSH, talk.signal); begin(); return; }
-        for (let i = 0; i < 3 && again; i++) { await wait(9000, talk.signal); await say(again, talk.signal, onPlay); }
-      } catch { /* 아이가 먼저 시작함 */ }
-    })();
-
-    if (needMic) {
-      mic?.btn.addEventListener('click', () => {
-        if (busy && mode() === 'none') { fx('star'); done({ by: 'button' }); } else begin();
-      }, on);
-      if (auto()) addEventListener('keydown', (e) => { // 어른이 리모컨이나 키보드로 넘겨줄 때
-        if (!isGo(e)) return;
-        e.preventDefault();
-        hush();
-        fx('star');
-        done({ by: 'button' });
-      }, on);
-    }
-    for (const c of choices) c.el.addEventListener('click', () => { fx('tap'); hush(); done({ by: 'tap', id: c.id }); }, on);
-    skip?.addEventListener('click', () => done({ by: 'skip' }), on);
-  });
-}
-
-return { auto, isGo, micButton, takeTurn };
-})();
 const m14 = (() => {
 // 따라 말해요: 문장을 듣고 → 따라 말하면 → 모모가 그 뜻대로 대답하거나 움직입니다. 다섯 문장이면 끝.
+// 둘째와 셋째 문장 뒤에는 모모가 그 말을 이어서 물어봅니다. 둘이 놀 때는 친구가 대답합니다. (askOn)
 // 낱말만 말해도 받아 주고, 틀렸다는 말은 하지 않습니다. 둘이 놀 때는 번갈아 두 번씩, 마지막 하나는 함께 외칩니다.
-const { h, art, topBar, bump, one, wait } = m1;
+const { h, art, topBar, bump, wait } = m1;
 const { SCENES } = m4;
 const { state, save, practice, tried } = m2;
-const { say, playBlob, preload, fx } = m3;
+const { say, playBlob, preload, fx, textOf } = m3;
+const { again, praise } = m15;
+const { answerBack, askOn, follow, full, target } = m16;
 const { whole } = m8;
-const { createLine } = m15;
+const { createLine } = m18;
 const { createMomo } = m5;
 const { createCrew, grows } = m9;
-const { auto, micButton, takeTurn } = m16;
+const { auto, micButton, takeTurn } = m17;
 
-const YES = ['yes-1', 'yes-2', 'yes-3', 'yes-4', 'yes-5'];
 const ROUNDS = 5;
 // 문장 그림: 개수를 말하는 문장은 그만큼 보여 줍니다
 const picture = (s) => (s.n > 1 ? h('span', { class: `flock n${s.n}` }, Array.from({ length: s.n }, () => art(s.art))) : art(s.art, '', s.ko));
-const target = (s) => [{ ...s.key, id: s.id, say: s.en }];
 
 async function play(root, { signal, home, finish }) {
   const scene = SCENES[state.theme++ % SCENES.length];
@@ -2190,7 +2536,7 @@ async function play(root, { signal, home, finish }) {
     const fit = [fresh.filter((s) => s.step === step), fresh, left].find((l) => l.length);
     lines.push(...practice(fit, 1, kid));
   }
-  preload([...lines.flatMap((s) => [s.id, ...(s.reply || [])]), ...YES, 'again-1', 'again-2', 'your-turn', 'louder', 'together', 'try-together', 'nice-1']);
+  preload([...lines.flatMap((s) => [s.id, ...(s.reply || [])]), 'again-1', 'again-2', 'your-turn', 'louder', 'together', 'try-together', 'nice-1']);
 
   const bar = topBar(lines.length, home, crew.el);
   const momo = createMomo(signal);
@@ -2217,26 +2563,27 @@ async function play(root, { signal, home, finish }) {
     pic.addEventListener('click', () => bump(pic, 'squish'), { signal: replay.signal });
 
     let prompt = [s.id, ...(i === 0 && !crew.duo ? ['your-turn'] : [])];
-    let misses = 0;
+    let misses = 0, chats = 0;
     for (;;) {
       line.clear();
       const r = await takeTurn({ mic, momo, answers: target(s), choices: [{ id: 'replay', el: pic }], prompt, again: s.id, skip, signal,
-        onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99) });
+        onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99), question: s.en, chat: chats < 1 });
       if (r.by === 'tap') { prompt = [s.id]; continue; }
       if (r.changed) { prompt = ['your-turn']; continue; }
+      if (r.reply) { chats++; await answerBack({ momo, signal }, r.reply); prompt = [s.id]; continue; }
       if (r.by === 'skip') { await say(s.id, signal); break; }
 
-      const all = r.match?.guessed || whole(r.guesses || [], s);
+      const all = whole(r.guesses || [], s, full(kid));
       if (r.by === 'voice' && r.heard && !r.blob && !together) {
         tried(s.id, !!all, kid);
         if (s.word) tried(s.word, !!r.match, kid);
       }
-      // 낱말만 말했으면 한 번만 더 문장으로 (쉬운 단계나 함께 말할 때는 낱말만으로도 충분)
-      if (r.match && !all && !misses && grows(kid) && !together) {
+      // 낱말만 말했으면 한 번만 더 문장으로 (함께 말할 때는 낱말만으로도 충분)
+      if (r.match && !all && !misses && !together) {
         misses++;
         fx('star');
         bump(pic, 'squish');
-        prompt = ['yes-1', 'again-2', s.id];
+        prompt = grows(kid) ? ['yes-1', 'again-2', s.id] : ['yes-1', s.id];
         continue;
       }
       if (r.by === 'button' || r.by === 'auto' || r.blob || r.match || all) {
@@ -2246,7 +2593,7 @@ async function play(root, { signal, home, finish }) {
         bar.add();
         bump(pic, 'hop');
         const cheer = momo.act(together ? 'dance' : s.act);
-        await say(s.reply || [one(YES)], signal);
+        await say(s.reply || praise(), signal);
         await cheer;
         break;
       }
@@ -2262,34 +2609,193 @@ async function play(root, { signal, home, finish }) {
         break;
       }
       skip.hidden = auto();
-      prompt = [r.heard ? 'again-1' : 'louder', s.id];
+      prompt = [again(r.heard, true), s.id];
     }
     replay.abort();
+    crew.cheer();
     await wait(350, signal);
+    const q = (i === 1 || i === 2) && askOn(s);
+    if (q) {
+      await crew.call(i + 1); // 둘이 놀 때는 친구가 대답합니다
+      ko.textContent = q.ko;
+      skip.hidden = true;
+      bump(pic.parentElement, 'arrive');
+      await follow({ mic, momo, line, signal }, q, { choices: [{ id: 'replay', el: pic }] });
+      bump(pic, 'hop');
+      await wait(300, signal);
+    }
   }
   finish();
 }
 
-return { YES, picture, target, play };
+return { picture, play };
 })();
-const m17 = (() => {
+const m20 = (() => {
+// 처음 만나 이름을 묻고 확인하기.
+//  모모: "What's your name?" → 아이: "김서준이에요" → 모모: "서준이?" → 아이: "네!" → 모모: "What a nice name! Nice to meet you!"
+//  한국 이름이라서 이때만 한국어로 듣습니다. 이름은 이 기기에만 저장하고 Claude에게 보내지 않습니다.
+const { h, art, bump, wait } = m1;
+const { WORDS, YESNO, sentence } = m4;
+const { state, save } = m2;
+const { canCall, callName, fx, preload, say } = m3;
+const { distance, whole } = m8;
+const { createLine } = m18;
+const { takeTurn } = m17;
+
+const KO = 'ko-KR';
+const FAMILY = '김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국';
+const START = /^(안녕하세요|안녕|네+|예|응+|웅+|아니요?|아니야|아냐|헬로우?|하이|hello|hi|음+|어+|저는|나는|난|전|(제|내|저의|나의)?\s*이름은|마이|네임|이즈|아이|엠|아임|my|name|is|i|im|am)\s+/i;
+const END = /(이라고 ?해요|라고 ?해요|이라고 ?합니다|라고 ?합니다|입니다|이에요|이예요|예요|에요|이야|이요|야|요)$/;
+const NOT_NAME = /^(네+|예|응+|아니.*|몰라.*|싫.*|뭐.*|왜.*|엄마|아빠|모모|예스|노|이름|모르겠.*|맞아.*|그래.*|안녕.*|헬로우?|하이|나이스.*|yes|no|okay|ok|hello|hi|hey|bye|nice.*|good.*|what.*|how.*|the|a|an|.*아니(야|에요|예요)?)$/i;
+const isWord = (t) => WORDS.some((w) => [w.en, w.many].includes(t.toLowerCase())); // "cat"은 이름이 아니라 낱말입니다
+const ends = (s) => (s.charCodeAt(s.length - 1) - 0xac00) % 28 > 0; // 받침으로 끝나는지
+const same = (a, b) => { // 소리 하나하나로 풀어서 비슷한지
+  const x = a.normalize('NFD'), y = b.normalize('NFD');
+  return 1 - distance(x, y) / Math.max(x.length, y.length) >= 0.7;
+};
+
+// 받아 적은 말들 → 불러 볼 이름들. "김서준" → ["서준이", "김서준"]
+function names(guesses = []) {
+  const first = [], full = [];
+  for (const g of guesses) {
+    let t = String(g).replace(/[.,!?~'’]/g, '').trim();
+    for (let was = ''; was !== t;) { was = t; t = t.replace(START, ''); }
+    t = t.replace(/\s/g, '');
+    if (NOT_NAME.test(t)) continue;
+    const short = t.replace(END, '');
+    if (short.length >= 2) t = short;
+    if (/^[a-z]{2,12}$/i.test(t)) { if (!isWord(t) && !NOT_NAME.test(t)) first.push(t[0].toUpperCase() + t.slice(1).toLowerCase()); continue; }
+    if (!/^[가-힣]{2,5}$/.test(t) || NOT_NAME.test(t)) continue;
+    const base = t.length >= 3 && t.endsWith('이') && ends(t.slice(0, -1)) ? t.slice(0, -1) : t; // 서준이 → 서준
+    const given = base.length === 3 && FAMILY.includes(base[0]) ? base.slice(1) : base;
+    first.push(ends(given) ? `${given}이` : given);
+    if (given !== base) full.push(base);
+  }
+  return [...new Set([...first, ...full])].slice(0, 4);
+}
+// 네 / 아니요 → yes | no | null
+function sure(guesses = []) {
+  const list = guesses.map((g) => String(g).toLowerCase().replace(/[.,!?~]/g, ' ').trim().split(/\s+/));
+  if (list.some((l) => l.some((t) => /^(아니|아냐|틀[렸려]|no$|nope$|노+$)/.test(t)))) return 'no';
+  // 낱말 하나가 통째로 "네"일 때만. "예린이"나 "어진이"는 이름입니다
+  return list.some((l) => l.some((t) => /^(yes|yeah|yep|예스|예쓰|넵|넹|엉|오케이|okay|ok|(네+|예|응+|웅+|어+)?(맞아요?|맞습니다|그래요?)|네+|예|응+|웅+|어+)$/.test(t))) ? 'yes' : null;
+}
+
+const put = (ui, ...kids) => { ui.bubble.classList.remove('empty', 'both'); ui.bubble.replaceChildren(...kids); bump(ui.bubble, 'arrive'); };
+
+// "서준이?" → { ok: true | false | null(조용함), other: 새로 말한 이름 }
+async function isIt(ui, name) {
+  const { momo, mic, tray, ko, signal } = ui;
+  put(ui, h('p', { class: 'name' }, `${name}?`));
+  ko.textContent = '이름이 맞아요?';
+  const open = YESNO.map((c, i) => ({ id: c.id, el: h('button', { class: 'choice', style: { '--i': i } }, art(c.art, '', c.ko)) }));
+  tray.replaceChildren(...open.map((c) => c.el));
+  for (let i = 0; i < 2; i++) {
+    await callName(name, signal, true);
+    const r = await takeTurn({ mic, momo, choices: open, lang: KO, signal, enough: (l) => sure(l) != null });
+    if (r.changed) return { ok: null };
+    const said = r.by === 'tap' ? r.id : sure(r.guesses);
+    if (said) bump(open.find((c) => c.id === said).el, 'hop');
+    const heard = names(r.guesses);
+    if (said !== 'no' && heard.some((n) => n === name || same(n, name))) return { ok: true }; // 이름을 한 번 더 말한 것도 "네"
+    const other = (said === 'yes' ? names(r.guesses?.slice(0, 1)) : heard)[0]; // "어, 두리예요"처럼 고쳐 말했을 때
+    if (other) return { ok: false, other };
+    if (said) return { ok: said === 'yes' };
+    if (r.by !== 'voice') return { ok: true };
+  }
+  return { ok: null };
+}
+
+// 이름을 묻고, 들은 이름을 불러서 맞는지 확인합니다. 두 번 넘게 어긋나면 이름 없이 넘어갑니다.
+// kid: 두 아이 가운데 하나 (혼자 놀 때는 없음), taken: 다른 아이의 이름
+async function meet(ui, kid, taken = '') {
+  const { momo, mic, tray, ko, signal } = ui;
+  const ask = () => { put(ui, h('p', { class: 'line', lang: 'en' }, "What's your name?")); ko.textContent = '이름이 뭐예요?'; tray.replaceChildren(); };
+  const known = kid?.name || '';
+  preload(['q-name', 'nice-name', 'okay-no', 'again-2']);
+  let name = '', prompt = ['q-name'], misses = 0;
+  while (!name && misses < 3) {
+    ask();
+    const r = await takeTurn({ mic, momo, prompt, again: 'q-name', lang: KO, signal });
+    if (r.changed) { prompt = ['your-turn']; continue; }
+    if (r.by !== 'voice' || r.blob) break; // 알아들을 수 없는 방식이면 인사만 합니다
+    let list = names(r.guesses).filter((n) => n !== taken);
+    if (known && list.some((n) => same(n, known))) { name = known; break; } // 아는 이름이면 다시 묻지 않습니다
+    if (!list.length || !canCall()) {
+      if (list.length) { name = list[0]; break; } // 한국어 목소리가 없는 기기: 화면에만 보여 줍니다
+      misses++;
+      prompt = [r.heard ? 'again-2' : 'louder', 'q-name'];
+      continue;
+    }
+    for (let i = 0; i < 3 && list.length && !name; i++) {
+      const n = list.shift(), { ok, other } = await isIt(ui, n);
+      if (ok) name = n;
+      else if (ok === null) { misses = 9; break; }
+      else if (other && other !== n && other !== taken) list = [other, ...list.filter((x) => x !== other)];
+      else await say('okay-no', signal);
+    }
+    misses++;
+    prompt = ['again-2', 'q-name'];
+  }
+  tray.replaceChildren();
+  ko.textContent = '만나서 반가워요!';
+  if (name) {
+    put(ui, h('p', { class: 'name' }, `${name}!`));
+    fx('star');
+    if (canCall()) await callName(name, signal);
+    if (kid) kid.name = name.slice(0, 8);
+  } else put(ui, art('waving-hand'));
+  if (kid) kid.met = true;
+  state.metName = true;
+  save();
+  await Promise.all([say('nice-name', signal), momo.act('wave')]);
+}
+
+// "Now you ask me!" 이번에는 아이가 모모의 이름을 물어봅니다
+async function askMomoName(ui) {
+  const { momo, mic, tray, ko, signal } = ui;
+  const s = sentence('ask-name'), line = createLine('line');
+  line.set(s);
+  tray.replaceChildren();
+  put(ui, line.el);
+  ko.textContent = '이번에는 모모 이름을 물어봐요!';
+  preload(['ask-me', s.id, 'ans-name']);
+  let prompt = ['ask-me', s.id];
+  for (let i = 0; i < 2; i++) {
+    const r = await takeTurn({ mic, momo, answers: [{ ...s.key, id: s.id, say: s.en }], prompt, again: s.id, signal, onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99), question: 'Now you ask me!' });
+    if (r.changed) { prompt = ['your-turn']; i--; continue; }
+    if (r.by !== 'voice' || r.heard) break;
+    prompt = ['louder', s.id];
+  }
+  line.set({ en: 'My name is Momo!' });
+  fx('star');
+  await Promise.all([say('ans-name', signal), momo.act('jump')]);
+  await wait(300, signal);
+}
+
+return { names, sure, meet, askMomoName };
+})();
+const m19 = (() => {
 // 묻고 답해요: 서로 주고받는 대화.
 //  1) 몸풀기 문제 하나
 //  2) 이어지는 이야기: 아이의 대답에 따라 모모의 다음 말과 행동이 달라집니다 (세 번 주고받기)
 //     낱말로 대답하면 그 말을 넣은 문장을 들려주고 한 번 이어 말해 봅니다 (full)
 //     딴 이야기를 하면 모모가 받아 주고 다시 물어봅니다 (Claude 도움이 켜졌을 때)
-//  3) 아이가 모모에게 묻기: 모모가 대답하고 "너는?" 하고 되묻습니다 (두 번)
-const { h, art, topBar, bump, one, some, shuffle, rand, wait } = m1;
+//  3) 아이가 모모에게 묻기: 모모가 대답하고 "너는?" 하고 되묻습니다. 혼자 놀 때는 두 번,
+//     둘이 놀 때는 한 번 하고, 그다음에는 두 아이가 서로에게 물어봅니다 (askFriend)
+const { h, art, topBar, bump, one, some, shuffle, rand, wait, calm } = m1;
 const C = m4;
 const { state, save, practice, tried } = m2;
 const { createCrew, grows } = m9;
 const { say, preload, fx, textOf } = m3;
 const { whole } = m8;
-const { createLine } = m15;
+const { createLine } = m18;
 const { mode } = m7;
 const { createMomo } = m5;
-const { auto, micButton, takeTurn } = m16;
-const { YES, target } = m14;
+const { auto, micButton, takeTurn } = m17;
+const { meet } = m20;
+const { again, bring, fresh, praise } = m15;
+const { answerBack, full, lead, target } = m16;
 
 const ansOf = (w) => ({ id: w.id, en: w.en, hear: w.hear });
 const blob = (c) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M52 6c22-2 40 14 41 36 1 20-6 28-14 38-9 11-24 15-40 12C18 88 6 72 7 50 8 26 28 8 52 6z" fill="${c.hex}"/><path d="M30 30c6-9 16-12 24-11" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".6"/></svg>`;
@@ -2298,13 +2804,13 @@ const blob = (c) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M52 
 const MAKE = {
   guess() { // 그림자 보고 맞히기
     const theme = one(C.THEMES);
-    const [w] = practice(C.byTheme(theme), 1);
+    const w = bring(C.byTheme(theme));
     const set = shuffle([w, ...some(C.byTheme(theme).filter((x) => x.id !== w.id), 2)]);
     return {
       ask: [theme === 'animals' ? 'q-who' : 'q-what'], ko: theme === 'animals' ? '누구일까요?' : '무엇일까요?',
       show: art(w.art, 'shadow'), right: w.id, learn: w.id,
       choices: set.map((x) => ({ ...ansOf(x), face: art(x.art, '', x.ko), wrong: `its-${x.id}` })),
-      full: () => `its-${w.id}`, reply: () => [one(YES)], reveal: (el) => el.querySelector('.shadow').classList.remove('shadow'),
+      full: () => `its-${w.id}`, reply: () => [praise()], reveal: (el) => el.querySelector('.shadow').classList.remove('shadow'),
     };
   },
   color() {
@@ -2323,7 +2829,7 @@ const MAKE = {
       ask: [`many-${w.id}`], ko: '몇 개일까요?', right: n,
       show: h('div', { class: `flock n${n}` }, Array.from({ length: n }, () => art(w.art))),
       choices: set.map((x) => ({ id: x, en: C.number(x).en, hear: C.number(x).hear, face: h('b', { class: 'digit', lang: 'en' }, String(x)), wrong: `n-${x}-${w.id}` })),
-      full: () => `n-${n}-${w.id}`, reply: () => [one(YES)],
+      full: () => `n-${n}-${w.id}`, reply: () => [praise()],
     };
   },
   sound() {
@@ -2333,7 +2839,7 @@ const MAKE = {
       ask: [`says-${s.id}`], ko: '누가 이런 소리를 낼까요?', right: s.id, learn: w.id,
       show: h('p', { class: 'cry', lang: 'en' }, s.s),
       choices: set.map((x) => ({ ...ansOf(x), face: art(x.art, '', x.ko), wrong: `its-${x.id}` })),
-      reply: () => [one(YES), `said-${s.id}`],
+      reply: () => [praise(), `said-${s.id}`],
     };
   },
 };
@@ -2343,50 +2849,62 @@ const digits = (list) => list.map((n) => ({ id: n, en: n > 5 ? C.ageWord(n) : C.
 const paints = (list) => list.map((c) => ({ id: c.id, en: c.id, hear: c.hear, face: h('span', { class: 'paint', role: 'img', 'aria-label': c.ko, html: blob(c) }) }));
 const pics = (list) => list.map((x) => ({ id: x.id, en: x.en || x.id, hear: x.hear, face: art(x.art, '', x.ko) }));
 const feelings = (list) => pics(list);
+const questionPics = (label, ...names) => h('div', { class: 'question-pics', role: 'img', 'aria-label': label }, names.map((name) => art(name)));
+const moodPicture = () => questionPics('웃는 얼굴과 우는 얼굴', 'grinning-face-with-smiling-eyes', 'crying-face');
+const hugPicture = () => h('span', { class: 'art', role: 'img', 'aria-label': '두 팔로 꼭 안아 주기',
+  html: '<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><path d="M50 73C41 67 19 54 19 36c0-19 23-24 31-9 8-15 31-10 31 9 0 18-22 31-31 37Z" fill="#F26389"/><path d="M10 57c6 16 20 26 41 26m39-26c-6 16-20 26-41 26" fill="none" stroke="#8D65C5" stroke-width="12" stroke-linecap="round"/></svg>' });
 
 // 이어지는 이야기 --------------------------------------------------------------
 const askFood = (ui) => momoAsks(ui, {
-  ask: ['q-eat'], ko: '뭐 먹고 싶어요?', choices: pics(some(C.byTheme('food'), 3)),
-  full: (id) => `want-${id}`, reply: () => ['here-you-are'], act: () => 'wave', give: true,
+  ask: ['q-eat'], ko: '뭐 먹고 싶어요?', show: art('face-savoring-food', '', '입맛을 다시는 얼굴'), choices: pics(menu()),
+  check: (id) => `like-${id}`, full: (id) => `want-${id}`, reply: () => ['here-you-are'], act: () => 'wave', give: true,
 });
+// 아이가 아까 말한 음식이 있으면 메뉴에 꼭 들어갑니다
+const menu = () => { const w = bring(C.byTheme('food')); return shuffle([w, ...some(C.byTheme('food').filter((x) => x !== w), 2)]); };
 const TOPICS = {
   async food(ui) {
     const show = art(C.word(await askFood(ui)).art);
-    await momoAsks(ui, { ask: ['q-yummy'], ko: '맛있어요?', show, choices: yesNo(), reply: (id) => [`yummy-${id}`], act: (id) => (id === 'yes' ? 'jump' : 'hug') });
-    await momoAsks(ui, { ask: ['q-share'], ko: '모모도 좀 줄래요?', show, choices: yesNo(), reply: (id) => [`share-${id}`], act: (id) => (id === 'yes' ? 'munch' : 'wave'), after: (id) => id === 'yes' && fx('burp') });
+    const good = await momoAsks(ui, { ask: ['q-yummy'], ko: '맛있어요?', show, choices: yesNo(), quiet: 'quiet', reply: (id) => [id === 'quiet' ? 'okay-no' : `yummy-${id}`], act: (id) => ({ yes: 'jump', no: 'hug' })[id] || 'wave' });
+    if (good !== 'no') await momoAsks(ui, { ask: ['q-share'], ko: '모모도 좀 줄래요?', show, choices: yesNo(), reply: (id) => [`share-${id}`], act: (id) => (id === 'yes' ? 'munch' : 'wave'), after: (id) => id === 'yes' && fx('burp') });
   },
   async feeling(ui) {
     const id = await momoAsks(ui, {
-      ask: ['q-how'], ko: '오늘 기분이 어때요?', choices: feelings(some(C.FEELINGS, 3)),
-      reply: (x) => [`feel-${x}`], act: (x) => C.FEELINGS.find((f) => f.id === x).act,
+      ask: ['q-how'], ko: '오늘 기분이 어때요?', show: moodPicture(), choices: feelings(some(C.FEELINGS, 3)),
+      reply: (x) => (x === 'sad' ? [] : [`feel-${x}`]), act: (x) => (x === 'sad' ? 'wave' : C.FEELINGS.find((f) => f.id === x).act), // 슬프면 안아 줄지 먼저 물어봅니다
     });
-    if (id === 'hungry') await askFood(ui);
-    else {
+    if (id === 'hungry') { await askFood(ui); return; }
+    {
       const ko = { happy: '같이 춤출까요?', sleepy: '노래 불러 줄까요?', sad: '안아 줄까요?' }[id];
       const act = { happy: 'dance', sleepy: 'dance1', sad: 'hug' }[id];
-      await momoAsks(ui, { ask: [`q-${id}`], ko, choices: yesNo(), reply: (x) => [`${id}-${x}`], act: (x) => (x === 'yes' ? act : 'wave') });
+      const show = id === 'sad' ? hugPicture() : art('musical-notes', '', '음표');
+      await momoAsks(ui, { ask: [`q-${id}`], ko, show, choices: yesNo(), reply: (x) => [`${id}-${x}`], act: (x) => (x === 'yes' ? act : 'wave') });
     }
+    if (id === 'sad') return; // 슬픈 아이 앞에서 "나는 기뻐!" 하지 않습니다
     ui.momo.happy(true);
-    const faces = C.FEELINGS.filter((f) => ['happy', 'sad', 'sleepy'].includes(f.id));
+    const faces = C.FEELINGS.filter((f) => ['happy', 'sad'].includes(f.id));
     await momoAsks(ui, {
-      ask: ['q-me'], ko: '모모는 지금 기분이 어떨까요?', right: 'happy', choices: feelings(faces).map((f) => ({ ...f, wrong: 'again-1' })),
+      ask: ['q-me'], ko: '모모는 지금 기분이 어떨까요?', show: moodPicture(), right: 'happy', choices: feelings(faces).map((f) => ({ ...f, wrong: 'again-1' })),
       reply: () => ['me-happy'],
     });
     ui.momo.happy(false);
   },
   async animal(ui) {
-    const pets = some(C.PETS, 3);
-    const id = await momoAsks(ui, { ask: ['q-animal'], ko: '어떤 동물이 좋아요?', choices: pics(pets.map((p) => C.word(p.id))), reply: (x) => [`too-${x}`], give: true });
+    const pets = fresh(C.PETS, 3, (p) => `pet-${p.id}`);
+    const animals = pets.map((p) => C.word(p.id));
+    const show = questionPics('동물 친구들', ...animals.map((w) => w.art));
+    const id = await momoAsks(ui, { ask: ['q-animal'], ko: '어떤 동물이 좋아요?', show, choices: pics(animals), reply: (x) => [`too-${x}`], give: true });
     const pet = C.PETS.find((p) => p.id === id), pic = C.word(id).art;
-    await momoAsks(ui, {
+    const [next] = fresh([{ id: `size-${id}` }, { id: `what-${id}` }]);
+    if (next.id.startsWith('size')) await momoAsks(ui, {
       ask: [`size-${id}`], ko: '클까요, 작을까요?', show: art(pic), right: pet.size,
       choices: C.SIZES.map((z) => ({ id: z.id, en: z.id, hear: z.hear, wrong: `z-${z.id}`, face: art(pic, z.id === 'small' ? 'tiny' : '', z.id === 'small' ? '작아요' : '커요') })),
       reply: () => [`sized-${id}`],
     });
-    await freely(ui, { ask: [`what-${id}`], ko: '어떤 소리를 낼까요? 흉내 내 봐요!', show: art(pic), reply: [`wow-${id}`], act: 'jump' });
+    else await freely(ui, { ask: [`what-${id}`], ko: '어떤 소리를 낼까요? 흉내 내 봐요!', show: art(pic), reply: (heard) => [heard ? `wow-${id}` : `said-${id}`], act: 'jump' });
   },
   async trick(ui) {
-    const id = await momoAsks(ui, { ask: ['q-trick'], ko: '모모한테 뭘 시킬까요?', choices: pics(C.TRICKS), reply: () => ['yes-1'], act: () => 'wave', give: true });
+    const actions = questionPics('뛰기, 춤추기, 날기', ...C.TRICKS.map((t) => t.art));
+    const id = await momoAsks(ui, { ask: ['q-trick'], ko: '모모한테 뭘 시킬까요?', show: actions, choices: pics(C.TRICKS), reply: () => ['yes-1'], act: () => 'wave', give: true });
     const show = art(C.TRICKS.find((t) => t.id === id).art);
     let times = 1;
     await momoAsks(ui, {
@@ -2416,24 +2934,29 @@ const BACK = {
     const w = C.word(q.food);
     return momoAsks(ui, {
       ask: ['about-you', `like-${w.id}`], again: `like-${w.id}`, ko: `너는? ${w.ko} 좋아해요?`, show: art(w.art), choices: yesNo(),
-      reply: (id) => (id === 'yes' ? [momoLikes ? 'me-too' : 'you-like-it'] : [momoLikes ? 'okay-no' : 'me-neither']), act: (id) => (id === 'yes' ? 'munch' : 'wave'),
+      reply: (id, heard) => (id === 'yes' ? [momoLikes ? 'me-too' : 'you-like-it'] : [momoLikes || !heard ? 'okay-no' : 'me-neither']), act: (id) => (id === 'yes' ? 'munch' : 'wave'),
     });
   },
-  can: (ui, q) => momoAsks(ui, {
+  // 할 수 있는지 되묻거나, 몇 번 할지 정하게 합니다
+  can: (ui, q) => (fresh([{ id: 'back-can' }, { id: 'back-times' }])[0].id === 'back-times' ? momoAsks(ui, {
+    ask: ['q-times'], ko: '몇 번 할까요?', show: art(q.art), choices: digits([1, 2, 3]), perform: (n) => repeat(ui, q.id, n),
+  }) : momoAsks(ui, {
     ask: ['about-you', `can-${q.id}`], again: `can-${q.id}`, ko: '너는? 할 수 있어요?', show: art(q.art), choices: yesNo(),
     reply: (id) => [id === 'yes' ? 'together' : 'try-together'], act: () => q.act,
-  }),
+  })),
   name: (ui) => askName(ui),
-  how: (ui) => momoAsks(ui, { ask: ['about-you', 'q-how'], again: 'q-how', ko: '너는? 기분이 어때요?', choices: feelings(some(C.FEELINGS, 3)), reply: (x) => [`feel-${x}`], act: (x) => C.FEELINGS.find((f) => f.id === x).act }),
-  old: (ui) => momoAsks(ui, { ask: ['about-you', 'q-old'], again: 'q-old', ko: '너는? 몇 살이에요?', choices: digits(C.AGES), reply: (x) => [`old-${x}`] }),
-  color: (ui) => momoAsks(ui, { ask: ['about-you', 'q-likecolor'], again: 'q-likecolor', ko: '너는? 무슨 색이 좋아요?', choices: paints(some(C.COLORS, 3)), reply: (x) => [`likec-${x}`], act: () => 'dance' }),
-  hide: (ui) => freely(ui, { ask: ['q-where'], ko: '이번엔 네가 숨어요! 어디 있어요?', reply: ['found-you'], act: 'hide' }),
+  how: (ui) => momoAsks(ui, { ask: ['about-you', 'q-how'], again: 'q-how', ko: '너는? 기분이 어때요?', show: moodPicture(), choices: feelings(some(C.FEELINGS, 3)), reply: (x) => [`feel-${x}`], act: (x) => C.FEELINGS.find((f) => f.id === x).act }),
+  old: (ui) => momoAsks(ui, { ask: ['about-you', 'q-old'], again: 'q-old', ko: '너는? 몇 살이에요?', show: art('birthday-cake', '', '생일 케이크'), choices: digits(C.AGES), reply: (x) => [`old-${x}`] }),
+  color: (ui) => momoAsks(ui, { ask: ['about-you', 'q-likecolor'], again: 'q-likecolor', ko: '너는? 무슨 색이 좋아요?', show: art('rainbow', '', '무지개'), choices: paints(some(C.COLORS, 3)), reply: (x) => [`likec-${x}`], act: () => 'dance' }),
+  hide: (ui) => freely(ui, { ask: ['q-where'], ko: '이번엔 네가 숨어요! 어디 있어요?', show: art('see-no-evil-monkey', '', '눈을 가린 원숭이'), reply: () => ['found-you'], act: 'hide' }),
 };
 const askBack = (ui, q) => (q.food ? BACK.like : C.TRICKS.some((t) => t.id === q.id) ? BACK.can : BACK[q.id])(ui, q);
 
 async function play(root, { signal, home, finish }) {
   const crew = createCrew(root, signal, state.plays.talk % 2);
-  const bar = topBar(6, home, crew.el);
+  const bar = topBar(6, home, crew.el), addStar = bar.add;
+  let stars = 0;
+  bar.add = () => { stars++; addStar(); };
   const momo = createMomo(signal);
   const mic = micButton();
   const bubble = h('div', { class: 'bubble' });
@@ -2443,7 +2966,7 @@ async function play(root, { signal, home, finish }) {
     h('div', { class: 'chat' }, momo.el, h('div', { class: 'says' }, bubble, state.set.korean && ko)),
     tray, h('div', { class: 'dock-mic' }, mic.el)));
   const ui = { bar, momo, mic, bubble, ko, tray, signal, star: true, asked: new Set(), crew, step: 0 };
-  preload([...YES, 'again-1', 'again-2', 'louder', 'your-turn', 'ask-me', 'show-me', 'about-you']);
+  preload(['again-1', 'again-2', 'louder', 'your-turn', 'ask-me', 'show-me', 'about-you']);
 
   const met = crew.kid(0) || { get met() { return state.metName; } };
   if (!met.met && (mode() !== 'none' || auto())) await askName(ui);
@@ -2451,16 +2974,97 @@ async function play(root, { signal, home, finish }) {
 
   const topics = Object.keys(TOPICS); // 할 때마다 다른 이야기
   await TOPICS[topics[state.topic++ % topics.length]](ui);
+  while (stars < 4) { bar.add(); await wait(200, signal); } // 아이 대답에 따라 이야기가 일찍 끝나기도 합니다
   save();
 
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < (crew.duo ? 1 : 2); i++) {
     ui.star = false;
     const q = await kidAsks(ui);
     ui.star = true; // 묻고, 듣고, 되묻는 말에 답해야 별 하나
     ui.same = true; // 물어본 아이가 이어서 대답합니다
     await askBack(ui, q);
   }
+  if (crew.duo) {
+    const foods = fresh(C.ASKS.filter((q) => q.food && !ui.asked.has(q.id)), 2, (q) => `friend-${q.id}`);
+    const first = await askFriend(ui, foods[0]);
+    const second = await askFriend(ui, foods[1]);
+    fx('star');
+    bar.add();
+    if (first && first === second) { fx('tada'); await Promise.all([say('yes-4', signal), momo.act('jump')]); }
+  }
   finish();
+}
+
+// 친구에게 묻기: 한 아이가 "Do you like pizza?" 하고 물으면 다른 아이가 대답합니다. 대답에 따라 음식이 그 아이에게 가거나 모모가 먹습니다.
+async function askFriend(ui, q) {
+  const { momo, mic, tray, ko, signal, crew } = ui;
+  const n = ui.step++, s = C.sentence(`ask-${q.id}`);
+  tray.replaceChildren();
+  ko.textContent = '';
+  setBubble(ui);
+  preload([s.id, 'you-like-it', 'okay-no', 'here-you-are']);
+  await crew.turn(n);
+  const line = createLine('line');
+  line.set(s);
+  const food = art(q.art), duet = crew.duet(n);
+  setBubble(ui, duet, food, line.el);
+  ko.textContent = `친구한테 물어봐요: ${q.ko}`;
+  let prompt = [s.id];
+  for (let i = 0; ; i++) {
+    const r = await takeTurn({ mic, momo, answers: target(s), prompt, again: s.id, signal, onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99), question: s.en });
+    if (r.changed) { prompt = ['your-turn']; i--; continue; }
+    if (r.by === 'voice' && r.match) tried(s.id, !!r.match.guessed || whole(r.guesses || [], s), crew.kid(n));
+    if (r.by !== 'voice' || r.blob || whole(r.guesses || [], s, full(crew.kid(n))) || i >= 1) break; // 낱말만 말했으면 질문을 끝까지 한 번 더
+    prompt = [r.heard ? 'again-2' : 'louder', s.id];
+  }
+  line.full();
+  fx('star');
+
+  await crew.call(n + 1); // 이제 친구가 대답할 차례
+  duet.classList.add('answer');
+  bump(duet, 'hop');
+  ko.textContent = '친구가 물어봤어요. 좋아해요?';
+  const open = yesNo().map((c, i) => ({ ...c, el: h('button', { class: 'choice', style: { '--i': i } }, c.face) }));
+  tray.replaceChildren(...open.map((c) => c.el));
+  let id = null, misses = 0;
+  prompt = [s.id];
+  while (id == null) {
+    const r = await takeTurn({ mic, momo, answers: open, choices: open, prompt, again: s.id, signal, question: s.en });
+    if (r.changed) { prompt = ['your-turn']; continue; }
+    id = r.by === 'tap' ? r.id : r.match?.id ?? null;
+    const unclear = r.by !== 'voice' || r.blob;
+    if (id == null && (++misses >= 2 || unclear)) {
+      if (auto() || misses >= 4) id = 'quiet'; else tray.classList.add('pulse');
+    }
+    prompt = unclear ? ['show-me'] : [again(r.heard), s.id];
+  }
+  tray.classList.remove('pulse');
+  for (const c of open) c.el.classList.toggle('dim', c.id !== id);
+  if (id !== 'quiet') bump(open.find((c) => c.id === id).el, 'hop');
+  crew.cheer();
+  if (id === 'yes') {
+    await say('you-like-it', signal);
+    await crew.call(n); // 이제 물어본 아이가 건네줄 차례
+    duet.classList.remove('answer');
+    tray.replaceChildren();
+    const give = C.sentence('here-you-are'), giveLine = createLine('line');
+    line.el.replaceWith(giveLine.el);
+    ko.textContent = give.ko;
+    await lead({ mic, momo, line: giveLine, signal }, give, { kid: crew.kid(n), chances: 1 });
+  }
+  const to = id === 'yes' ? duet.lastElementChild : momo.el; // 좋아하면 친구에게, 아니면 모모 입으로
+  const a = food.getBoundingClientRect(), b = to.getBoundingClientRect();
+  food.style.zIndex = 9;
+  const fly = food.animate([{}, { translate: `${b.left + b.width / 2 - a.left - a.width / 2}px ${b.top + b.height * 0.6 - a.top - a.height / 2}px`, scale: 0.15 }], { duration: calm() ? 1 : 600, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' });
+  await Promise.all([id === 'yes' ? null : say('okay-no', signal), (async () => {
+    await Promise.race([fly.finished, wait(900, signal)]);
+    food.style.visibility = 'hidden';
+    fx('munch');
+    if (id === 'yes') bump(to, 'hop'); else await momo.act('munch');
+  })()]);
+  if (id === 'yes') await say(praise(), signal);
+  await wait(300, signal);
+  return id === 'quiet' ? null : id;
 }
 
 // 둘이 놀 때 차례를 넘깁니다. 지금 차례인 아이를 돌려줍니다.
@@ -2480,29 +3084,17 @@ const setBubble = (ui, ...kids) => {
   if (kids.some(Boolean)) bump(ui.bubble, 'arrive');
 };
 const cheer = async (ui, ids, act = 'jump') => {
-  if (ui.star) { fx('star'); ui.bar.add(); }
+  if (ui.star) { fx('star'); ui.bar.add(); ui.crew?.cheer(); }
   await Promise.all([say(ids, ui.signal), ui.momo.act(act)]);
 };
 
-// 낱말로 대답했으면 문장으로 한 번 더. 이미 문장으로 말했거나 조용하면 그냥 지나갑니다.
+// 낱말로 대답했으면 문장으로 한 번 더. 이미 문장으로 말했으면 그냥 지나갑니다.
 async function inFull(ui, id, r, hit, kid) {
-  const { momo, mic, ko, signal } = ui;
-  const s = C.sentence(id);
-  const line = createLine('line');
-  line.set(s);
+  const s = C.sentence(id), line = createLine('line');
   setBubble(ui, hit.face.cloneNode(true), line.el);
-  ko.textContent = s.ko;
-  let all = whole(r.guesses || [], s);
-  if (!all) {
-    const t = await takeTurn({ mic, momo, answers: target(s), choices: [{ id: 'next', el: hit.el }], prompt: [s.id], again: s.id, signal,
-      onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99), question: s.en });
-    all = !!t.match?.guessed || whole(t.guesses || [], s);
-    if (t.by === 'voice' && t.heard && !t.blob) tried(s.id, all, kid);
-  } else tried(s.id, true, kid);
-  line.full();
+  ui.ko.textContent = s.ko;
+  await lead({ ...ui, line }, s, { said: r.guesses, kid, choices: [{ id: 'next', el: hit.el }] });
 }
-// 아이가 꺼낸 딴 이야기를 받아 줍니다
-const chatBack = (ui, reply) => Promise.all([say(reply.id, ui.signal), ui.momo.act(reply.act)]);
 
 // 정해진 답이 없는 말: 무슨 말이든 하면 됩니다
 async function freely(ui, { ask, ko: hint, show, reply, act }) {
@@ -2511,23 +3103,45 @@ async function freely(ui, { ask, ko: hint, show, reply, act }) {
   setBubble(ui, show);
   ko.textContent = hint;
   tray.replaceChildren();
-  let prompt = ask;
+  let prompt = ask, heard = false;
   for (let i = 0; ; i++) {
     const r = await takeTurn({ mic, momo, prompt, again: ask.at(-1), signal });
     if (r.changed) { prompt = ['your-turn']; continue; }
+    heard = !!(r.heard || r.blob);
     if (r.by !== 'voice' || r.heard || i >= 2) break;
     prompt = ['louder', ask.at(-1)];
   }
-  await cheer(ui, reply, act);
+  await cheer(ui, reply(heard), act);
   await wait(250, signal);
 }
 
 async function askName(ui) {
-  await freely(ui, { ask: ['q-name'], ko: '이름이 뭐예요?', show: h('p', { class: 'line', lang: 'en' }, "What's your name?"), reply: ['nice-name'], act: 'wave' });
-  const kid = ui.crew.duo ? ui.crew.kid(0) : null;
-  if (kid) kid.met = true;
-  state.metName = true;
-  save();
+  const kid = await nextKid(ui);
+  await meet(ui, kid, kid && state.kids.find((k) => k !== kid).name);
+  if (ui.star) { fx('star'); ui.bar.add(); }
+  await wait(250, ui.signal);
+}
+
+// 잘 들었는지 자신이 없으면 되물어봅니다: "Do you like pizza?" → { yes | no }
+async function isThis(ui, hit, clip) {
+  const { momo, mic, tray, ko, signal } = ui;
+  const before = [...tray.children], hint = ko.textContent;
+  setBubble(ui, hit.face.cloneNode(true));
+  ko.textContent = '이게 맞아요?';
+  const open = yesNo().map((c, i) => ({ ...c, el: h('button', { class: 'choice', style: { '--i': i } }, c.face) }));
+  tray.replaceChildren(...open.map((c) => c.el));
+  let ok = true;
+  for (let i = 0; i < 2; i++) {
+    const r = await takeTurn({ mic, momo, answers: open, choices: open, prompt: [clip], again: clip, signal, question: textOf(clip) });
+    if (r.changed) { i--; continue; }
+    const id = r.by === 'tap' ? r.id : r.match?.id;
+    if (id) { ok = id === 'yes'; bump(open.find((c) => c.id === id).el, 'hop'); break; }
+    if (r.by !== 'voice') break;
+  }
+  tray.replaceChildren(...before);
+  ko.textContent = hint;
+  if (!ok) { setBubble(ui); await say('okay-no', signal); }
+  return ok;
 }
 
 async function momoAsks(ui, q) {
@@ -2542,23 +3156,28 @@ async function momoAsks(ui, q) {
   open.forEach((c, i) => c.el.style.setProperty('--i', i));
   preload([...q.ask, ...open.map((c) => c.wrong).filter(Boolean)]);
 
-  let prompt = q.ask, misses = 0, chats = 0;
+  let prompt = q.ask, misses = 0, chats = 0, checked = false, heard = true;
   for (;;) {
     const r = await takeTurn({ mic, momo, answers: open, choices: open, prompt, again: q.again || q.ask, signal, question: textOf(q.ask), chat: chats < 2 });
     if (r.changed) { prompt = ['your-turn']; continue; }
     let id = r.by === 'tap' ? r.id : r.match?.id;
-    if (id == null && r.reply) { chats++; await chatBack(ui, r.reply); prompt = [q.again || q.ask].flat(); continue; }
+    if (id == null && r.reply) { chats++; await answerBack(ui, r.reply); prompt = [q.again || q.ask].flat(); continue; }
     // 큰 화면 놀이: 못 알아들어도 멈추지 않고 모모가 하나 골라 이어 갑니다
-    if (id == null && auto() && (r.by !== 'voice' || r.blob || misses >= (r.heard ? 1 : 2))) id = q.right ?? one(open).id;
+    // 네, 아니요로 답할 때는 하지 않은 말을 지어내지 않게 조용한 쪽(quiet, 보통 "아니요")으로
+    if (id == null && auto() && (r.by !== 'voice' || r.blob || misses >= (r.heard ? 1 : 2))) { heard = false; id = q.right ?? (open.some((c) => c.id === 'yes') ? q.quiet || 'no' : one(open).id); }
 
     if (id == null) { // 말은 했는데 뭔지 모를 때: 한 번 더, 그다음엔 손으로 보여 달라고
       misses++;
       const show = r.blob || r.by === 'button' || misses >= 2;
       if (show) tray.classList.add('pulse');
-      prompt = show ? ['show-me'] : [r.heard ? 'again-2' : 'louder', ...q.ask];
+      prompt = show ? ['show-me'] : [again(r.heard), ...q.ask];
       continue;
     }
     const hit = open.find((c) => c.id === id);
+    if (q.check && !checked && r.by === 'voice' && r.match?.score < 0.95) { // 비슷하게만 들렸으면 확인하고, 아니라고 하면 다시 묻습니다
+      checked = true;
+      if (!await isThis(ui, hit, q.check(id))) { setBubble(ui, q.show); prompt = [q.again || q.ask].flat(); continue; }
+    }
     if (q.right != null && id !== q.right) { // 다른 답: 그 이름을 알려 주고 하나 줄여 줍니다
       fx('no');
       if (q.learn) tried(q.learn, false, kid);
@@ -2573,15 +3192,17 @@ async function momoAsks(ui, q) {
     if (q.learn && r.match) tried(q.learn, true, kid);
     else if (q.learn && r.by === 'tap') tried(q.learn, true, kid);
     q.reveal?.(bubble);
-    for (const c of open) c.el.classList.toggle('dim', c !== hit);
-    bump(hit.el, 'hop');
+    if (hit) { // 조용했으면(quiet) 아무것도 고르지 않은 그대로
+      for (const c of open) c.el.classList.toggle('dim', c !== hit);
+      bump(hit.el, 'hop');
+    }
     if (q.give) setBubble(ui, hit.face.cloneNode(true));
     if (q.full) { fx('tap'); await inFull(ui, q.full(id), r, hit, kid); }
     if (q.perform) {
       fx('star');
       if (ui.star) ui.bar.add();
       await q.perform(id);
-    } else await cheer(ui, q.reply(id), q.act?.(id));
+    } else await cheer(ui, q.reply(id, heard), q.act?.(id));
     q.after?.(id);
     await wait(300, signal);
     return id;
@@ -2595,9 +3216,9 @@ async function kidAsks(ui) {
   speech.set({ en: 'Ask me!' });
   setBubble(ui, speech.el);
   ko.textContent = '이번에는 모모한테 물어보세요!';
-  const fresh = C.ASKS.filter((q) => !ui.asked.has(q.id));
-  const foods = fresh.filter((q) => q.food), acts = fresh.filter((q) => !q.food);
-  const list = shuffle([...some(acts, 2), one(foods)])
+  const left = C.ASKS.filter((q) => !ui.asked.has(q.id));
+  const foods = left.filter((q) => q.food), acts = left.filter((q) => !q.food);
+  const list = shuffle([...fresh(acts, 2, (q) => `ask-${q.id}`), ...fresh(foods, 1, (q) => `ask-${q.id}`)])
     .map((q) => ({ ...q, en: q.q, hear: q.keys, el: h('button', { class: 'choice ask' }, art(q.art, '', q.ko)) }));
   tray.replaceChildren(...list.map((q) => q.el));
   list.forEach((c, i) => c.el.style.setProperty('--i', i));
@@ -2632,13 +3253,19 @@ async function kidAsks(ui) {
     // 그림에 없는 것을 물어봐도 대답합니다
     const own = r.reply ? C.ASKS.find((q) => `ans-${q.id}` === r.reply.id) : !r.match && r.guesses && C.ASKS.find((q) => whole(r.guesses, C.sentence(`ask-${q.id}`), 0.99));
     if (own) { chosen = own; tried(`ask-${own.id}`, true, kid); break; }
-    if (r.reply) { chats++; await chatBack(ui, r.reply); prompt = chosen ? [`ask-${chosen.id}`] : ['ask-me']; continue; }
-    if (r.match) chosen = list.find((q) => q.id === r.match.id);
-    if (r.match && r.by === 'voice') tried(`ask-${chosen.id}`, true, kid);
+    if (r.reply) { chats++; await answerBack(ui, r.reply); prompt = chosen ? [`ask-${chosen.id}`] : ['ask-me']; continue; }
+    if (r.match) { // 무엇을 묻고 싶은지 알았으면, 질문을 끝까지 말해 보게 이끕니다
+      choose(list.find((q) => q.id === r.match.id));
+      const s = C.sentence(`ask-${chosen.id}`);
+      if (r.by !== 'voice' || r.blob) break;
+      if (whole(r.guesses || [], s, full(kid))) tried(s.id, true, kid);
+      else await lead({ mic, momo, line: speech, signal }, s, { kid, chances: 1 });
+      break;
+    }
     misses++;
     if (!chosen) { tray.classList.add('pulse'); prompt = ['show-me']; continue; }
     if (r.by === 'voice' && !r.match && !r.blob && (!r.heard || misses < 2) && misses < 4) {
-      prompt = [r.heard ? 'again-2' : 'louder', `ask-${chosen.id}`];
+      prompt = [again(r.heard), `ask-${chosen.id}`];
       continue;
     }
     break;
@@ -2659,77 +3286,140 @@ async function kidAsks(ui) {
 
 return { blob, pics, play, momoAsks };
 })();
-const m18 = (() => {
+const m21 = (() => {
 // 냠냠 먹여요: 듣고 고르기. 끌어다 먹여도 되고, 톡 눌러도 됩니다.
 // 큰 화면 놀이에서는 음식 이름이나 개수를 말하면 그 접시가 모모 입으로 날아갑니다.
+// 고른 다음에는 문장을 말해야 먹습니다.
+//  - 모모가 시킨 음식은 "Here you are!" 하고 건네줍니다
+//  - 가운데 두 판은 아이가 메뉴를 고르고 "Do you like milk?" 하고 물어봅니다. 음식에 따라 모모가 좋아하거나 뱉어 냅니다
 const { h, art, topBar, bump, some, shuffle, one, wait, calm } = m1;
-const { byTheme, number, FEED_COUNTABLE } = m4;
+const { ASKS, byTheme, number, sentence, FEED_COUNTABLE } = m4;
 const { state, practice, tried } = m2;
-const { say, preload, fx } = m3;
+const { say, preload, fx, textOf } = m3;
 const { createMomo } = m5;
 const { createCrew, grows } = m9;
-const { auto, micButton, takeTurn } = m16;
+const { createLine } = m18;
+const { again, bring } = m15;
+const { answerBack, lead } = m16;
+const { mode } = m7;
+const { auto, micButton, takeTurn } = m17;
+
+const TREAT = [2, 3]; // 아이가 메뉴를 고르는 판
+const taste = (w) => ASKS.find((q) => q.food === w.id); // 모모가 그 음식을 좋아하는지
+const hates = (w) => taste(w).act === 'no';
 
 async function play(root, { signal, home, finish }) {
   const crew = createCrew(root, signal, state.plays.feed % 2);
   const bar = topBar(5, home, crew.el);
   const mic = micButton();
   const momo = createMomo(signal);
-  const line = h('p', { class: 'line', lang: 'en' });
+  const line = createLine('line'), talks = auto() || mode() !== 'none';
+  const ui = { mic, momo, line, signal };
   const table = h('div', { class: 'table' });
-  root.append(bar.el, h('div', { class: 'scene feed' }, h('div', { class: 'bubble order' }, line), momo.el, table, auto() && mic.el));
-  const counts = Math.min(3, state.plays.feed); // 놀이를 할수록 "두 개, 세 개" 문제가 늘어납니다
-  preload(['yum-1', 'yum-2', 'yum-3', 'again-2', 'louder', 'together']);
+  root.append(bar.el, h('div', { class: 'scene feed' }, h('div', { class: 'bubble order' }, line.el), momo.el, table, talks && mic.el));
+  const counts = [4, 1, 0].slice(0, state.plays.feed); // 놀이를 할수록 "두 개, 세 개" 문제가 늘어납니다
+  const order = (text) => {
+    line.set(text ? { en: text } : null);
+    line.el.parentElement.classList.toggle('empty', !text);
+    if (text) bump(line.el.parentElement, 'arrive');
+  };
+  // 고른 접시를 들고 문장으로 말하면 먹습니다. 접시를 한 번 더 눌러도 됩니다
+  const hand = async (p, s, kid, chances) => {
+    p.el.classList.add('chosen');
+    fx('tap');
+    if (talks) await lead(ui, s, { said: p.said, kid, chances, choices: [{ id: 'give', el: p.el }], part: () => bump(p.el.firstElementChild, 'hop') });
+    else { order(s.en); await say(s.id, signal); }
+    p.el.classList.remove('chosen');
+  };
+  const lay = (plates) => {
+    for (const [j, p] of plates.entries()) {
+      p.el = h('button', { class: 'plate', 'aria-label': `${p.w.ko}${p.n > 1 ? ` ${p.n}개` : ''}`, style: { '--i': j } },
+        h('span', { class: `flock n${p.n}` }, Array.from({ length: p.n }, () => art(p.w.art))));
+    }
+    table.replaceChildren(...plates.map((p) => p.el));
+  };
+  const eaten = [];
+  // 무엇을 먹일지는 아이 마음. 싫어하는 음식도 하나 섞여 있어요
+  const treat = async (kid) => {
+    const foods = byTheme('food').filter((w) => !eaten.includes(w)), good = foods.filter((w) => !hates(w));
+    const liked = bring(good, kid); // 아이가 아까 말한 음식이 있으면 그것부터
+    const plates = shuffle([one(foods.filter(hates)), liked, one(good.filter((w) => w !== liked))]).map((w) => ({ right: true, name: `its-${w.id}`, w, n: 1 }));
+    const names = plates.map((p) => `w-${p.w.id}`);
+    preload(['go-feed', ...names, ...plates.flatMap((p) => [`ask-${taste(p.w).id}`, `ans-${taste(p.w).id}`])]);
+    order(textOf('go-feed'));
+    lay(plates);
+    const onPlay = (id) => { const p = plates[names.indexOf(id)]; if (p) bump(p.el.firstElementChild, 'hop'); }; // 이름을 들려주는 접시가 폴짝
+    const menu = ['go-feed', ...names];
+    const p = auto() ? await tell(plates, menu, 'go-feed', { mic, momo, signal, onPlay }) : await choose(plates, menu, 'go-feed', momo, signal, onPlay);
+    eaten.push(p.w);
+    const q = taste(p.w);
+    for (const x of plates) if (x !== p) x.el.disabled = true;
+    await hand(p, sentence(`ask-${q.id}`), kid); // "Do you like milk?"
+    const back = await eat(p.el, momo, signal);
+    crew.cheer();
+    order(q.a);
+    const spit = async () => { // 퉤! 싫어하는 음식은 접시째 돌아옵니다
+      await wait(500, signal);
+      fx('boing');
+      p.el.style.visibility = '';
+      back();
+    };
+    await Promise.all([say(`ans-${q.id}`, signal), momo.act(q.act), hates(p.w) && spit()]);
+  };
+  preload(['yum-1', 'yum-2', 'yum-3', 'again-1', 'again-2', 'louder', 'together', 'here-you-are']);
   await momo.act('wave');
 
   const singles = practice(byTheme('food'), 5);
   for (let i = 0; i < 5; i++) {
     const together = crew.duo && i === 4;
     const kid = crew.duo && !together ? crew.kid(i) : undefined;
-    const counting = i >= 5 - counts && grows(kid);
-    line.textContent = '';
-    line.parentElement.classList.add('empty');
+    const counting = counts.includes(i) && !together && grows(kid); // 쉬운 단계나 다 함께 할 때는 세지 않습니다
+    order('');
     table.replaceChildren();
     if (together) await crew.both(); else await crew.turn(i);
-    let order, text, plates;
+    if (TREAT.includes(i)) {
+      await treat(kid);
+      bar.add();
+      await wait(300, signal);
+      continue;
+    }
+    let ask, text, plates;
     if (counting) {
       const w = one(FEED_COUNTABLE), n = 2 + Math.floor(Math.random() * 3);
-      order = `want-${n}-${w.id}`;
+      ask = `want-${n}-${w.id}`;
       text = `${['', '', 'Two', 'Three', 'Four'][n]} ${w.many}, please!`;
       plates = shuffle([n, ...some([1, 2, 3, 4].filter((x) => x !== n), 2)])
         .map((x) => ({ right: x === n, name: `n-${x}-${w.id}`, w, n: x }));
     } else {
       const w = singles[i];
-      order = `want-${w.id}`;
+      ask = `want-${w.id}`;
       text = w.want;
       plates = shuffle([w, ...some(byTheme('food').filter((x) => x.id !== w.id), 2)])
         .map((x) => ({ right: x === w, name: `its-${x.id}`, w: x, n: 1 }));
     }
-    line.textContent = text;
-    line.parentElement.classList.remove('empty');
-    bump(line.parentElement, 'arrive');
-    for (const [j, p] of plates.entries()) {
-      p.el = h('button', { class: 'plate', 'aria-label': `${p.w.ko}${p.n > 1 ? ` ${p.n}개` : ''}`, style: { '--i': j } },
-        h('span', { class: `flock n${p.n}` }, Array.from({ length: p.n }, () => art(p.w.art))));
-    }
-    table.replaceChildren(...plates.map((p) => p.el));
-    preload([order, ...plates.map((p) => p.name)]);
+    order(text);
+    lay(plates);
+    preload([ask, ...plates.map((p) => p.name)]);
 
-    let prompt = [order];
+    let prompt = [ask];
     for (;;) {
-      const p = auto() ? await tell(plates, prompt, order, { mic, momo, signal }) : await choose(plates, prompt, order, momo, signal);
+      const p = auto() ? await tell(plates, prompt, ask, { mic, momo, signal }) : await choose(plates, prompt, ask, momo, signal);
       if (!p.right) {
         fx('no');
         if (!counting) tried(singles[i].id, false, kid);
         p.el.disabled = true;
         bump(p.el, 'shake');
         await say(p.name, signal);
-        prompt = [order];
+        prompt = [ask];
         continue;
       }
       if (!counting) tried(p.w.id, true, kid);
+      p.said = []; // 고른 말과 건네는 말은 따로
+      for (const x of plates) if (x !== p) x.el.disabled = true;
+      await hand(p, sentence('here-you-are'), kid);
       await eat(p.el, momo, signal);
       bar.add();
+      crew.cheer();
       await Promise.all([say([`yum-${1 + Math.floor(Math.random() * 3)}`, p.name], signal), momo.act('munch')]);
       break;
     }
@@ -2741,31 +3431,32 @@ async function play(root, { signal, home, finish }) {
 }
 
 // 말로 고르기: 못 알아들어도 두세 번이면 알맞은 접시로 넘어갑니다
-async function tell(plates, first, order, { mic, momo, signal }) {
-  let prompt = first, misses = 0;
+async function tell(plates, first, order, { mic, momo, signal, onPlay }) {
+  let prompt = first, misses = 0, chats = 0;
   for (;;) {
     const open = plates.filter((p) => !p.el.disabled);
     const counting = plates.some((p) => p.n > 1);
     const answers = open.map((p) => (counting ? { id: p.name, en: number(p.n).en, hear: number(p.n).hear } : { id: p.name, en: p.w.en, hear: p.w.hear }));
-    const r = await takeTurn({ mic, momo, answers, choices: open.map((p) => ({ id: p.name, el: p.el })), prompt, signal });
+    const r = await takeTurn({ mic, momo, answers, choices: open.map((p) => ({ id: p.name, el: p.el })), prompt, signal, onPlay, question: textOf(order), chat: chats < 1 });
     if (r.changed) { prompt = [order]; continue; }
+    if (r.reply) { chats++; await answerBack({ momo, signal }, r.reply); prompt = [order]; continue; }
     const said = open.find((p) => p.name === (r.by === 'tap' ? r.id : r.match?.id));
-    if (said) return said;
+    if (said) { said.said = r.guesses; return said; }
     misses++;
-    if (r.by !== 'voice' || r.blob || (r.heard && misses >= 2) || misses >= 3) return open.find((p) => p.right);
-    prompt = [r.heard ? 'again-2' : 'louder', order];
+    if (r.by !== 'voice' || r.blob || (r.heard && misses >= 2) || misses >= 3) return one(open.filter((p) => p.right));
+    prompt = [again(r.heard), order];
   }
 }
 
 // 톡 누르기와 끌기를 함께 받습니다
-function choose(plates, prompt, order, momo, signal) {
+function choose(plates, prompt, order, momo, signal, onPlay) {
   return new Promise((resolve, reject) => {
     const ac = new AbortController();
     const on = { signal: ac.signal };
     signal.addEventListener('abort', () => { ac.abort(); reject(new DOMException('stopped', 'AbortError')); }, on);
     const done = (p) => { ac.abort(); momo.gape(0); resolve(p); };
     (async () => {
-      await say(prompt, ac.signal);
+      await say(prompt, ac.signal, onPlay);
       for (let i = 0; i < 4; i++) { await wait(7000, ac.signal); await say(order, ac.signal); }
     })().catch(() => {});
 
@@ -2807,6 +3498,7 @@ function choose(plates, prompt, order, momo, signal) {
   });
 }
 
+// → 접시를 제자리로 돌려보내는 함수
 async function eat(plate, momo, signal) {
   momo.gape(1);
   const m = momo.el.getBoundingClientRect(), f = plate.getBoundingClientRect();
@@ -2820,24 +3512,33 @@ async function eat(plate, momo, signal) {
   plate.style.visibility = 'hidden';
   momo.gape(0);
   fx('munch');
+  return () => fly.reverse();
 }
 
 return { play };
 })();
-const m19 = (() => {
-// 풍선 팡팡: 색깔과 알파벳을 듣고 그 풍선만 터뜨립니다.
-// 큰 화면 놀이에서는 "Red!" 하고 외칠 때마다 그 풍선이 터집니다.
-const { h, art, topBar, some, one, wait, aborted, bump, calm } = m1;
-const { COLORS, LETTERS } = m4;
-const { state } = m2;
-const { say, hush, preload, fx } = m3;
+const m22 = (() => {
+// 풍선 팡팡: 문장으로 말하면 풍선이 터지고, 안에서 무언가 나옵니다.
+//  1) "What color do you like?" 아이가 색을 고르면 모모가 되받아 확인합니다: "Red! I like red, too!"
+//  2) "Pop the red balloons!" 하고 말하면 그 색이 한꺼번에 터집니다. 낱말만 말하면 흔들리기만 합니다
+//  3) "Guess! What is it?" 그림자를 맞히고 "It's a rocket!" 하고 말합니다. 아이가 아까 꺼낸 것이 나오기도 합니다
+//  4) 그것에 대해 한 번 더 이야기합니다: "Do you like pizza?", "What does a cow say?"
+// 둘이 놀 때는 한 아이가 터뜨리고, 친구가 맞힙니다. 마지막에는 함께 "Pop, pop, balloons!"
+const { h, art, topBar, one, wait, bump, calm } = m1;
+const { COLORS, LETTERS, SOUNDS, WORDS, byTheme, color, sentence } = m4;
+const { state, tried } = m2;
+const { say, preload, fx, textOf } = m3;
+const { createLine } = m18;
+const { createMomo } = m5;
 const { createCrew, grows } = m9;
-const { normalize } = m8;
-const { auto, micButton, takeTurn } = m16;
+const { again, bring, fresh, praise } = m15;
+const { answerBack, askOn, follow, full, lead } = m16;
+const { whole } = m8;
+const { auto, micButton, takeTurn } = m17;
 
-const NEED = 3;
-// 글자 이름을 음성 인식이 흔히 받아 적는 말
-const SOUNDS_LIKE = { a: ['hey', 'eh', 'ay'], b: ['be', 'bee', 'bi'], c: ['see', 'sea', 'si'], d: ['the', 'dee'], e: ['he', 'ee'], f: ['if', 'ef'], g: ['gee', 'ji'], h: ['age', 'each'], i: ['eye', 'hi'], j: ['jay'], k: ['okay', 'kay'], l: ['el', 'elle', 'well'], m: ['am', 'em'], n: ['and', 'an', 'en'], o: ['oh', 'owe'], p: ['pee', 'pea'], q: ['queue', 'cute'], r: ['are', 'our'], s: ['yes', 'ass', 'es'], t: ['tea', 'tee'], u: ['you'], v: ['we', 'vee'], w: ['double you'], x: ['ex', 'eggs'], y: ['why'], z: ['zee', 'jee'] };
+const ROUNDS = 3; // 그리고 마지막에 다 함께 한 판
+const TAPS = 3;   // 손으로 터뜨릴 때는 세 개
+const INSIDE = [byTheme('animals'), byTheme('food'), WORDS.filter((w) => ['go', 'sky'].includes(w.theme))]; // 판마다 풍선에 숨는 것
 const balloonSvg = (c) => `<svg viewBox="0 0 100 132" aria-hidden="true">
   <path d="M50 108c-6 8 5 12 0 22" stroke="#321B41" stroke-width="2.500" fill="none" opacity=".45"/>
   <path d="M43 109l7-9 7 9z" fill="${c.dark}"/>
@@ -2846,153 +3547,230 @@ const balloonSvg = (c) => `<svg viewBox="0 0 100 132" aria-hidden="true">
 
 async function play(root, { signal, home, finish }) {
   const crew = createCrew(root, signal, state.plays.pop % 2);
-  const abc = state.plays.pop % 2 === 1; // 한 번은 색깔, 한 번은 알파벳
-  const mic = micButton();
-  const rounds = crew.duo ? 5 : 4; // 둘이 놀 때 마지막은 함께
-  const deck = { colors: some(COLORS, 5), letters: some(LETTERS, 4) };
-  const bar = topBar(rounds, home, crew.el);
-  const line = h('p', { class: 'line', lang: 'en' });
-  const count = h('div', { class: 'need', 'aria-hidden': 'true' });
-  const sky = h('div', { class: 'sky' });
-  root.append(bar.el, h('div', { class: 'scene pop' }, sky, h('div', { class: 'bubble order' }, line, count), auto() && mic.el));
+  const abc = state.plays.pop % 2 === 1; // 두 번에 한 번은 글자 풍선도 나옵니다
+  const mic = micButton(), momo = createMomo(signal), line = createLine('line');
+  const bar = topBar(ROUNDS + 1, home, crew.el);
+  const ko = h('p', { class: 'ko' });
+  const bubble = h('div', { class: 'bubble order empty' }, line.el, state.set.korean && ko);
+  const sky = createSky(signal);
+  root.append(bar.el, h('div', { class: 'scene pop' }, sky.el, bubble, momo.el, mic.el));
+  const ui = { mic, momo, line, signal };
+  const show = (s, hint) => {
+    bubble.classList.toggle('empty', !s);
+    if (!s) return;
+    line.set(s);
+    ko.textContent = hint;
+    bump(bubble, 'arrive');
+  };
+  preload(['q-likecolor', 'q-who', 'q-what', 'nice-1', 'go-pop']);
 
-  for (let i = 0; i < rounds; i++) {
-    const letters = abc && i < 4 && grows(crew.kid(i));
-    const t = (letters ? deck.letters : deck.colors)[i];
-    line.parentElement.classList.add('empty');
-    await (i < 4 ? crew.turn(i) : crew.both());
-    line.parentElement.classList.remove('empty');
-    const name = letters ? `l-${t.id}` : `c-${t.id}`;
-    const order = letters ? `pop-l-${t.id}` : `pop-${t.id}`;
-    line.textContent = letters ? `Pop the letter ${t.L}!` : `Pop the ${t.id} balloons!`;
-    count.replaceChildren(...Array.from({ length: NEED }, () => h('i', letters ? {} : { style: { '--c': t.hex } })));
-    bump(line.parentElement, 'arrive');
-    const others = some((letters ? LETTERS : COLORS).filter((x) => x.id !== t.id), letters ? 5 : 4);
-    preload([order, name, ...others.map((x) => (letters ? `l-${x.id}` : `c-${x.id}`))]);
-    await round({ t, others, letters, name, order, sky, count, mic, signal });
+  const used = new Set(); // 이번 놀이에서 터뜨린 색
+  const other = () => fresh(COLORS.filter((x) => !used.has(x.id)), 1, (x) => `pop-color-${x.id}`)[0];
+  for (let i = 0; i < ROUNDS; i++) {
+    show(null);
+    sky.float(COLORS);
+    await crew.turn(i);
+    const kid = crew.kid(i), L = abc && i === 1 && grows(kid) && fresh(LETTERS)[0];
+    const c = L ? null : i < (crew.duo ? 2 : 1) ? await pickColor() : other(); // 좋아하는 색은 아이마다 한 번만 물어봅니다
+    if (c) used.add(c.id);
+    const s = sentence(L ? `pop-l-${L.id}` : `pop-${c.id}`);
+    sky.float(L ? COLORS : [c], L?.L);
+    show(s, s.ko);
+    await burstAll(s, kid);
+    crew.cheer();
+    if (L) await letterGift(L); else await guess(bring(INSIDE[i], crew.kid(i + 1), WORDS), i);
     fx('star');
     bar.add();
-    if (letters) {
-      const gift = h('div', { class: 'reveal' }, art(t.art), h('b', { lang: 'en' }, t.L));
-      sky.append(gift);
-      await say(`for-${t.id}`, signal);
-      await wait(500, signal);
-      gift.remove();
-    } else await say([one(['yes-1', 'yes-2', 'yes-5']), `itc-${t.id}`], signal);
+    await wait(300, signal);
   }
+
+  // 마지막 판: 다 함께 외치면 모두 터집니다
+  show(null);
+  sky.float(COLORS);
+  if (crew.duo) await crew.both();
+  for (const c of [other(), null]) { // 새 색 한 번, 그리고 모든 풍선
+    const s = sentence(c ? `pop-${c.id}` : 'go-pop');
+    sky.float(c ? [c] : COLORS);
+    show(s, s.ko);
+    await burstAll(s, undefined, 1);
+  }
+  bar.add();
+  crew.cheer();
+  await Promise.all([say(praise(), signal), momo.act('dance')]);
   finish();
+
+  // 떠 있는 풍선이 그대로 보기가 됩니다
+  async function pickColor() {
+    const picks = COLORS.map((c) => ({ id: c.id, el: h('button') })); // 풍선을 누르면 대신 눌리는 단추
+    sky.onTap = (b) => picks.find((p) => p.id === b.c.id).el.click();
+    show({ id: 'q-likecolor', en: textOf('q-likecolor') }, '무슨 색이 좋아요?');
+    let id = null, misses = 0, chats = 0, prompt = ['q-likecolor'];
+    while (id == null) {
+      const r = await takeTurn({ mic, momo, answers: COLORS.map((c) => ({ id: c.id, en: c.id, hear: c.hear })), choices: picks, prompt, again: 'q-likecolor', signal, onPlay: line.sing, question: textOf('q-likecolor'), chat: chats < 1 });
+      if (r.changed) { prompt = ['your-turn']; continue; }
+      if (r.reply) {
+        const said = r.reply.id.startsWith('likec-') && r.reply.id.slice(6);
+        if (said) { id = said; break; }
+        chats++;
+        await answerBack(ui, r.reply);
+        prompt = ['q-likecolor'];
+        continue;
+      }
+      id = r.by === 'tap' ? r.id : r.match?.id ?? null;
+      if (id == null && (r.by !== 'voice' || r.blob || ++misses >= 2)) id = one(COLORS).id;
+      prompt = [again(r.heard), 'q-likecolor'];
+    }
+    sky.onTap = null;
+    sky.float([color(id)]);
+    preload([`pop-${id}`]);
+    await Promise.all([say(`likec-${id}`, signal), momo.act('jump1')]);
+    return color(id);
+  }
+
+  async function burstAll(s, kid, chances) {
+    const enough = h('button');
+    let taps = 0;
+    sky.onTap = (b) => { sky.hit(b); if (++taps >= TAPS) enough.click(); };
+    await lead(ui, s, { kid, chances, choices: [{ id: 'taps', el: enough }], part: sky.wobble });
+    sky.onTap = null;
+    await Promise.all([sky.popAll(), momo.act('jump')]);
+  }
+
+  async function letterGift(L) {
+    const gift = h('div', { class: 'reveal' }, art(L.art), h('b', { lang: 'en' }, L.L));
+    sky.el.append(gift);
+    line.set({ id: `for-${L.id}`, en: textOf(`for-${L.id}`) });
+    ko.textContent = '';
+    await say(`for-${L.id}`, signal, line.sing);
+    await wait(500, signal);
+    gift.remove();
+  }
+
+  // 그림자 맞히기. 둘이 놀 때는 풍선을 터뜨린 아이가 아니라 친구가 맞힙니다
+  async function guess(w, i) {
+    const kid = crew.kid(i + 1), s = sentence(`its-${w.id}`);
+    const shade = art(w.art, 'shadow', w.ko), gift = h('button', { class: 'reveal' }, shade);
+    const [ask] = fresh([w.theme === 'animals' ? 'q-who' : 'q-what', ...(SOUNDS.some((x) => x.id === w.id) ? [`says-${w.id}`] : [])], 1, (x) => (x.startsWith('says') ? x : `${x}-${i}`));
+    preload([ask, s.id]);
+    sky.el.append(gift);
+    show({ id: ask, en: textOf(ask) }, w.theme === 'animals' ? '누구일까요?' : '무엇일까요?');
+    await crew.call(i + 1);
+    let r, misses = 0, chats = 0, prompt = [ask];
+    for (;;) {
+      r = await takeTurn({ mic, momo, answers: byTheme(w.theme), choices: [{ id: w.id, el: gift }], prompt, again: ask, signal, onPlay: line.sing, question: textOf(ask), chat: chats < 1 });
+      if (r.changed) { prompt = ['your-turn']; continue; }
+      if (r.reply && r.reply.id !== s.id) { chats++; await answerBack(ui, r.reply); prompt = [ask]; continue; }
+      if (r.by !== 'voice' || r.match || r.blob || r.reply || ++misses >= 2) break;
+      prompt = [again(r.heard), ask];
+    }
+    const right = r.match?.id === w.id || r.reply?.id === s.id;
+    if (r.by === 'voice' && r.heard && !r.blob) tried(w.id, right, kid);
+    shade.classList.remove('shadow'); // 틀려도 꾸짖지 않고 열어 보여 줍니다
+    bump(gift, 'hop');
+    fx(right || r.by === 'tap' ? 'star' : 'boing');
+    show(s, s.ko);
+    if (r.match && !(right && whole(r.guesses || [], s, full(kid)))) await say(right ? praise() : 'nice-1', signal); // 벌써 문장으로 말했으면 칭찬은 아래에서 한 번만
+    await lead(ui, s, { said: r.guesses, kid, choices: [{ id: 'next', el: gift }], chances: grows(kid) ? 2 : 1 });
+    bump(gift, 'hop');
+    await Promise.all([say(s.reply || praise(), signal), momo.act(s.act)]);
+    const q = askOn(s.reply?.[0]?.startsWith('said-') ? sentence(s.reply[0]) : s);
+    if (q) {
+      await crew.call(i); // 이번에는 풍선을 터뜨린 아이에게 물어봅니다
+      show({ id: q.ask, en: textOf(q.ask) }, q.ko);
+      if (q.ask.startsWith('size-')) { gift.classList.add('sizes'); gift.append(art(w.art, 'tiny')); } // 큰 것과 작은 것을 나란히
+      await follow(ui, q, { choices: [{ id: 'next', el: gift }] });
+    }
+    gift.classList.add('gone');
+    await wait(260, signal);
+    gift.remove();
+  }
 }
 
-function round({ t, others, letters, name, order, sky, count, mic, signal }) {
-  return new Promise((resolve, reject) => {
-    const ac = new AbortController();
-    const live = new Set();
-    let popped = 0, born = 0, timer = 0, raf = 0, last = performance.now(), lastLane = -1;
-    const stop = () => { ac.abort(); clearTimeout(timer); cancelAnimationFrame(raf); };
-    signal.addEventListener('abort', () => { stop(); reject(aborted()); }, { signal: ac.signal });
-    const speak = (ids) => say(ids, ac.signal).catch(() => {});
-    // 외치기: 말할 때마다 하나씩, "red red red"는 세 개를 한꺼번에
-    const shout = async () => {
-      const answers = [t, ...others].map((x) => (letters ? { id: x.id, en: x.L, hear: [x.id, x.word], alone: SOUNDS_LIKE[x.id] } : { id: x.id, en: x.id, hear: x.hear }));
-      let misses = 0;
-      await say(order, ac.signal);
-      for (;;) {
-        const r = await takeTurn({ mic, answers, signal: ac.signal });
-        if (r.changed) continue;
-        const other = r.match && r.match.id !== t.id && [...live].find((b) => b.t.id === r.match.id && b.y > 0);
-        if (other) { bump(other.el.firstElementChild, 'shake'); fx('boing'); await say(letters ? `l-${other.t.id}` : `c-${other.t.id}`, ac.signal); await say(name, ac.signal); continue; }
-        const right = r.match?.id === t.id;
-        // 소리는 냈는데 못 알아들었을 때도 두 번째에는 터집니다
-        if (!right && r.by === 'voice' && !r.blob && ++misses % (r.heard ? 2 : 3)) { await say(r.heard ? name : order, ac.signal); continue; }
-        misses = 0;
-        const times = right ? Math.max(1, normalize(r.text).split(' ').filter((w) => w === normalize(letters ? t.L : t.id)).length) : 1;
-        for (let k = 0; k < times; k++) { await popOne(); await wait(260, ac.signal); }
-        await say(name, ac.signal);
-      }
-    };
-    const popOne = async () => {
-      const H = sky.clientHeight;
-      for (;;) { // 화면에 충분히 올라온 정답 풍선이 생길 때까지 잠깐 기다립니다
-        const b = [...live].filter((x) => x.t === t && x.y < H - x.el.offsetHeight * 0.7).sort((p, q) => p.y - q.y)[0];
-        if (b) { hit(b); return; }
-        await wait(120, ac.signal);
-      }
-    };
-    if (auto()) shout().catch(() => {});
-    else (async () => {
-      await say(order, ac.signal);
-      for (;;) { await wait(8000, ac.signal); await say(order, ac.signal); }
-    })().catch(() => {});
-
-    const spawn = () => {
-      const w = sky.clientWidth, H = sky.clientHeight;
-      const size = Math.max(96, Math.min(150, Math.min(w, H) * 0.24));
-      // 화면에 정답 풍선이 늘 한 개는 떠 있게
-      const hits = [...live].filter((b) => b.t === t).length;
-      const what = auto() && born < 4 ? (born % 2 ? one(others) : t) : hits === 0 && born > 0 || Math.random() < 0.42 ? t : one(others);
-      const c = letters ? one(COLORS) : what;
-      const lanes = Math.max(3, Math.floor(w / size));
-      // 바로 앞 풍선과 겹치지 않는 줄만 고릅니다
-      const free = Array.from({ length: lanes }, (_, i) => i)
-        .filter((i) => i !== lastLane && !(auto() && Math.abs((i + 0.5) / lanes - 0.5) * w < size * 0.9) && // 가운데 마이크 뒤로 숨지 않게
-           ![...live].some((b) => b.lane === i && b.y > H - size * 1.25));
-      if (!free.length) { timer = setTimeout(spawn, 250); return; }
-      const lane = lastLane = one(free);
-      const x = (lane + 0.5) * (w / lanes) - size / 2;
-      const el = h('button', { class: 'balloon', 'aria-label': letters ? what.L : what.ko, style: { width: `${size}px` }, html: balloonSvg(c) });
-      if (letters) el.append(h('b', { lang: 'en' }, what.L));
-      const b = { t: what, el, lane, x, y: auto() && born < 4 ? H * (0.42 + born * 0.13) : H + 10, // 큰 화면에서는 처음부터 몇 개 떠 있게
-        v: H / (auto() ? 14 : calm() ? 13 : 9.5), sway: Math.random() * 6 };
-      el.addEventListener('pointerdown', (e) => { e.preventDefault(); hit(b); });
-      el.addEventListener('click', (e) => { if (e.detail === 0) hit(b); }); // 키보드
-      sky.append(el);
-      live.add(b);
-      born++;
-      timer = setTimeout(spawn, auto() && born < 4 ? 120 : live.size > 7 ? 1500 : 850);
-    };
-    const hit = (b) => {
-      if (ac.signal.aborted || !live.has(b)) return;
-      hush();
-      if (b.t !== t) { fx('boing'); bump(b.el.firstElementChild, 'shake'); speak(letters ? `l-${b.t.id}` : `c-${b.t.id}`); return; }
-      live.delete(b);
+// 풍선이 떠다니는 하늘. 놀이가 끝날 때까지 하나를 씁니다
+function createSky(signal) {
+  const el = h('div', { class: 'sky' });
+  const live = new Set();
+  let kinds = [], letter = '', timer = 0, raf = 0, last = performance.now(), lastLane = -1, quick = 0;
+  signal.addEventListener('abort', () => { clearTimeout(timer); cancelAnimationFrame(raf); }, { once: true });
+  const inView = (b) => b.y > -b.el.offsetHeight * 0.3 && b.y < el.clientHeight - b.el.offsetHeight * 0.7;
+  const sky = {
+    el,
+    onTap: null,
+    // 이 색들만 떠다니게. 나머지는 흩어집니다
+    float(colors, text = '') {
+      for (const b of [...live]) if (!colors.includes(b.c) || b.letter !== text) { live.delete(b); b.el.classList.add('away'); setTimeout(() => b.el.remove(), 600); }
+      kinds = colors; letter = text; quick = 5;
+      clearTimeout(timer);
+      spawn();
+    },
+    wobble() { for (const b of live) if (inView(b)) bump(b.el.firstElementChild, 'shake'); fx('boing'); },
+    hit(b) {
+      if (!live.delete(b)) return;
       fx('pop');
-      burst(b);
-      count.children[popped++]?.classList.add('on');
-      if (popped < NEED) { if (!auto()) speak(name); return; }
-      stop();
-      for (const o of live) { o.el.classList.add('away'); setTimeout(() => o.el.remove(), 600); }
-      resolve();
-    };
-    const burst = (b) => {
       b.el.classList.add('burst');
       setTimeout(() => b.el.remove(), 260);
-    };
-    const step = (now) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      for (const b of live) {
-        b.y -= b.v * dt;
-        b.el.style.transform = `translate(${b.x + Math.sin(now / 900 + b.sway) * 9}px, ${b.y}px)`;
-        if (b.y < -b.el.offsetHeight) { live.delete(b); b.el.remove(); }
-      }
-      raf = requestAnimationFrame(step);
-    };
-    spawn();
+    },
+    async popAll() {
+      while ([...live].filter(inView).length < 4 && add(el.clientHeight * (0.25 + Math.random() * 0.3))) { /* 터질 것이 모자라면 바로 띄웁니다 */ }
+      kinds = [];
+      clearTimeout(timer);
+      await wait(200, signal);
+      for (const b of [...live].filter(inView).sort((p, q) => p.y - q.y)) { sky.hit(b); await wait(130, signal); }
+      for (const b of live) { b.el.classList.add('away'); setTimeout(() => b.el.remove(), 600); }
+      live.clear();
+    },
+  };
+  const spawn = () => {
+    if (!kinds.length || signal.aborted) return;
+    const ok = live.size < 9 && add(quick > 0 ? el.clientHeight * (0.3 + Math.random() * 0.45) : null);
+    if (ok && quick > 0) quick--;
+    timer = setTimeout(spawn, quick > 0 ? 120 : ok ? 900 : 300);
+  };
+  // 풍선 하나 띄우기. y를 주면 그 높이에서 나타납니다. 빈자리가 없으면 false
+  const add = (y) => {
+    const w = el.clientWidth, H = el.clientHeight;
+    const size = Math.max(90, Math.min(170, Math.min(w, H) * 0.22)), lanes = Math.max(3, Math.floor(w / (size * 1.06)));
+    const at = y ?? H + 10;
+    const free = Array.from({ length: lanes }, (_, i) => i).filter((i) => (i !== lastLane || lanes < 4) && ![...live].some((b) => b.lane === i && Math.abs(b.y - at) < size * 1.35));
+    if (!free.length || !kinds.length) return false;
+    const lane = lastLane = one(free), c = one(kinds);
+    const b = { c, letter, lane, y: at, x: (lane + 0.5) * (w / lanes) - size / 2, v: H / (calm() ? 20 : 15), sway: Math.random() * 6 };
+    b.el = h('button', { class: 'balloon', 'aria-label': letter || c.ko, style: { width: `${size}px` }, html: balloonSvg(c) });
+    if (letter) b.el.append(h('b', { lang: 'en' }, letter));
+    const tap = () => { if (live.has(b)) sky.onTap?.(b); };
+    b.el.addEventListener('pointerdown', (e) => { e.preventDefault(); tap(); });
+    b.el.addEventListener('click', (e) => { if (e.detail === 0) tap(); }); // 키보드
+    el.append(b.el);
+    live.add(b);
+    return true;
+  };
+  const step = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    for (const b of live) {
+      b.y -= b.v * dt;
+      b.el.style.transform = `translate(${b.x + Math.sin(now / 900 + b.sway) * 9}px, ${b.y}px)`;
+      if (b.y < -b.el.offsetHeight) { live.delete(b); b.el.remove(); }
+    }
     raf = requestAnimationFrame(step);
-  });
+  };
+  raf = requestAnimationFrame(step);
+  return sky;
 }
 
 return { play };
 })();
-const m20 = (() => {
-// 누가 놀까요: 두 아이가 차례로 좋아하는 동물을 말하거나 골라서 자기 친구로 삼습니다.
+const m23 = (() => {
+// 처음 만나는 날: 이름을 묻고 확인한 다음, 두 아이가 차례로 좋아하는 동물을 골라 자기 친구로 삼습니다.
+// 마지막에는 아이들이 모모의 이름을 물어봅니다.
 const { h, topBar, some } = m1;
 const { word, PALS } = m4;
 const { state, save } = m2;
 const { createMomo } = m5;
 const { TINT, badge } = m9;
-const { micButton } = m16;
-const { momoAsks, pics } = m17;
+const { askMomoName, meet } = m20;
+const { micButton } = m17;
+const { momoAsks, pics } = m19;
 
 async function play(root, { signal, home, next }) {
   const crew = h('div', { class: 'crew' });
@@ -3008,21 +3786,24 @@ async function play(root, { signal, home, next }) {
   const ui = { bar, momo, mic, bubble, ko, tray, signal, star: true };
   for (const [i, kid] of state.kids.entries()) {
     root.style.setProperty('--tint', TINT[i]);
+    if (!kid.met) await meet(ui, kid, state.kids[1 - i].name);
     const free = PALS.filter((id) => id !== state.kids[1 - i].pal || i === 0);
     kid.pal = await momoAsks(ui, {
       ask: ['q-animal'], ko: `${kid.name || (i ? '두 번째 친구' : '첫 번째 친구')}, 어떤 동물이 좋아요?`,
       show: h('p', { class: 'line', lang: 'en' }, 'What animal do you like?'),
-      choices: pics(some(free, 4).map(word)), give: true, reply: (id) => [`its-${id}`, 'yes-5'],
+      choices: pics(some(free, 4).map(word)), give: true, check: (id) => `w-${id}`, reply: (id) => [`its-${id}`, 'yes-5'],
     });
     crew.append(badge(kid, i));
     save();
   }
+  root.style.setProperty('--tint', '#FF822D');
+  await askMomoName(ui);
   next();
 }
 
 return { play };
 })();
-const m21 = (() => {
+const m24 = (() => {
 // 놀이방마다 다른 배경 장식. 글자와 그림이 잘 보이도록 방 색과 비슷한 색만 씁니다.
 // top은 위쪽에, floor는 바닥에 붙습니다.
 const { h } = m1;
@@ -3071,6 +3852,58 @@ function scenery(name) {
 
 return { HOME_LAND, scenery };
 })();
+const m25 = (() => {
+// 비밀번호 화면: 온라인 주소를 처음 연 기기에서 한 번만 나옵니다. 비밀번호가 맞는지는 이 화면이 아니라 서버가 확인합니다.
+const { h, bump } = m1;
+const { MOMO_SVG } = m5;
+const { PIN, openDoor } = m11;
+
+const SAID = {
+  wrong: '비밀번호가 달라요. 다시 넣어 주세요.',
+  code: '설정 번호가 달라요. 다시 확인해 주세요.',
+  wait: '여러 번 틀려서 잠시 쉬고 있어요. 15분 뒤에, 그래도 안 되면 내일 다시 넣어 주세요.',
+  offline: '지금은 확인하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.',
+  short: '비밀번호는 숫자 네 자리예요.',
+};
+
+function passScreen(root, door, signal) {
+  return new Promise((ok, no) => {
+    const first = door === 'new'; // 아직 아무도 비밀번호를 정하지 않았을 때
+    const field = (label, props) => h('label', {}, label, h('input', { maxlength: '64', required: true, autocapitalize: 'off', spellcheck: 'false', ...props }));
+    const code = first && field('설정 번호', { type: 'text', name: 'code', autocomplete: 'off', maxlength: '20' });
+    const word = field(first ? '새 비밀번호 (숫자 네 자리)' : '비밀번호 (숫자 네 자리)', { type: 'password', name: 'password', inputmode: 'numeric', maxlength: '4', class: 'pin', autocomplete: first ? 'new-password' : 'current-password' });
+    const btn = h('button', { class: 'enter' }, first ? '정하고 들어가기' : '들어가기');
+    const note = h('p', { class: 'note', 'aria-live': 'polite' }, first ? '설치할 때 받은 설정 번호를 넣고, 앞으로 쓸 비밀번호를 정해 주세요.' : '이 기기에서는 한 번만 넣으면 돼요.');
+    const without = h('button', { type: 'button', class: 'link', hidden: first }, 'Claude 도움 없이 놀기');
+    const form = h('form', { class: 'pass', novalidate: true }, h('div', { class: 'face', html: MOMO_SVG }), h('h2', {}, '모모랑 영어놀이'), code, word, btn, note, without);
+    const cover = h('div', { class: 'cover gate' }, form);
+    const ac = new AbortController(); // 화면을 닫은 뒤에 늦게 온 답은 버립니다
+    const leave = () => { ac.abort(); cover.remove(); ok(); };
+    without.addEventListener('click', leave);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const password = word.lastElementChild.value, num = code ? code.lastElementChild.value.trim() : '';
+      if (!PIN.test(password)) { note.textContent = SAID.short; bump(form, 'shake'); return; }
+      btn.disabled = true;
+      note.textContent = '확인하고 있어요…';
+      const said = await openDoor(password, num, ac.signal);
+      if (ac.signal.aborted) return;
+      btn.disabled = false;
+      if (said === 'ok') { leave(); return; }
+      if (!first) word.lastElementChild.value = '';
+      if (said !== 'wrong') without.hidden = false; // 연결이 안 되거나 쉬는 동안에도 갇히지 않게
+      note.textContent = SAID[first && said === 'wrong' ? 'code' : said] || SAID.offline;
+      bump(form, 'shake');
+    });
+    signal.addEventListener('abort', () => { ac.abort(); cover.remove(); no(new DOMException('stopped', 'AbortError')); }, { once: true });
+    root.append(cover);
+    root.classList.add('waiting');
+    (code || word).lastElementChild.focus({ preventScroll: true });
+  });
+}
+
+return { passScreen };
+})();
 const m0 = (() => {
 const { h, art, bump, confetti, wait, tapped, calm } = m1;
 const { state, save } = m2;
@@ -3079,16 +3912,18 @@ const { createMomo } = m5;
 const { openParent } = m6;
 const stickers = m13;
 const sayGame = m14;
-const talk = m17;
-const feed = m18;
-const pop = m19;
-const pals = m20;
+const talk = m19;
+const feed = m21;
+const pop = m22;
+const pals = m23;
 const { badge, kids } = m9;
-const { scenery } = m21;
+const { scenery } = m24;
 const { askMic, missing } = m7;
-const { auto, isGo } = m16;
+const { auto, isGo, micButton, takeTurn } = m17;
+const { YESNO } = m4;
 const { startMusic } = m10;
-const { findHelper } = m11;
+const { findHelper, needsPass } = m11;
+const { passScreen } = m25;
 
 const stage = document.getElementById('stage');
 const wipe = document.getElementById('wipe');
@@ -3105,6 +3940,8 @@ const ROOMS = {
 // 큰 화면 놀이: 놀이 몇 가지를 손대지 않고 이어서 합니다. 첫 놀이는 매번 바뀝니다.
 const LIST = ['say', 'feed', 'talk', 'pop'];
 let show = null; // { list, at }
+const ENCORES = 2; // 말로 이어서 놀 수 있는 횟수. 그다음에는 모모도 지쳐서 쉽니다
+let encores = 0;
 function newShow() {
   const k = state.show++ % LIST.length;
   save();
@@ -3215,7 +4052,7 @@ async function home(root, { signal }) {
       const line = say(`go-${name}`, signal).catch(() => {});
       await Promise.all([line, wait(420, signal).catch(() => {})]);
       if (signal.aborted) return; // 그사이 어른이 멈췄음
-      go(name, el.firstElementChild);
+      go(state.duo && !kids().length ? 'pals' : name, el.firstElementChild); // 동물 친구를 고르다 나갔으면 이어서 고릅니다
     });
     return el;
   };
@@ -3236,7 +4073,7 @@ async function home(root, { signal }) {
   const team = kids();
   root.append(gear,
     h('h1', { class: 'title' }, h('span', {}, '모모랑'), ' ', h('span', {}, '영어놀이')),
-    team.length > 0 && h('div', { class: 'crew house' }, team.map(badge)),
+    ...(team.length ? [h('div', { class: 'crew house' }, team.map(badge))] : []), // append는 false도 글자로 적습니다
     h('div', { class: 'yard' },
       h('div', { class: 'doors' },
         door('say', '따라 말해요', [art('parrot'), art('musical-notes', 'mini')]),
@@ -3252,6 +4089,9 @@ async function home(root, { signal }) {
 
   if (show) for (const n of show.list.slice(0, show.at)) root.querySelector(`.door.${n}`).append(h('span', { class: 'did' }, art('star')));
   if (!started) {
+    const door = await needsPass(found);
+    if (signal.aborted) return;
+    if (door) await passScreen(root, door, signal);
     await start(root, momo, signal);
     if (auto()) newShow();
     if (state.duo && !kids().length) { go('pals'); return; }
@@ -3268,17 +4108,43 @@ async function home(root, { signal }) {
     confetti(root);
     fx('tada');
     momo.act('dance').catch(() => {});
-    await say(['all-done', 'again-no'], signal);
+    await say('all-done', signal);
+    if (!missing() && encores < ENCORES && await oneMore(root, momo, signal)) {
+      encores++;
+      await Promise.all([say('again-yes', signal), momo.act('jump')]);
+      newShow();
+      go('home');
+      return;
+    }
+    await say('again-no', signal);
   }
   const more = h('button', { class: 'play-all', html: PLAY });
   more.append('이어서 놀기');
-  more.addEventListener('click', () => { newShow(); fx('star'); go('home'); });
+  more.addEventListener('click', () => { encores = 0; newShow(); fx('star'); go('home'); });
   addEventListener('keydown', (e) => { if (isGo(e)) { e.preventDefault(); more.click(); } }, { signal });
   root.append(more);
+}
+// "Again?" 손대지 않고 말로 대답합니다. 조용하면 그만 놉니다
+async function oneMore(root, momo, signal) {
+  const mic = micButton();
+  const open = YESNO.map((c, i) => ({ ...c, hear: c.id === 'yes' ? [...c.hear, 'again', 'one more', 'one more time', 'more', 'play'] : c.hear, el: h('button', { class: 'choice', style: { '--i': i } }, art(c.art, '', c.ko)) }));
+  const box = h('div', { class: 'encore' }, h('p', { class: 'line', lang: 'en' }, 'Again?'), h('div', { class: 'tray' }, open.map((c) => c.el)), mic.el);
+  root.append(box);
+  let id = null;
+  for (let i = 0; i < 2 && id == null; i++) {
+    const r = await takeTurn({ mic, momo, answers: open, choices: open, prompt: ['q-again'], again: 'q-again', signal, question: 'Again?' });
+    id = r.by === 'tap' ? r.id : r.match?.id ?? null;
+    if (r.by === 'button') id = 'yes';
+  }
+  if (id) bump(open.find((c) => c.id === id).el, 'hop');
+  await wait(400, signal);
+  box.remove();
+  return id === 'yes';
 }
 const PLAY = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 7.500c0-2.700 3-4.300 5.200-2.800l17 12.300c1.900 1.400 1.900 4.200 0 5.600l-17 12.300C15 36.500 12 34.900 12 32.200z" fill="currentColor"/></svg>';
 
 let started = false;
+const found = findHelper();
 // 브라우저는 한 번 누른 뒤에야 소리를 낼 수 있어서 시작 단추가 필요합니다.
 async function start(root, momo, signal) {
   root.classList.add('waiting');
@@ -3291,8 +4157,8 @@ async function start(root, momo, signal) {
       ? ['여기서는 마이크가 안 될 수 있어요. ', kakao && location.protocol === 'https:'
         ? h('a', { href: `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}` }, '크롬·사파리로 열기')
         : '크롬이나 사파리로 열어 주세요.']
-      : auto() ? '한 번만 누르면 끝까지 저절로 이어져요. 마이크를 물으면 허용해 주세요. 말소리는 브라우저의 음성 인식(구글 등)이 처리할 수 있어요.'
-        : '마이크는 따라 말하기와 대답하기에 써요. 자세한 내용은 보호자 방에 있어요.');
+      : auto() ? '한 번만 누르면 끝까지 저절로 이어져요. 마이크를 물으면 허용해 주세요. 말소리는 브라우저의 음성 인식(구글 등)이, 받아 적은 글은 Claude가 처리할 수 있어요. 보호자 방에서 끌 수 있어요.'
+        : '마이크는 따라 말하기와 대답하기에 써요. 받아 적은 글은 Claude가 알아듣는 데 쓸 수 있어요. 자세한 내용은 보호자 방에 있어요.');
   const cover = h('div', { class: 'cover' }, btn, note);
   root.append(cover);
   btn.focus({ preventScroll: true }); // 리모컨이나 엔터 키로도 시작
@@ -3336,7 +4202,6 @@ addEventListener('keydown', (e) => { // 어른이 멈출 때
 document.addEventListener('contextmenu', (e) => { if (e.target.closest('#stage')) e.preventDefault(); });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
-findHelper();
 // 어른이 키를 넣으러 온 주소 (#key). 놀이가 열려 있던 창에서 눌러도 나오게 합니다.
 function keyRoom() {
   if (location.hash !== '#key') return false;

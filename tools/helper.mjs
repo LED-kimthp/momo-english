@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { PER_DAY, dollars, noUse, readChoice, reportRequest, textOf, turnDay, understandRequest } from '../js/claude.js';
+import { PER_DAY, dollars, noUse, readChoice, reportRequest, textOf, tidyReport, tidyUnderstand, turnDay, understandRequest } from '../js/claude.js';
 
 const USAGE = process.env.MOMO_USAGE || path.join(os.homedir(), '.momo-english-usage.json');
 
@@ -61,22 +61,16 @@ export async function createHelper(key = readKey()) {
 }
 
 // 화면에서 온 부탁을 받습니다. 모양이 다르면 버립니다.
-const text = (v, n) => typeof v === 'string' && v.trim() !== '' && v.length <= n;
-const count = (v) => Number.isInteger(v) && v >= 0 && v < 1e6;
 export async function answer(helper, name, body) {
   if (name === 'status') return helper ? helper.status() : { on: false };
   if (!helper) return null;
   if (name === 'understand') {
-    const { heard, answers, question = '', chat = false } = body;
-    if (!Array.isArray(heard) || !heard.length || heard.length > 6 || !heard.every((t) => text(t, 200))) return null;
-    if (!Array.isArray(answers) || !answers.length || answers.length > 12 || !answers.every((t) => text(t, 60))) return null;
-    if (typeof question !== 'string' || question.length > 200) return null;
-    return helper.understand({ heard, answers, question, chat: chat === true });
+    const q = tidyUnderstand(body);
+    return q && helper.understand(q);
   }
   if (name === 'report') {
-    const kids = Array.isArray(body.kids) ? body.kids.slice(0, 2) : [];
-    if (!kids.length || !kids.every((k) => text(k.label, 20) && Array.isArray(k.words) && k.words.length <= 80 && k.words.every((w) => text(w.word, 60) && count(w.tried) && count(w.understood)))) return null;
-    return { text: await helper.report({ kids: kids.map(({ label, words }) => ({ label, words: words.map(({ word, tried, understood }) => ({ word, tried, understood })) })) }) };
+    const kids = tidyReport(body);
+    return kids && { text: await helper.report({ kids }) };
   }
   return null;
 }

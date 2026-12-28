@@ -105,6 +105,44 @@ function robot(text, signal) { // 음성 파일을 못 읽을 때만 기기의 �
   });
 }
 
+// 아이 이름은 녹음해 둘 수 없어서 기기에 들어 있는 한국어 목소리로 부릅니다.
+// 인터넷에서 소리를 만들어 오는 목소리는 쓰지 않습니다. 이름이 밖으로 나가지 않게요.
+const korean = () => globalThis.speechSynthesis?.getVoices().find((v) => /^ko/i.test(v.lang) && v.localService);
+try { korean(); } catch { /* 목소리 목록은 한 번 물어봐야 채워집니다 */ }
+export const canCall = () => !!korean();
+// → 정말로 불렀는지
+export function callName(name, signal, ask = false) {
+  return new Promise((ok, no) => {
+    const voice = korean();
+    if (signal?.aborted) return no(aborted());
+    if (!voice || !name) return ok(false);
+    hush();
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(`${name}${ask ? '?' : '!'}`);
+    Object.assign(u, { voice, lang: voice.lang, pitch: 1.4, rate: 0.9 });
+    let beat = 0;
+    const lips = setInterval(() => levels.forEach((f) => f(beat++ % 2 ? 0.1 : 0.6)), 130); // 모모 입도 함께 움직입니다
+    const end = (stopped) => {
+      if (now !== end) return;
+      now = null;
+      clearInterval(lips); clearTimeout(limit);
+      levels.forEach((f) => f(0));
+      talk(false);
+      signal?.removeEventListener('abort', cut);
+      if (stopped !== 'said') speechSynthesis.cancel();
+      signal?.aborted ? no(aborted()) : ok(stopped === 'said');
+    };
+    const cut = () => end();
+    const limit = setTimeout(cut, 4000); // 소리가 안 나는 기기에서도 멈추지 않게
+    now = end;
+    talk(true);
+    u.onend = () => end('said');
+    u.onerror = () => end('failed');
+    signal?.addEventListener('abort', cut, { once: true });
+    speechSynthesis.speak(u);
+  });
+}
+
 // say('w-cat', signal) 또는 say(['yes-1', 'its-cat'], signal)
 // onPlay(id, 초): 소리가 나기 시작할 때
 export const textOf = (ids) => [ids].flat().map((id) => TEXT.get(id)).filter(Boolean).join(' ');

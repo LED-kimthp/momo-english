@@ -9,11 +9,11 @@ import path from 'node:path';
 
 const [shots, match = ''] = process.argv.slice(2);
 const root = path.resolve(import.meta.dirname, '..');
-const LIMIT = 60000, FAST = 5;
+const LIMIT = 90000, FAST = 5;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 페이지 안에서 아이를 흉내 냅니다
-function pretend({ how, hand, fast, store }) {
+function pretend({ how, hand, again, claude, fast, store }) {
   if (!localStorage.getItem('momo-english-1')) localStorage.setItem('momo-english-1', JSON.stringify(store));
   const st = globalThis.setTimeout.bind(globalThis);
   globalThis.setTimeout = (f, ms = 0, ...a) => st(f, ms / fast, ...a);
@@ -27,12 +27,17 @@ function pretend({ how, hand, fast, store }) {
   const ce = console.error;
   console.error = (...a) => { T.errors.push(a.map((x) => x?.stack || x).join(' ')); ce(...a); };
   const $ = (s) => document.querySelector(s), text = (s) => $(s)?.textContent || '';
-  const KO = { red: '빨강', orange: '주황', yellow: '노랑', green: '초록', blue: '파랑', purple: '보라', pink: '분홍', brown: '갈색' };
-  const want = () => { const l = text('.room.pop .order .line'); return l.match(/letter (\w)/)?.[1] || l.match(/the (\w+)/)?.[1]; };
+  // 기기에 들어 있는 한국어 목소리 흉내. 손으로 노는 기기에는 없는 것으로 합니다
+  globalThis.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+  Object.defineProperty(globalThis, 'speechSynthesis', { value: { getVoices: () => (hand ? [] : [{ lang: 'ko-KR', localService: true }]), speak(u) { T.log.push(`부름: ${u.text}`); setTimeout(() => u.onend?.(), 600); }, cancel() {} } });
+  const reply = (l) => (/^Is a/.test(l) ? 'big' : /^What color/.test(l) ? ['purple', 'my daddy has a red car', 'green'][k % 3] : /^(Guess|Who)/.test(l) ? ['cat', 'pizza', 'rocket sun'][k % 3] : /^(Do you|Can you|What does)/.test(l) ? ['no', l, 'yes'][k % 3] : l);
   let k = 0;
-  const right = () => ({ say: text('.scene .en'), feed: text('.order .line'), pop: want(),
-    talk: $('.choice.picked') ? text('.says .line') : ['yes', 'two', 'happy', 'red', 'jump', 'cat', 'five', 'big'][k % 8],
-    pals: ['cat dog', 'lion bear rabbit frog', 'pig monkey elephant'][k % 3] })[$('.room')?.dataset.room] || 'hello';
+  const right = (ko) => (ko ? ($('.bubble .name') ? ['네', '아니요 두리예요', '응'][k % 3] : ['김하나예요', '몰라요', '제 이름은 두리'][k % 3]) : { say: reply(text('.scene .en')),
+    feed: /hungry/.test(text('.order .line')) ? ['milk carrot', 'pizza egg bread cheese apple banana cookie grapes strawberry watermelon'][k % 2] : text('.order .line'),
+    pop: reply(text('.order .line')),
+    talk: $('.duet.answer') ? ['yes', 'no'][k % 2] : $('.choice.picked') || $('.duet') ? text('.says .line') : ['yes', 'two', 'happy', 'red', 'jump', 'cat', 'five', 'big'][k % 8],
+    home: again ? 'yes' : 'hello',
+    pals: /name/.test(text('.says .line')) ? text('.says .line') : ['cat dog', 'lion bear rabbit frog', 'pig monkey elephant'][k % 3] })[$('.room')?.dataset.room] || 'hello';
   class Fake {
     start() {
       T.heard++;
@@ -40,7 +45,7 @@ function pretend({ how, hand, fast, store }) {
       st(() => { if (T.music) T.loud++; }, 40); // 아이 말을 들을 때 음악이 켜져 있으면 안 됩니다
       this.t = setTimeout(() => {
         k++;
-        const said = how === 'mix' ? [right(), 'blah blah', null, right().split(' ').pop(), right()][k % 5] : right();
+        const ko = this.lang === 'ko-KR', said = how === 'mix' ? [right(ko), ko ? '어 음' : 'blah blah', null, right(ko).split(' ').pop(), right(ko)][k % 5] : right(ko);
         T.log.push(`아이: ${said}`);
         if (said === null) { this.onerror?.({ error: 'no-speech' }); this.onend?.(); return; }
         this.onspeechstart?.();
@@ -53,6 +58,11 @@ function pretend({ how, hand, fast, store }) {
   }
   globalThis.SpeechRecognition = globalThis.webkitSpeechRecognition = Fake;
   navigator.mediaDevices.getUserMedia = async () => { if (how === 'none') throw new DOMException('no mic', 'NotFoundError'); return { getTracks: () => [{ stop() {} }] }; };
+  if (claude) setInterval(() => { if ($('.encore')) T.end = true; }, 100); // 가짜 Claude는 아무 말이나 "네"로 고를 수 있어서 여기까지만 봅니다
+  if (again) setInterval(() => { // "Again?"에 말로 "Yes!" 하면 저절로 한 바퀴 더 시작해야 합니다
+    if ($('.encore')) T.asked = true; else if (T.asked && $('.room:not(.home)')) T.end = true;
+    if ($('.play-all') && !T.end && !T.errors.length) T.errors.push('말로 이어서 놀지 못함');
+  }, 100);
   if (!hand) return;
   const left = hand.split(','); // 손으로 노는 아이: 보이는 것을 쉴 새 없이 누릅니다
   setInterval(() => {
@@ -61,9 +71,8 @@ function pretend({ how, hand, fast, store }) {
     if ($('.room.home')) { if (!left.length) T.end = true; else $(`.door.${left[0]}`)?.click(); return; }
     const out = $('.reward .row:not([hidden]) button:last-child');
     if (out) { if (left[0] === $('.room').dataset.room) left.shift(); out.click(); return; }
-    const w = want();
-    if (w) [...document.querySelectorAll('.balloon')].find((b) => b.getAttribute('aria-label') === (KO[w] || w))?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
-    ($('.gift:not(.open)') || pick(`${$('.choice.picked') ? '' : '.choice, '}.plate, .mic-box[data-s=ready] .mic`))?.click();
+    pick('.balloon')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    ($('.gift:not(.open)') || pick(`${$('.choice.picked') ? '' : '.choice, '}.plate, .reveal, .mic-box[data-s=ready] .mic`))?.click();
   }, 160);
 }
 
@@ -75,9 +84,17 @@ function look() {
     const r = b.getBoundingClientRect();
     if (b.closest('dialog, .shake') || !r.width || getComputedStyle(b).visibility === 'hidden') continue;
     if (r.left < -3 || r.top < -3 || r.right > innerWidth + 3 || r.bottom > innerHeight + 3) bad.push(`화면 밖 ${b.className} ${b.textContent.slice(0, 14)}`);
-    if (m && /choice|plate|\ben\b/.test(b.className) && !b.classList.contains('eaten') && Math.min(r.right, m.right) - Math.max(r.left, m.left) > 8 && Math.min(r.bottom, m.bottom) - Math.max(r.top, m.top) > 8) bad.push(`마이크와 겹침 ${b.className}`);
+    if (m && /choice|plate|\ben\b|reveal/.test(b.className) && !b.classList.contains('eaten') && Math.min(r.right, m.right) - Math.max(r.left, m.left) > 8 && Math.min(r.bottom, m.bottom) - Math.max(r.top, m.top) > 8) bad.push(`마이크와 겹침 ${b.className}`);
   }
-  return { room: $('.room').dataset.room + ($('.reward') ? ' 선물' : ''), card: !!$('.turn-card:not([hidden])'), ready: document.body.classList.contains('hearing'), mark: $('.momo.thinking') ? ' 생각' : $('.says .both') ? ' 문장' : $('.w.said') ? ' 불' : '', cover: !!$('.cover'),
+  const odd = $('.room').innerText.match(/\b(false|undefined|null|NaN)\b/);
+  if (odd) bad.push(`이상한 글자 ${odd[0]}`);
+  const duet = $('.bubble .duet'), line = $('.bubble .line');
+  if (duet && line) {
+    const d = duet.getBoundingClientRect(), l = line.getBoundingClientRect();
+    if (d.height && l.height && d.bottom > l.top + 4) bad.push('친구 그림이 글자를 덮음');
+    if (line.scrollWidth > $(".bubble").offsetWidth + 4) bad.push('글자가 말풍선 밖으로 나감');
+  }
+  return { room: $('.room').dataset.room + ($('.reward') ? ' 선물' : ''), card: !!$('.turn-card:not([hidden])'), ready: document.body.classList.contains('hearing'), mark: $('.encore') ? ' 또놀기' : $('.duet') ? ($('.duet.answer') ? ' 친구대답' : ' 친구질문') : $('.bubble .name') ? ' 이름확인' : ([[/^What color do/, ' 색묻기'], [/^Pop the letter/, ' 글자'], [/^Pop the/, ' 터뜨리기'], [/^(Guess|Who says)/, ' 맞히기'], [/^(It's|They're)/, ' 맞힌문장'], [/^Pop, pop/, ' 마지막판'], [/hungry/, ' 메뉴'], [/^Here/, ' 건네기'], [/^(No, no|Yes!)/, ' 반응'], [/^(Do you|Can you|What does|Is a|What color is)/, ' 이어묻기'], [/^What's your name/, ' 이름']].find(([re]) => re.test($('.room.pop .order:not(.empty) .line, .room.feed .order .line, .room.pals .says .line')?.textContent || ($('.room.say') && /^(Do you|Can you|What does|Is a|What color)/.test($('.room.say .en')?.textContent) ? $('.room.say .en').textContent : '')))?.[1]) || ($('.momo.thinking') ? ' 생각' : $('.says .both') ? ' 문장' : $('.w.said') ? ' 불' : ''), cover: !!$('.cover'),
     moving: !!$('.act-fly, .act-fly1'), bad, end: T.end || !!($('.play-all') && !$('.cover')), T: { ...T, log: T.log.slice(-6) } };
 }
 
@@ -88,6 +105,7 @@ const byHand = (more = {}) => ({ duo: false, ...more, set: { auto: false } });
 const CASES = [
   ['큰화면-첫날', TV, { how: 'mix' }, { set: { auto: true, games: 2 } }],
   ['큰화면-뒤', TV, { how: 'mix' }, duo(2)],
+  ['큰화면-한번더', TV, { how: 'good', again: true }, duo(0, { set: { games: 1 } })],
   ['큰화면-마이크없음', TV, { how: 'none' }, duo(0, { plays: { say: 0, talk: 1, feed: 0, pop: 0 } })],
   ['큰화면-마이크없음-뒤', TV, { how: 'none' }, duo(2, { plays: { say: 0, talk: 1, feed: 0, pop: 0 } })],
   ['큰화면-옛기록', TV, { how: 'good' }, { show: 1, plays: { say: 5, talk: 2 }, words: { cat: { t: 2, o: 1 } }, stickers: [{ id: 'cat', x: 0.3, y: 0.7 }], set: { korean: true, mic: 'hear', auto: true, games: 2 } }],
@@ -97,6 +115,7 @@ const CASES = [
   ['휴대폰-뒤', PHONE, { how: 'good' }, duo(2)],
   ['눕힌휴대폰', WIDE, { how: 'good' }, duo(0)],
   ['눕힌휴대폰-뒤', WIDE, { how: 'good' }, duo(2)],
+  ['손으로-첫날-마이크없음', TABLET, { how: 'none', hand: 'talk' }, { set: { auto: false } }],
   ['손으로-둘이', PHONE, { how: 'good', hand: 'say,feed' }, duo(0, { set: { auto: false } })],
   ['손으로-둘이-뒤', PHONE, { how: 'good', hand: 'pop,talk' }, duo(0, { set: { auto: false } })],
   ['손으로-혼자', TABLET, { how: 'mix', hand: 'say,feed' }, byHand()],
@@ -112,7 +131,7 @@ let turn = 0, helped = 0;
 const server = http.createServer((req, res) => {
   if (req.url.startsWith('/helper/')) {
     const on = !!req.headers.referer?.includes('claude');
-    const list = [{ index: null, reply: 'you-like-it' }, { index: 0, reply: null }, { index: null, reply: 'ans-like-banana' }, { index: null, reply: null }];
+    const list = [{ index: null, reply: 'you-like-it', about: 'dog' }, { index: 0, reply: null }, { index: null, reply: 'its-car', about: 'car' }, { index: null, reply: null }];
     const out = req.url.endsWith('status') ? { on, calls: 0, dollars: 0 } : (helped++, list[turn++ % list.length]);
     req.resume();
     setTimeout(() => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(out)), 150);
@@ -150,8 +169,7 @@ async function run([name, [width, height], how, store]) {
   await send('Page.enable', {}, s);
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${pretend})(${JSON.stringify({ ...how, fast: FAST, store })})` }, s);
   await send('Page.navigate', { url: base + (how.claude ? '?claude' : '') }, s);
-  await wait(1200);
-  await ask("document.querySelector('.start')?.click()");
+  for (let i = 0; i < 100 && !await ask("(() => { const b = document.querySelector('.start'); b?.click(); return !!b; })()"); i++) await wait(200); // 컴퓨터가 바빠도 단추가 나올 때까지
   const t0 = Date.now(), rooms = [], bad = new Set(), seen = new Set();
   let last = null, same = 0;
   while (Date.now() - t0 < LIMIT) {
@@ -182,7 +200,7 @@ async function run([name, [width, height], how, store]) {
 }
 const queue = [...CASES].sort((a, b) => b[0].includes('뒤') - a[0].includes('뒤')); // 오래 걸리는 것부터
 let failed = 0;
-const lanes = Math.min(10, Math.max(3, os.availableParallelism() - 2)); // 컴퓨터가 버거워하지 않게
+const lanes = Math.min(14, Math.max(3, os.availableParallelism())); // 컴퓨터가 버거워하지 않게
 await Promise.all(Array.from({ length: lanes }, async () => { while (queue.length) if (await run(queue.shift())) failed++; }));
 send('Browser.close');
 await Promise.race([gone, wait(4000)]);

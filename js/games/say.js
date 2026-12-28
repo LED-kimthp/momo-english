@@ -1,20 +1,21 @@
 // 따라 말해요: 문장을 듣고 → 따라 말하면 → 모모가 그 뜻대로 대답하거나 움직입니다. 다섯 문장이면 끝.
+// 둘째와 셋째 문장 뒤에는 모모가 그 말을 이어서 물어봅니다. 둘이 놀 때는 친구가 대답합니다. (askOn)
 // 낱말만 말해도 받아 주고, 틀렸다는 말은 하지 않습니다. 둘이 놀 때는 번갈아 두 번씩, 마지막 하나는 함께 외칩니다.
-import { h, art, topBar, bump, one, wait } from '../ui.js';
+import { h, art, topBar, bump, wait } from '../ui.js';
 import { SCENES } from '../content.js';
 import { state, save, practice, tried } from '../store.js';
-import { say, playBlob, preload, fx } from '../audio.js';
+import { say, playBlob, preload, fx, textOf } from '../audio.js';
+import { again, praise } from '../today.js';
+import { answerBack, askOn, follow, full, target } from '../frame.js';
 import { whole } from '../match.js';
 import { createLine } from '../line.js';
 import { createMomo } from '../momo.js';
 import { createCrew, grows } from '../crew.js';
 import { auto, micButton, takeTurn } from '../turn.js';
 
-export const YES = ['yes-1', 'yes-2', 'yes-3', 'yes-4', 'yes-5'];
 const ROUNDS = 5;
 // 문장 그림: 개수를 말하는 문장은 그만큼 보여 줍니다
 export const picture = (s) => (s.n > 1 ? h('span', { class: `flock n${s.n}` }, Array.from({ length: s.n }, () => art(s.art))) : art(s.art, '', s.ko));
-export const target = (s) => [{ ...s.key, id: s.id, say: s.en }];
 
 export async function play(root, { signal, home, finish }) {
   const scene = SCENES[state.theme++ % SCENES.length];
@@ -30,7 +31,7 @@ export async function play(root, { signal, home, finish }) {
     const fit = [fresh.filter((s) => s.step === step), fresh, left].find((l) => l.length);
     lines.push(...practice(fit, 1, kid));
   }
-  preload([...lines.flatMap((s) => [s.id, ...(s.reply || [])]), ...YES, 'again-1', 'again-2', 'your-turn', 'louder', 'together', 'try-together', 'nice-1']);
+  preload([...lines.flatMap((s) => [s.id, ...(s.reply || [])]), 'again-1', 'again-2', 'your-turn', 'louder', 'together', 'try-together', 'nice-1']);
 
   const bar = topBar(lines.length, home, crew.el);
   const momo = createMomo(signal);
@@ -57,26 +58,27 @@ export async function play(root, { signal, home, finish }) {
     pic.addEventListener('click', () => bump(pic, 'squish'), { signal: replay.signal });
 
     let prompt = [s.id, ...(i === 0 && !crew.duo ? ['your-turn'] : [])];
-    let misses = 0;
+    let misses = 0, chats = 0;
     for (;;) {
       line.clear();
       const r = await takeTurn({ mic, momo, answers: target(s), choices: [{ id: 'replay', el: pic }], prompt, again: s.id, skip, signal,
-        onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99) });
+        onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99), question: s.en, chat: chats < 1 });
       if (r.by === 'tap') { prompt = [s.id]; continue; }
       if (r.changed) { prompt = ['your-turn']; continue; }
+      if (r.reply) { chats++; await answerBack({ momo, signal }, r.reply); prompt = [s.id]; continue; }
       if (r.by === 'skip') { await say(s.id, signal); break; }
 
-      const all = r.match?.guessed || whole(r.guesses || [], s);
+      const all = whole(r.guesses || [], s, full(kid));
       if (r.by === 'voice' && r.heard && !r.blob && !together) {
         tried(s.id, !!all, kid);
         if (s.word) tried(s.word, !!r.match, kid);
       }
-      // 낱말만 말했으면 한 번만 더 문장으로 (쉬운 단계나 함께 말할 때는 낱말만으로도 충분)
-      if (r.match && !all && !misses && grows(kid) && !together) {
+      // 낱말만 말했으면 한 번만 더 문장으로 (함께 말할 때는 낱말만으로도 충분)
+      if (r.match && !all && !misses && !together) {
         misses++;
         fx('star');
         bump(pic, 'squish');
-        prompt = ['yes-1', 'again-2', s.id];
+        prompt = grows(kid) ? ['yes-1', 'again-2', s.id] : ['yes-1', s.id];
         continue;
       }
       if (r.by === 'button' || r.by === 'auto' || r.blob || r.match || all) {
@@ -86,7 +88,7 @@ export async function play(root, { signal, home, finish }) {
         bar.add();
         bump(pic, 'hop');
         const cheer = momo.act(together ? 'dance' : s.act);
-        await say(s.reply || [one(YES)], signal);
+        await say(s.reply || praise(), signal);
         await cheer;
         break;
       }
@@ -102,10 +104,21 @@ export async function play(root, { signal, home, finish }) {
         break;
       }
       skip.hidden = auto();
-      prompt = [r.heard ? 'again-1' : 'louder', s.id];
+      prompt = [again(r.heard, true), s.id];
     }
     replay.abort();
+    crew.cheer();
     await wait(350, signal);
+    const q = (i === 1 || i === 2) && askOn(s);
+    if (q) {
+      await crew.call(i + 1); // 둘이 놀 때는 친구가 대답합니다
+      ko.textContent = q.ko;
+      skip.hidden = true;
+      bump(pic.parentElement, 'arrive');
+      await follow({ mic, momo, line, signal }, q, { choices: [{ id: 'replay', el: pic }] });
+      bump(pic, 'hop');
+      await wait(300, signal);
+    }
   }
   finish();
 }

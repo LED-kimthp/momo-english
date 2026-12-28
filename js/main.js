@@ -12,9 +12,11 @@ import * as pals from './games/pals.js';
 import { badge, kids } from './crew.js';
 import { scenery } from './scenery.js';
 import { askMic, missing } from './speech.js';
-import { auto, isGo } from './turn.js';
+import { auto, isGo, micButton, takeTurn } from './turn.js';
+import { YESNO } from './content.js';
 import { startMusic } from './music.js';
-import { findHelper } from './helper.js';
+import { findHelper, needsPass } from './helper.js';
+import { passScreen } from './door.js';
 
 const stage = document.getElementById('stage');
 const wipe = document.getElementById('wipe');
@@ -31,6 +33,8 @@ const ROOMS = {
 // 큰 화면 놀이: 놀이 몇 가지를 손대지 않고 이어서 합니다. 첫 놀이는 매번 바뀝니다.
 const LIST = ['say', 'feed', 'talk', 'pop'];
 let show = null; // { list, at }
+const ENCORES = 2; // 말로 이어서 놀 수 있는 횟수. 그다음에는 모모도 지쳐서 쉽니다
+let encores = 0;
 function newShow() {
   const k = state.show++ % LIST.length;
   save();
@@ -141,7 +145,7 @@ async function home(root, { signal }) {
       const line = say(`go-${name}`, signal).catch(() => {});
       await Promise.all([line, wait(420, signal).catch(() => {})]);
       if (signal.aborted) return; // 그사이 어른이 멈췄음
-      go(name, el.firstElementChild);
+      go(state.duo && !kids().length ? 'pals' : name, el.firstElementChild); // 동물 친구를 고르다 나갔으면 이어서 고릅니다
     });
     return el;
   };
@@ -162,7 +166,7 @@ async function home(root, { signal }) {
   const team = kids();
   root.append(gear,
     h('h1', { class: 'title' }, h('span', {}, '모모랑'), ' ', h('span', {}, '영어놀이')),
-    team.length > 0 && h('div', { class: 'crew house' }, team.map(badge)),
+    ...(team.length ? [h('div', { class: 'crew house' }, team.map(badge))] : []), // append는 false도 글자로 적습니다
     h('div', { class: 'yard' },
       h('div', { class: 'doors' },
         door('say', '따라 말해요', [art('parrot'), art('musical-notes', 'mini')]),
@@ -178,6 +182,9 @@ async function home(root, { signal }) {
 
   if (show) for (const n of show.list.slice(0, show.at)) root.querySelector(`.door.${n}`).append(h('span', { class: 'did' }, art('star')));
   if (!started) {
+    const door = await needsPass(found);
+    if (signal.aborted) return;
+    if (door) await passScreen(root, door, signal);
     await start(root, momo, signal);
     if (auto()) newShow();
     if (state.duo && !kids().length) { go('pals'); return; }
@@ -194,17 +201,43 @@ async function home(root, { signal }) {
     confetti(root);
     fx('tada');
     momo.act('dance').catch(() => {});
-    await say(['all-done', 'again-no'], signal);
+    await say('all-done', signal);
+    if (!missing() && encores < ENCORES && await oneMore(root, momo, signal)) {
+      encores++;
+      await Promise.all([say('again-yes', signal), momo.act('jump')]);
+      newShow();
+      go('home');
+      return;
+    }
+    await say('again-no', signal);
   }
   const more = h('button', { class: 'play-all', html: PLAY });
   more.append('이어서 놀기');
-  more.addEventListener('click', () => { newShow(); fx('star'); go('home'); });
+  more.addEventListener('click', () => { encores = 0; newShow(); fx('star'); go('home'); });
   addEventListener('keydown', (e) => { if (isGo(e)) { e.preventDefault(); more.click(); } }, { signal });
   root.append(more);
+}
+// "Again?" 손대지 않고 말로 대답합니다. 조용하면 그만 놉니다
+async function oneMore(root, momo, signal) {
+  const mic = micButton();
+  const open = YESNO.map((c, i) => ({ ...c, hear: c.id === 'yes' ? [...c.hear, 'again', 'one more', 'one more time', 'more', 'play'] : c.hear, el: h('button', { class: 'choice', style: { '--i': i } }, art(c.art, '', c.ko)) }));
+  const box = h('div', { class: 'encore' }, h('p', { class: 'line', lang: 'en' }, 'Again?'), h('div', { class: 'tray' }, open.map((c) => c.el)), mic.el);
+  root.append(box);
+  let id = null;
+  for (let i = 0; i < 2 && id == null; i++) {
+    const r = await takeTurn({ mic, momo, answers: open, choices: open, prompt: ['q-again'], again: 'q-again', signal, question: 'Again?' });
+    id = r.by === 'tap' ? r.id : r.match?.id ?? null;
+    if (r.by === 'button') id = 'yes';
+  }
+  if (id) bump(open.find((c) => c.id === id).el, 'hop');
+  await wait(400, signal);
+  box.remove();
+  return id === 'yes';
 }
 const PLAY = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 7.500c0-2.700 3-4.300 5.200-2.800l17 12.300c1.900 1.400 1.900 4.200 0 5.600l-17 12.300C15 36.500 12 34.900 12 32.200z" fill="currentColor"/></svg>';
 
 let started = false;
+const found = findHelper();
 // 브라우저는 한 번 누른 뒤에야 소리를 낼 수 있어서 시작 단추가 필요합니다.
 async function start(root, momo, signal) {
   root.classList.add('waiting');
@@ -217,8 +250,8 @@ async function start(root, momo, signal) {
       ? ['여기서는 마이크가 안 될 수 있어요. ', kakao && location.protocol === 'https:'
         ? h('a', { href: `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}` }, '크롬·사파리로 열기')
         : '크롬이나 사파리로 열어 주세요.']
-      : auto() ? '한 번만 누르면 끝까지 저절로 이어져요. 마이크를 물으면 허용해 주세요. 말소리는 브라우저의 음성 인식(구글 등)이 처리할 수 있어요.'
-        : '마이크는 따라 말하기와 대답하기에 써요. 자세한 내용은 보호자 방에 있어요.');
+      : auto() ? '한 번만 누르면 끝까지 저절로 이어져요. 마이크를 물으면 허용해 주세요. 말소리는 브라우저의 음성 인식(구글 등)이, 받아 적은 글은 Claude가 처리할 수 있어요. 보호자 방에서 끌 수 있어요.'
+        : '마이크는 따라 말하기와 대답하기에 써요. 받아 적은 글은 Claude가 알아듣는 데 쓸 수 있어요. 자세한 내용은 보호자 방에 있어요.');
   const cover = h('div', { class: 'cover' }, btn, note);
   root.append(cover);
   btn.focus({ preventScroll: true }); // 리모컨이나 엔터 키로도 시작
@@ -262,7 +295,6 @@ addEventListener('keydown', (e) => { // 어른이 멈출 때
 document.addEventListener('contextmenu', (e) => { if (e.target.closest('#stage')) e.preventDefault(); });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
-findHelper();
 // 어른이 키를 넣으러 온 주소 (#key). 놀이가 열려 있던 창에서 눌러도 나오게 합니다.
 function keyRoom() {
   if (location.hash !== '#key') return false;

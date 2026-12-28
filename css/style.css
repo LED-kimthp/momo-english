@@ -176,6 +176,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .says .bubble::before { content: ""; position: absolute; left: -22px; top: 56%; border: 14px solid transparent; border-right-color: var(--paper); border-left-width: 0; border-right-width: 26px; }
 .says .bubble.empty { display: none; }
 .says .bubble > .art { width: calc(var(--u) * 25); height: calc(var(--u) * 25); }
+.question-pics { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1); width: 100%; }
+.question-pics .art { width: 0; height: calc(var(--u) * 16); flex: 1; }
 .shadow { filter: brightness(0) opacity(.82); }
 .art { transition: filter .35s; }
 .says .bubble .line { font-size: clamp(24px, calc(var(--u) * 5), 110px); line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
@@ -192,6 +194,13 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .choice .tiny { width: 38%; }
 .digit { font-family: var(--en); font-size: calc(var(--u) * 13); line-height: 1; }
 .tray.pulse .choice:not(:disabled) { animation: beckon 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: no-preference) {
+  .scene.talk:has(.mic-box[data-s=listen]) .tray.pulse .choice:not(:disabled) { animation: none; }
+  .scene.talk:has(.mic-box[data-s=listen]) .choice:not(:disabled) > * {
+    animation: choice-cue .28s ease-out calc(var(--i, 0) * 100ms) 1;
+  }
+  @keyframes choice-cue { 45% { transform: translateY(-7%) scale(1.04); } }
+}
 .flock { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 4%; width: 100%; height: 100%; }
 .flock .art { width: 46%; height: auto; }
 .flock.n1 .art { width: 100%; }
@@ -213,20 +222,27 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .plate .flock { pointer-events: none; }
 .plate .flock .art { width: 44%; }
 .plate .flock.n1 .art { width: 100%; }
+.plate:has(.flock):not(:has(.n1)) { padding: calc(var(--pw) * .12); }
 
 /* 풍선 팡팡 --------------------------------------------------------------- */
 .scene.pop { display: flex; justify-content: center; align-items: flex-start; }
 .sky { position: absolute; inset: 0 -16px -12px; overflow: hidden; }
 .scene.pop .order { display: flex; flex-direction: column; align-items: center; gap: 6px; border-radius: 30px; margin-top: 6px; pointer-events: none; box-shadow: 0 5px 0 rgb(50 27 65 / .15); }
-.need { display: flex; gap: 10px; }
-.need i { width: max(24px, calc(var(--u) * 2.6)); height: max(28px, calc(var(--u) * 3)); border-radius: 50% 50% 48% 48%; border: 4px solid var(--ink); background: transparent; }
-.need i.on { background: var(--c, var(--sun)); }
 .balloon { position: absolute; left: 0; top: 0; touch-action: none; will-change: transform; }
 .balloon svg, .balloon b { animation: arrive .4s cubic-bezier(.3, 1.6, .5, 1); }
 .balloon svg { display: block; pointer-events: none; }
 .balloon b { position: absolute; inset: 0 0 24%; display: grid; place-items: center; font-size: clamp(44px, calc(var(--u) * 8), 170px); line-height: 1; color: var(--ink); -webkit-text-stroke: 8px #fff; paint-order: stroke fill; pointer-events: none; }
 .balloon.burst svg { animation: burst .26s ease-out forwards; transform-origin: 50% 38%; }
 .balloon.burst b { display: none; }
+/* 모모가 하늘 아래에서 함께 봅니다 */
+.scene.pop .momo { position: absolute; left: 0; bottom: 0; width: min(calc(var(--u) * 27), 30vw); z-index: 3; pointer-events: none; }
+.scene.pop .order .ko { font-size: clamp(17px, calc(var(--u) * 2.6), 56px); }
+.scene.pop .reveal { z-index: 2; transition: scale .25s, opacity .25s; }
+@media (orientation: landscape) { .scene.pop .reveal { inset: 17% 0 0; width: calc(var(--u) * 40); height: calc(var(--u) * 40); } }
+.scene.pop .reveal.gone { scale: .3; opacity: 0; }
+.plate.chosen { z-index: 5; scale: 1.06; outline: 7px solid var(--sun); }
+.top .pal.hop { animation-name: glad; }
+@keyframes glad { 40% { transform: scale(.86) rotate(-9deg); } 70% { transform: rotate(9deg); } }
 .balloon.away { opacity: 0; transition: opacity .5s; }
 .reveal { position: absolute; inset: 0; margin: auto; width: calc(var(--u) * 44); height: calc(var(--u) * 44); background: var(--paper); border-radius: 50%; padding: calc(var(--u) * 7); animation: arrive .5s cubic-bezier(.3, 1.6, .5, 1); }
 .reveal b { position: absolute; left: -4%; top: -4%; font-size: calc(var(--u) * 15); line-height: 1; color: var(--sun); -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; }
@@ -300,6 +316,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .scene.feed .order { grid-column: 2; align-self: end; }
   .scene.feed .order::after { left: -20px; bottom: 34%; border: 12px solid transparent; border-right: 24px solid var(--paper); border-left: 0; }
   .scene.feed .mic-box { grid-area: 3 / 2; }
+  .scene.feed .mic { width: clamp(72px, calc(var(--u) * 12), 260px); }
   .scene.feed .table { grid-area: 2 / 2; }
   .scene.feed .momo { grid-area: 1 / 1 / 4 / 2; width: calc(var(--u) * 38); align-self: end; }
   .plate { --pw: calc(var(--u) * 18); }
@@ -333,6 +350,14 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .digit { font-size: calc(var(--u) * 9.5); }
   .table { gap: calc(var(--u) * 1.2); min-height: calc(var(--u) * 18); }
   .plate { --pw: calc(var(--u) * 15.4); }
+}
+@media (orientation: portrait) and (max-width: 480px) {
+  .scene.feed .momo { width: calc(var(--u) * 35); }
+  .scene.feed .table { gap: 6px; }
+  .scene.feed .plate { --pw: calc((100vw - 28px) / 3); }
+  .scene.feed .plate:has(.flock:not(.n1)) { padding: calc(var(--pw) * .10); }
+  .scene.feed .plate .flock:not(.n1) { gap: 4px; }
+  .scene.feed .plate .flock:not(.n1) .art { width: calc((100% - 4px) / 2); }
 }
 /* 텔레비전, 프로젝터처럼 넓은 화면 */
 @media (min-aspect-ratio: 16/10) and (min-height: 600px) {
@@ -368,11 +393,27 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .w { display: inline-block; padding: 0 .14em; margin: 0 -.06em; border-radius: .3em; transition: background .2s; }
 .w.sung { animation: hop-kf .42s ease-out var(--at, 0s); }
 .w.said { background: var(--sun); color: var(--ink); }
-.pic .flock { width: 100%; height: 100%; }
+.pic .flock { width: 100%; height: 100%; gap: 2%; }
+.pic .flock.n5 .art { width: 32%; }
+.pic:has(.n5) { padding: calc(var(--u) * 3.5); }
+.reveal.sizes { display: flex; align-items: flex-end; justify-content: center; gap: 4%; padding-bottom: calc(var(--u) * 11); }
+.reveal.sizes > .art { width: 66%; height: auto; }
+.reveal.sizes > .tiny { width: 26%; }
 .says .bubble.both { grid-auto-flow: row; align-content: center; gap: calc(var(--u) * 1); }
 .says .bubble.both > .art, .says .bubble.both > .paint { width: calc(var(--u) * 15); height: calc(var(--u) * 15); }
 .says .bubble.both > .flock { min-height: 0; height: calc(var(--u) * 15); }
 .says .bubble.both .line { font-size: clamp(22px, calc(var(--u) * 4.3), 96px); }
+/* 아이 이름을 부르며 확인할 때 */
+.name { font-size: clamp(34px, calc(var(--u) * 8.5), 190px); line-height: 1.15; text-align: center; word-break: keep-all; }
+/* 친구에게 묻기: 묻는 아이 → 대답하는 아이 */
+.duet { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1.6); }
+.duet .pal { --p: calc(var(--u) * 10); }
+.duet .to { width: calc(var(--u) * 6); display: block; transition: rotate .4s; animation: beckon .9s ease-in-out infinite; }
+.duet.answer .to { rotate: 180deg; }
+.duet .to svg { display: block; }
+.says .bubble:has(.duet) { width: calc(var(--u) * 40); padding-inline: calc(var(--u) * 1.5); }
+.says .bubble:has(.duet) .line { font-size: clamp(20px, calc(var(--u) * 3.9), 88px); overflow-wrap: normal; }
+.says .bubble:has(.duet) > .art { width: calc(var(--u) * 11); height: calc(var(--u) * 11); position: relative; }
 /* Claude가 무슨 말인지 짐작하는 동안: 모모가 고개를 갸웃합니다 */
 .momo.thinking .m-all { animation: ponder .9s ease-in-out infinite alternate; }
 .mic-box[data-s=think] { --mic: #8D65C5; }
@@ -403,11 +444,10 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .top:has(.crew:not([hidden])) .stars { gap: 3px; }
 }
 .top .pal.on, .room.pals .top .pal { opacity: 1; scale: 1; box-shadow: 0 5px 0 rgb(50 27 65 / .2); }
-.turn-card { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 5); background: rgb(50 27 65 / .42); }
+.turn-card { position: absolute; inset: 0 0 46%; z-index: 30; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 5); padding: var(--safe-t) 0 4vh; background: linear-gradient(rgb(50 27 65 / .42) 75%, transparent); }
 .turn-pal { display: grid; justify-items: center; gap: calc(var(--u) * 1.6); animation: arrive .5s cubic-bezier(.3, 1.6, .5, 1), nod .55s .5s ease-in-out infinite alternate; }
-.turn-pal .pal { --p: calc(var(--u) * 38); }
-.turn-card:has(.turn-pal + .turn-pal) .pal { --p: min(calc(var(--u) * 38), 38vw); }
-.turn-pal b { font-weight: 400; font-size: clamp(34px, calc(var(--u) * 7), 170px); line-height: 1.1; background: var(--paper); border-radius: 99px; padding: .08em .6em .14em; }
+.turn-pal .pal { --p: min(calc(var(--u) * 38), 29vh, 38vw); }
+.turn-pal b { font-weight: 400; font-size: clamp(26px, calc(var(--u) * 6), 8vh); line-height: 1.1; background: var(--paper); border-radius: 99px; padding: .08em .6em .14em; max-width: 44vw; overflow-wrap: anywhere; text-align: center; }
 .crew.house { position: absolute; z-index: 6; left: 14px; top: calc(14px + var(--safe-t)); }
 .crew.cheer { position: absolute; left: 18px; top: 18px; }
 .crew.cheer .pal { --p: clamp(56px, calc(var(--u) * 11), 220px); animation: nod .5s ease-in-out infinite alternate; }
@@ -420,6 +460,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .scene.pop .mic-box, .scene.feed .mic-box { z-index: 4; }
 .scene.pop .mic-box { position: absolute; bottom: 0; left: 50%; translate: -50% 0; }
 .scene.pop .mic { width: clamp(76px, calc(var(--u) * 11), 220px); }
+@media (orientation: landscape) { .scene.pop .mic-box { left: auto; right: calc(var(--u) * 6); translate: none; } }
 .did { position: absolute; width: 42%; right: -8%; top: -6%; animation: arrive .5s cubic-bezier(.3, 1.8, .5, 1); }
 .door { position: relative; }
 .play-all { position: absolute; z-index: 8; left: 50%; top: 27%; translate: -50% 0; display: flex; align-items: center; gap: .35em; background: var(--momo); border: 6px solid var(--ink); border-radius: 99px; padding: .3em 1.1em .36em .9em; font-size: clamp(26px, calc(var(--u) * 5), 110px); line-height: 1.1; animation: beckon 1.5s ease-in-out infinite; white-space: nowrap; }
@@ -477,3 +518,21 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .parent .key { font: inherit; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 12px; width: 100%; margin-top: 4px; }
 .sheet > .solid { font-size: 22px; padding: 18px 28px; border-radius: 16px; border: 2px solid var(--ink); width: 100%; margin: 14px 0; }
 .sheet button:disabled { opacity: .6; }
+
+/* 비밀번호 화면 ------------------------------------------------------------------ */
+.pass { display: grid; justify-items: center; gap: 14px; width: min(420px, 90vw); max-height: 94vh; overflow: auto; background: var(--paper); color: var(--ink); border-radius: 34px; padding: 26px 28px 22px; text-align: center; }
+.cover.gate { padding: 0 16px; background: rgb(50 27 65 / .3); }
+.pass .face { width: 104px; }
+.pass h2 { font-weight: 400; font-size: 30px; line-height: 1.2; }
+.pass label { display: grid; gap: 6px; width: 100%; text-align: left; font-size: 18px; }
+.pass input { width: 100%; font: inherit; font-size: 24px; padding: 10px 16px; border: 3px solid var(--ink); border-radius: 18px; background: #fff; color: var(--ink); }
+.pass .pin { font-size: 34px; letter-spacing: .5em; text-align: center; padding-left: calc(16px + .5em); }
+.pass .link { font-size: 17px; text-decoration: underline; padding: 6px 10px; }
+.pass .enter { width: 100%; font-size: 24px; padding: 12px; border-radius: 99px; background: var(--sun); color: var(--ink); }
+.pass .enter:disabled { opacity: .5; }
+.pass .note { word-break: keep-all; font-size: 17px; line-height: 1.45; min-height: 2.9em; }
+@media (min-width: 1500px) and (min-height: 850px) { .pass { zoom: 1.5; max-height: 62vh; } }
+@media (orientation: landscape) and (max-height: 480px) { .pass { gap: 8px; padding: 14px 22px 10px; } .pass .face { display: none; } .pass .note { min-height: 0; } }
+/* 다 놀고 나서 "Again?" */
+.encore { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 3); background: rgb(50 27 65 / .45); }
+.encore .line { background: var(--paper); border-radius: 99px; padding: .1em .7em; font-size: clamp(40px, calc(var(--u) * 9), 180px); line-height: 1.3; animation: arrive .5s cubic-bezier(.3, 1.6, .5, 1); }

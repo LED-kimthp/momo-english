@@ -13,7 +13,7 @@ const blank = () => ({
   duo: true,      // 둘이 번갈아 놀기
   kids: [kid(), kid()],
   // mic: hear(음성 인식) | echo(기기 안 녹음) | off
-  // helper: Claude 도움 (보호자가 키를 넣은 곳에서만)
+  // helper: Claude 도움 (온라인 주소이거나 보호자가 키를 넣은 곳에서만)
   // auto: 손대지 않고 이어지는 큰 화면 놀이 (컴퓨터에서는 기본으로 켜짐), games: 한 번에 할 놀이 수
   set: { korean: true, mic: 'hear', music: true, helper: true, auto: !matchMedia('(pointer: coarse)').matches, games: 4 },
 });

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const box = new Map();
 globalThis.localStorage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) };
 globalThis.matchMedia = () => ({ matches: false });
-globalThis.location = { hostname: 'led-kimthp.github.io' };
+globalThis.location = { hostname: 'example.test' };
 let calls = [], next;
 globalThis.fetch = async (url, o = {}) => { calls.push({ url, ...o }); return next(url, o); };
 const reply = (status, body = {}) => async () => ({ ok: status === 200, status, json: async () => body });
@@ -19,7 +19,7 @@ const words = [{ id: 'cat', en: 'cat' }, { id: 'rabbit', en: 'rabbit' }];
 test('키가 없으면 아무것도 보내지 않는다', async () => {
   calls = [];
   assert.equal((await H.findHelper()).on, false);
-  assert.deepEqual(await H.understand(['lab bit'], words), { match: null, reply: null });
+  assert.deepEqual(await H.understand(['lab bit'], words), { match: null, reply: null, about: null });
   assert.equal(calls.length, 0);
 });
 test('모양이 다르거나 거절된 키, 인터넷이 끊긴 때에는 저장하지 않는다', async () => {
@@ -46,7 +46,7 @@ test('맞는 키는 이 브라우저에만 저장하고 Anthropic에만 보낸�
   assert.ok(!JSON.stringify(state).includes('TESTONLY'));
   state.kids[0].name = '비밀이름';
   next = claude('{"choice":2,"reply":0}');
-  assert.deepEqual(await H.understand(['lab bit'], words, { question: 'What is it?' }), { match: { id: 'rabbit', score: 0.7, guessed: true }, reply: null });
+  assert.deepEqual(await H.understand(['lab bit'], words, { question: 'What is it?' }), { match: { id: 'rabbit', score: 0.7, guessed: true }, reply: null, about: null });
   next = claude('{"choice":0,"reply":1}');
   assert.ok((await H.understand(['can you dance'], words, { chat: true })).reply.id);
   next = claude('첫째 아이는 잘했어요.');
@@ -61,8 +61,8 @@ test('맞는 키는 이 브라우저에만 저장하고 Anthropic에만 보낸�
   assert.ok(used.dollars > 0 && used.dollars < 0.001);
 });
 test('거절, 이상한 답, 오류에도 놀이는 이어진다', async () => {
-  const none = { match: null, reply: null };
-  for (const n of [claude('{"choice":1', 'max_tokens'), claude('', 'refusal'), claude('엉뚱한 글'), claude('{"choice":9,"reply":99}'), reply(500), reply(429), async () => { throw new Error('끊김'); }]) {
+  const none = { match: null, reply: null, about: null };
+  for (const n of [claude('{"choice":1', 'max_tokens'), claude('', 'refusal'), claude('엉뚱한 글'), claude('{"choice":9,"reply":999}'), reply(500), reply(429), async () => { throw new Error('끊김'); }]) {
     next = n;
     assert.deepEqual(await H.understand(['lab bit'], words, { chat: true }), none);
   }

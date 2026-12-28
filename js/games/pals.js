@@ -1,9 +1,11 @@
-// 누가 놀까요: 두 아이가 차례로 좋아하는 동물을 말하거나 골라서 자기 친구로 삼습니다.
+// 처음 만나는 날: 이름을 묻고 확인한 다음, 두 아이가 차례로 좋아하는 동물을 골라 자기 친구로 삼습니다.
+// 마지막에는 아이들이 모모의 이름을 물어봅니다.
 import { h, topBar, some } from '../ui.js';
 import { word, PALS } from '../content.js';
 import { state, save } from '../store.js';
 import { createMomo } from '../momo.js';
 import { TINT, badge } from '../crew.js';
+import { askMomoName, meet } from '../name.js';
 import { micButton } from '../turn.js';
 import { momoAsks, pics } from './talk.js';
 
@@ -21,14 +23,17 @@ export async function play(root, { signal, home, next }) {
   const ui = { bar, momo, mic, bubble, ko, tray, signal, star: true };
   for (const [i, kid] of state.kids.entries()) {
     root.style.setProperty('--tint', TINT[i]);
+    if (!kid.met) await meet(ui, kid, state.kids[1 - i].name);
     const free = PALS.filter((id) => id !== state.kids[1 - i].pal || i === 0);
     kid.pal = await momoAsks(ui, {
       ask: ['q-animal'], ko: `${kid.name || (i ? '두 번째 친구' : '첫 번째 친구')}, 어떤 동물이 좋아요?`,
       show: h('p', { class: 'line', lang: 'en' }, 'What animal do you like?'),
-      choices: pics(some(free, 4).map(word)), give: true, reply: (id) => [`its-${id}`, 'yes-5'],
+      choices: pics(some(free, 4).map(word)), give: true, check: (id) => `w-${id}`, reply: (id) => [`its-${id}`, 'yes-5'],
     });
     crew.append(badge(kid, i));
     save();
   }
+  root.style.setProperty('--tint', '#FF822D');
+  await askMomoName(ui);
   next();
 }
