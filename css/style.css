@@ -17,6 +17,8 @@
   --lift-2: 0 .3vmin 0 rgb(50 27 65 / .12), 0 1.4vmin 3vmin rgb(50 27 65 / .20);
   --lift-3: 0 .4vmin 0 rgb(50 27 65 / .14), 0 2.4vmin 5vmin rgb(50 27 65 / .26);
   --edge: inset 0 .3vmin 0 rgb(255 255 255 / .75);
+  /* 창으로 든 볕이 하얀 종이에 비스듬히 내려앉은 모양 */
+  --window: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%23FFF4D3'%3E%3Cpath d='M8 12 34 6 45 40 19 46zM38 5 64-1 75 33 49 39zM21 50 47 44 58 78 32 84zM51 43 77 37 88 71 62 77z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
@@ -44,13 +46,16 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 
 /* 위쪽 줄 ------------------------------------------------------------ */
 .top { display: flex; align-items: center; gap: 14px; position: relative; z-index: 5; min-height: 64px; }
-.round { width: 64px; height: 64px; border-radius: 50%; background: var(--paper); display: grid; place-items: center; flex: none; box-shadow: 0 5px 0 rgb(50 27 65 / .18); }
-.round:active { translate: 0 4px; box-shadow: 0 1px 0 rgb(50 27 65 / .18); }
+.round { width: 64px; height: 64px; border-radius: 50% 48% 51% 49% / 49% 51% 48% 52%; background: var(--paper); display: grid; place-items: center; flex: none; box-shadow: var(--lift-2), var(--edge); }
+.round:active { translate: 0 3px; box-shadow: var(--lift-1); }
 .round svg { width: 36px; }
 .stars { display: flex; gap: 6px; margin: 0 auto; padding-right: 78px; min-width: 0; }
 .star { flex: 0 1 auto; min-width: 0; width: clamp(30px, min(8vw, var(--u) * 4.6), 100px); }
-.star svg { display: block; fill: rgb(50 27 65 / .2); transition: fill .2s; }
-.star.on svg { fill: var(--sun); stroke: #C9880B; stroke-width: 1.5; animation: starin .55s cubic-bezier(.3, 1.8, .5, 1); }
+/* 아직 못 받은 별은 하얀 종이 별, 받으면 금색 종이 별이 그 위에 붙습니다 */
+.star svg { display: block; overflow: visible; fill: rgb(255 255 255 / .62); stroke: rgb(50 27 65 / .16); stroke-width: 1.2; transition: fill .2s; }
+.star:nth-child(odd) { rotate: -5deg; }
+.star:nth-child(3n) { rotate: 6deg; }
+.star.on svg { fill: var(--sun); stroke: #C9880B; stroke-width: 1.5; filter: drop-shadow(0 .4vmin 0 rgb(50 27 65 / .2)); animation: starin .55s cubic-bezier(.3, 1.8, .5, 1); }
 .tally { font-size: 26px; background: var(--paper); border-radius: 99px; padding: 6px 20px; }
 
 .scene { flex: 1; min-height: 0; position: relative; }
@@ -548,28 +553,100 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .start-note a { color: #0B5FA8; }
 
 /* 마이크 ---------------------------------------------------------------- */
+/* 종이에 뚫린 동그란 무대. 네 가지를 글자 없이 보여 줍니다.
+   모모가 말할 때(rest): 작아진 무대에 귀 그림. 모모 입이 움직이면 귀가 쫑긋, 동물 친구는 숨어 있음
+   내 차례(ready, listen): 종이 햇살이 켜지고 그 아이의 동물 친구가 마이크 앞에 톡 튀어나옴
+   들었어(heard, got): 말소리가 들어올 때마다 친구가 폴짝, 종이 소리결이 퍼짐
+   한 번 더(again): 주황 화살표가 빙그르르 돎 */
 .dock-mic { display: flex; align-items: center; justify-content: center; gap: 16px; position: relative; }
-.mic-box { --v: 0; --mic: #F8312F; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.mic { position: relative; width: clamp(104px, calc(var(--u) * 17), 320px); aspect-ratio: 1; border-radius: 50%; background: var(--mic); color: #fff; border: 7px solid var(--paper); display: grid; place-items: center; box-shadow: 0 7px 0 rgb(50 27 65 / .25); transition: scale .2s, filter .2s; }
-.mic-icon { width: 52%; position: relative; }
-.mic-icon svg { display: block; }
-.mic:active { translate: 0 4px; }
-.mic-label { font-size: clamp(20px, calc(var(--u) * 2.4), 52px); min-height: 1.3em; background: var(--paper); border-radius: 99px; padding: 2px 16px; }
-.mic-box[data-s=rest] .mic { scale: .82; filter: saturate(.25) brightness(1.1); }
-.mic-box[data-s=rest] .mic-label { visibility: hidden; }
-.mic-box[data-s=ready] .mic { animation: beckon 1.1s ease-in-out infinite; }
-.mic-box[data-s=listen] { --mic: #1DBF69; }
-.mic-box[data-s=listen] .mic { scale: calc(1 + var(--v) * .14); }
-.ring { position: absolute; inset: -7px; border-radius: 50%; border: 6px solid var(--paper); opacity: 0; pointer-events: none; }
-.mic-box[data-s=listen] .ring { animation: ring 1.4s ease-out infinite; }
-.mic-box[data-s=listen] .ring.two { animation-delay: .7s; }
-.skip { font-size: 21px; background: var(--paper); border-radius: 99px; padding: 14px 24px; position: absolute; left: calc(100% + 18px); white-space: nowrap; }
+.mic-box { --v: 0; --mic: var(--tint); --m: clamp(112px, calc(var(--u) * 19), 360px); display: flex; flex-direction: column; align-items: center; }
+.mic { position: relative; width: var(--m); aspect-ratio: 1; border-radius: 50%; color: #fff; transform-origin: 50% 90%; transition: scale .42s cubic-bezier(.3, 1.7, .5, 1); }
+.mic > * { position: absolute; pointer-events: none; }
+.mic svg { display: block; width: 100%; overflow: visible; }
+.mic-disc { inset: 0; border-radius: 50% 48% 51% 49% / 49% 51% 48% 52%; background: var(--mic); border: calc(var(--m) * .06) solid var(--paper); box-shadow: var(--lift-2), inset calc(var(--m) * .015) calc(var(--m) * .035) 0 rgb(50 27 65 / .2); }
+.mic-disc::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #fff; opacity: 0; transition: opacity .3s; }
+.mic-sun { inset: -36%; opacity: 0; transform: scale(.55); transition: transform .5s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; }
+.mic-sun .rays path { fill: #FFEDA6; }
+.mic-sun .rays path:nth-child(odd) { fill: var(--sun); }
+.mic-who { inset: -2% 2% 8%; display: flex; align-items: center; justify-content: center; transform-origin: 50% 90%; transition: scale .4s cubic-bezier(.3, 1.8, .5, 1), translate .4s cubic-bezier(.3, 1.6, .5, 1), opacity .15s; }
+.mic-who .art { width: 80%; height: auto; filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 3px 0 rgb(50 27 65 / .2)); }
+.mic-who .art + .art { margin-left: -14%; }
+.mic-who:has(.art + .art) { inset: -4% -4% 14%; }
+.mic-who:has(.art + .art) .art { width: 57%; }
+.mic-ear { width: 46%; left: 27%; top: 20%; opacity: 0; transform: scale(.4); transition: transform .35s cubic-bezier(.3, 1.7, .5, 1), opacity .15s; }
+.mic-icon { width: 41%; left: 29.5%; top: 12%; transition: translate .4s cubic-bezier(.3, 1.6, .5, 1), scale .4s cubic-bezier(.3, 1.6, .5, 1), opacity .15s; }
+.mic-who:not(:empty) + .mic-icon { width: 27%; left: 63%; top: 50%; rotate: -30deg; }
+.mic-who:has(.art + .art) + .mic-icon { left: 37%; top: 54%; rotate: 0deg; }
+.mic-label { position: relative; z-index: 1; margin-top: calc(var(--m) * -.13); font-size: clamp(15px, calc(var(--u) * 1.8), 40px); line-height: 1.3; min-height: 1.45em; background: var(--paper); border-radius: .5em .6em .45em .65em; padding: .06em .8em .1em; box-shadow: var(--lift-1); }
+/* 말소리가 들어오면 양옆으로 퍼지는 종이 소리결 */
+.ring { inset: -16%; opacity: 0; }
+.ring.two { inset: -34%; }
+/* 만화의 생각 풍선처럼 오른쪽 위로 점점 커지는 종이 동그라미 */
+.mic-dots { display: none; inset: 0; }
+.mic-dots b { position: absolute; width: 15%; left: 84%; top: 4%; aspect-ratio: 1; border-radius: 50%; background: var(--paper); box-shadow: 0 .4vmin 0 rgb(50 27 65 / .25); }
+.mic-loop { inset: -20%; opacity: 0; scale: .7; transition: scale .3s, opacity .2s; }
+.mic-tap { display: none; width: 40%; right: -14%; bottom: -12%; }
+
+.mic-box[data-s=rest] .mic { scale: .68; }
+.mic-box[data-s=rest] .mic-label, .mic-box .mic-label:empty { visibility: hidden; }
+.mic-box[data-s=rest]:not(.got, .again) .mic-disc::after { opacity: .62; }
+.mic-box[data-s=rest]:not(.got, .again) .mic-who { scale: .3; translate: 0 34%; opacity: 0; }
+.mic-box[data-s=rest]:not(.got, .again) .mic-icon { scale: .3; translate: 0 34%; opacity: 0; }
+.mic-box[data-s=rest]:not(.got, .again) .mic-ear { opacity: 1; transform: none; }
+.room:has(.momo.open) .mic-box[data-s=rest] .mic-ear svg { animation: ear-kf .5s ease-in-out infinite alternate; }
+
+.mic-box:is([data-s=ready], [data-s=listen]) .mic-sun { opacity: 1; transform: none; }
+.mic-box:is([data-s=ready], [data-s=listen]) .mic-sun svg { animation: turn 26s linear infinite; }
+.mic-box[data-s=listen] .mic-who { animation: sing-kf .9s ease-in-out infinite; }
+.mic-box[data-s=listen] .mic-icon { animation: offer .9s ease-in-out infinite; }
+.mic-box.press .mic-disc { animation: beckon 1.1s ease-in-out infinite; }
+.mic-box.press .mic-tap { display: block; animation: tap-kf 1.1s ease-in-out infinite; }
+.mic-box.heard .ring { opacity: 1; scale: calc(1 + var(--v) * .12); animation: wave-kf .5s cubic-bezier(.3, 1.6, .5, 1) infinite alternate; }
+.mic-box.heard .ring.two { animation-delay: .16s; }
+.mic-box .mic-who.hop, .mic-box .mic-icon.hop { animation: heard-kf .34s ease-out; }
+/* 잘 들었어요: 햇살이 바깥으로 날아가고 친구가 펄쩍 */
+.mic-box.got .mic { scale: 1; }
+.mic-box.got .mic-sun { opacity: 0; transform: scale(1.5) rotate(24deg); transition: transform .7s ease-out, opacity .7s ease-in; }
+.mic-box.got .mic-who { animation: got-kf .8s cubic-bezier(.3, 1.3, .5, 1); }
+.mic-box.got .mic-icon { animation: got-kf .8s .06s cubic-bezier(.3, 1.3, .5, 1); }
+/* 한 번 더 */
+.mic-box.again .mic { scale: .84; }
+.mic-box.again:not(.got) .mic-loop { opacity: 1; scale: 1; }
+.mic-box.again:not(.got) .mic-loop svg { animation: loop-kf 1.1s cubic-bezier(.5, 0, .2, 1) 2; }
+.mic-box.again:not(.got) .mic-who { animation: sing-kf 1.1s ease-in-out infinite; }
+/* 생각하는 중: 친구가 고개를 갸웃하고 종이 동그라미 셋이 차례로 콩콩 */
+.mic-box[data-s=think] .mic { scale: .9; }
+.mic-box[data-s=think] .mic-icon { display: none; }
+.mic-box[data-s=think] .mic-who { animation: wonder .8s ease-in-out infinite alternate; }
+.mic-box[data-s=think] .mic-dots { display: block; }
+.mic-box[data-s=think] .mic-who:empty + .mic-icon { display: block; animation: wonder .8s ease-in-out infinite alternate; }
+.mic-dots b:nth-child(2) { width: 21%; left: 93%; top: -17%; }
+.mic-dots b:nth-child(3) { width: 31%; left: 98%; top: -47%; }
+.mic-dots b { animation: dot-kf .9s ease-in-out infinite; }
+.mic-dots b:nth-child(2) { animation-delay: .18s; }
+.mic-dots b:nth-child(3) { animation-delay: .36s; }
+@keyframes sing-kf { 50% { transform: translateY(-4%) rotate(3deg); } }
+@keyframes ear-kf { from { transform: rotate(-4deg); } to { transform: rotate(7deg) scale(1.1); } }
+@keyframes offer { 50% { transform: translate(-7%, -5%) rotate(-5deg); } }
+@keyframes heard-kf { 45% { transform: translateY(-11%) scale(1.13, 1.08); } }
+@keyframes wave-kf { from { transform: scale(.9); } to { transform: scale(1.06); } }
+@keyframes got-kf { 35% { transform: translateY(-24%) scale(1.18) rotate(-6deg); } 65% { transform: translateY(2%) scale(1.06, .94); } }
+@keyframes loop-kf { to { transform: rotate(360deg); } }
+@keyframes tap-kf { 50% { transform: translate(-24%, -26%) scale(.92); } }
+@keyframes wonder { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes dot-kf { 0%, 70%, 100% { transform: none; } 30% { transform: scale(1.28); } }
+.skip { font-size: 21px; min-height: 64px; background: var(--paper); box-shadow: var(--lift-2), var(--edge); border-radius: 99px; padding: 14px 24px; z-index: 2; position: absolute; left: calc(100% + 18px); white-space: nowrap; }
 
 /* 따라 말해요 ------------------------------------------------------------ */
 .scene.say { display: grid; grid-template-rows: 1fr auto; gap: 8px; }
 .card { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; min-width: 0; }
-.pic { width: min(calc(var(--u) * 46), 44vh); aspect-ratio: 1; background: var(--paper); border-radius: 54% 46% 48% 52% / 50% 54% 46% 50%; padding: calc(var(--u) * 5); }
+/* 손으로 오린 종이 두 장: 뒤에 비치는 얇은 종이, 앞에 하얀 종이. 창으로 든 볕이 비스듬히 내려앉습니다 */
+.pic { position: relative; isolation: isolate; width: min(calc(var(--u) * 46), 44vh); aspect-ratio: 1; padding: calc(var(--u) * 5); }
+.pic::before, .pic::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 54% 46% 48% 52% / 50% 54% 46% 50%; }
+.pic::before { inset: -3.5%; background: rgb(255 255 255 / .42); rotate: 24deg; box-shadow: var(--lift-1); }
+.pic::after { background: var(--window) var(--paper); box-shadow: var(--lift-3), var(--edge); }
 .en { font-size: clamp(44px, calc(var(--u) * 9), 200px); line-height: 1.15; margin-top: 6px; text-align: center; max-width: 100%; text-wrap: balance; }
+.card .en { line-height: 1.22; margin-top: calc(var(--u) * 2.2); max-width: 92%; } /* 튀어나올 때 7% 커져도 화면 안에 있게 */
 .ko { font-size: clamp(20px, calc(var(--u) * 3.6), 76px); text-align: center; word-break: keep-all; }
 .dock { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; }
 .dock .momo { width: min(calc(var(--u) * 26), 34vw); justify-self: start; }
@@ -579,23 +656,26 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .chat { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 4); min-height: 0; }
 .chat .momo { width: calc(var(--u) * 33); flex: none; }
 .says { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
-.bubble { position: relative; background: var(--paper); border-radius: 40px; display: grid; place-items: center; }
+.bubble { position: relative; isolation: isolate; background: var(--window) var(--paper); border-radius: calc(var(--u) * 5) calc(var(--u) * 5.8) calc(var(--u) * 4.8) calc(var(--u) * 5.6) / calc(var(--u) * 5.6) calc(var(--u) * 4.8) calc(var(--u) * 5.8) calc(var(--u) * 5); display: grid; place-items: center; box-shadow: var(--lift-2), var(--edge); --slip: #F2EAF7; }
 .says .bubble { width: calc(var(--u) * 34); min-height: calc(var(--u) * 30); padding: calc(var(--u) * 2.5); }
-.says .bubble::before { content: ""; position: absolute; left: -22px; top: 56%; border: 14px solid transparent; border-right-color: var(--paper); border-left-width: 0; border-right-width: 26px; }
+/* 말풍선 꼬리도 종이로 오렸습니다 */
+.says .bubble::before, .scene.feed .order::after { content: ""; position: absolute; z-index: -1; width: calc(var(--u) * 5); aspect-ratio: 50 / 44; left: calc(var(--u) * -3.9); top: 54%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 44'%3E%3Cpath d='M38 14C27 23 15 29 2 32c14 3 25 5 36 11z' fill='%23321B41' opacity='.15'/%3E%3Cpath d='M50 1C38 14 21 24 2 28c17 4 34 6 48 13z' fill='%23fff'/%3E%3C/svg%3E") center / 100% 100%; }
 .says .bubble.empty { display: none; }
 .says .bubble > .art { width: calc(var(--u) * 25); height: calc(var(--u) * 25); }
 .question-pics { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1); width: 100%; }
 .question-pics .art { width: 0; height: calc(var(--u) * 16); flex: 1; }
-.shadow { filter: brightness(0) opacity(.82); }
-.art { transition: filter .35s; }
+/* 그림자 문제: 새까맣지 않은 짙은 보라 종이로 오린 모양 */
+.shadow { filter: brightness(0) invert(16%) sepia(38%) saturate(1700%) hue-rotate(238deg); }
 .says .bubble .line { font-size: clamp(24px, calc(var(--u) * 5), 110px); line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
 .cry { font-size: clamp(30px, calc(var(--u) * 7), 150px); line-height: 1.1; text-align: center; animation: shout .5s ease-in-out infinite alternate; }
 .tray { display: flex; justify-content: center; gap: calc(var(--u) * 3); min-height: calc(var(--u) * 21); }
-.choice { width: calc(var(--u) * 21); aspect-ratio: 1; background: var(--paper); border-radius: 30%; padding: calc(var(--u) * 2.8); display: grid; place-items: center; box-shadow: 0 7px 0 rgb(50 27 65 / .22); animation: arrive .45s cubic-bezier(.3, 1.6, .5, 1) backwards; animation-delay: calc(var(--i, 0) * 90ms); transition: opacity .3s, scale .2s; }
-.choice:active { translate: 0 5px; box-shadow: 0 2px 0 rgb(50 27 65 / .22); }
-.choice:disabled { opacity: .3; box-shadow: none; }
-.choice.dim { opacity: .25; }
-.choice.picked { scale: 1.08; outline: 7px solid var(--sun); }
+.choice { width: calc(var(--u) * 21); min-width: 64px; aspect-ratio: 1; background: var(--paper); border-radius: 29% 33% 28% 34% / 33% 28% 34% 29%; padding: calc(var(--u) * 2.8); display: grid; place-items: center; box-shadow: var(--lift-2), var(--edge); animation: arrive .45s cubic-bezier(.3, 1.6, .5, 1) backwards; animation-delay: calc(var(--i, 0) * 90ms); transition: opacity .3s, scale .3s cubic-bezier(.3, 1.6, .5, 1); }
+.choice:nth-child(3n + 1) { rotate: -2.2deg; }
+.choice:nth-child(3n + 2) { rotate: 1.6deg; }
+.choice:nth-child(3n) { rotate: -1deg; }
+.choice:active { translate: 0 4px; box-shadow: var(--lift-1); }
+.choice:disabled, .choice.dim { opacity: .42; scale: .8; box-shadow: none; }
+.choice.picked { scale: 1.08; box-shadow: 0 0 0 calc(var(--u) * .9) var(--sun), 0 calc(var(--u) * .5) 0 calc(var(--u) * .9) rgb(50 27 65 / .16), var(--lift-3); }
 .choice.ask { border-radius: 50%; }
 .paint { width: 100%; }
 .paint svg { display: block; }
@@ -618,13 +698,14 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 
 /* 냠냠 먹여요 ------------------------------------------------------------ */
 .scene.feed { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: calc(var(--u) * 1.5); }
-.order { padding: 12px 30px 14px; border-radius: 99px; z-index: 2; }
+.order { background: var(--paper); padding: calc(var(--u) * 1.1) calc(var(--u) * 2.4) calc(var(--u) * 1.3); border-radius: calc(var(--u) * 4.4) calc(var(--u) * 5) calc(var(--u) * 4.2) calc(var(--u) * 5) / calc(var(--u) * 5) calc(var(--u) * 4.2) calc(var(--u) * 5) calc(var(--u) * 4.4); z-index: 2; }
 .order .line { font-size: clamp(26px, calc(var(--u) * 5.4), 120px); line-height: 1.2; text-align: center; }
 .scene.feed .momo { flex: 0 1 auto; width: calc(var(--u) * 42); min-height: 0; }
-.scene.feed .order::after { content: ""; position: absolute; bottom: -20px; left: 50%; border: 13px solid transparent; border-top-color: var(--paper); border-bottom-width: 0; border-top-width: 22px; }
+.scene.feed .order::after { left: 50%; top: auto; bottom: calc(var(--u) * -3.8); translate: -50% 0; rotate: -90deg; }
 .table { display: flex; justify-content: center; gap: calc(var(--u) * 3.5); padding: 8px 0 calc(var(--u) * 2); min-height: calc(var(--u) * 27); z-index: 3; }
 
-.plate { aspect-ratio: 1; border-radius: 50%; background: radial-gradient(#fff 0 56%, #E6DDEB 57% 60%, #fff 61%); --pw: calc(var(--u) * 23); width: var(--pw); padding: calc(var(--pw) * .17); box-shadow: 0 7px 0 rgb(50 27 65 / .25); touch-action: none; animation: arrive .45s cubic-bezier(.3, 1.6, .5, 1) backwards; animation-delay: calc(var(--i) * 90ms); transition: translate .25s; }
+/* 가장자리에 주름이 잡힌 종이 접시 */
+.plate { aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 0 53%, #E4DAEA 53.8% 55.5%, transparent 56.5%), radial-gradient(circle, transparent 0 66%, rgb(255 255 255 / .85) 68%), repeating-conic-gradient(#fff 0 4deg, #EBE2F0 5deg 8deg, #fff 9deg); --pw: calc(var(--u) * 23); width: var(--pw); padding: calc(var(--pw) * .17); box-shadow: var(--lift-2); touch-action: none; animation: arrive .45s cubic-bezier(.3, 1.6, .5, 1) backwards; animation-delay: calc(var(--i) * 90ms); transition: translate .25s, scale .3s cubic-bezier(.3, 1.6, .5, 1), opacity .3s; }
 .plate.held { z-index: 9; transition: none; cursor: grabbing; }
 .plate.eaten { transition: none; animation: none; z-index: 9; }
 .plate .flock { pointer-events: none; }
@@ -634,8 +715,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 
 /* 풍선 팡팡 --------------------------------------------------------------- */
 .scene.pop { display: flex; justify-content: center; align-items: flex-start; }
-.sky { position: absolute; inset: 0 -16px -12px; overflow: hidden; }
-.scene.pop .order { display: flex; flex-direction: column; align-items: center; gap: 6px; border-radius: 30px; margin-top: 6px; pointer-events: none; box-shadow: 0 5px 0 rgb(50 27 65 / .15); }
+.sky { position: absolute; inset: 0 -16px -12px; }
+.scene.pop .order { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; pointer-events: none; }
 .balloon { position: absolute; left: 0; top: 0; touch-action: none; will-change: transform; }
 .balloon svg, .balloon b { animation: arrive .4s cubic-bezier(.3, 1.6, .5, 1); }
 .balloon svg { display: block; pointer-events: none; }
@@ -648,11 +729,11 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .scene.pop .reveal { z-index: 2; transition: scale .25s, opacity .25s; }
 @media (orientation: landscape) { .scene.pop .reveal { inset: 17% 0 0; width: calc(var(--u) * 40); height: calc(var(--u) * 40); } }
 .scene.pop .reveal.gone { scale: .3; opacity: 0; }
-.plate.chosen { z-index: 5; scale: 1.06; outline: 7px solid var(--sun); }
+.plate.chosen { z-index: 5; scale: 1.08; box-shadow: 0 0 0 calc(var(--u) * .9) var(--sun), var(--lift-3); }
 .top .pal.hop { animation-name: glad; }
 @keyframes glad { 40% { transform: scale(.86) rotate(-9deg); } 70% { transform: rotate(9deg); } }
 .balloon.away { opacity: 0; transition: opacity .5s; }
-.reveal { position: absolute; inset: 0; margin: auto; width: calc(var(--u) * 44); height: calc(var(--u) * 44); background: var(--paper); border-radius: 50%; padding: calc(var(--u) * 7); animation: arrive .5s cubic-bezier(.3, 1.6, .5, 1); }
+.reveal { position: absolute; inset: 0; margin: auto; width: calc(var(--u) * 44); height: calc(var(--u) * 44); background: var(--window) var(--paper); border-radius: 50% 48% 51% 49% / 49% 51% 48% 52%; box-shadow: 0 0 0 calc(var(--u) * 1.3) rgb(255 255 255 / .5), var(--lift-3); padding: calc(var(--u) * 7); animation: arrive .5s cubic-bezier(.3, 1.6, .5, 1); }
 .reveal b { position: absolute; left: -4%; top: -4%; font-size: calc(var(--u) * 15); line-height: 1; color: var(--sun); -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; }
 
 /* 선물 -------------------------------------------------------------------- */
@@ -724,18 +805,18 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .chat { grid-column: 1 / -1; }
   .chat .momo { width: calc(var(--u) * 26); }
   .says { gap: 8px; }
-  .says .bubble { width: calc(var(--u) * 30); min-height: calc(var(--u) * 24); }
+  .says .bubble { width: calc(var(--u) * 50); min-height: calc(var(--u) * 24); padding: calc(var(--u) * 1.8); } /* 문장이 한 줄에 놓이게 넓은 종이 */
   .says .bubble > .art { width: calc(var(--u) * 20); height: calc(var(--u) * 20); }
   .says .flock { min-height: calc(var(--u) * 20); }
   .tray { order: 3; align-items: center; justify-content: flex-start; min-height: calc(var(--u) * 17); }
   .choice { width: calc(var(--u) * 17); padding: calc(var(--u) * 2.3); }
   .digit { font-size: calc(var(--u) * 10); }
-  .mic { width: clamp(84px, calc(var(--u) * 14), 300px); }
+  .mic-box { --m: clamp(92px, calc(var(--u) * 19), 380px); }
   .scene.feed { display: grid; grid-template: auto 1fr auto / 1fr 1.5fr; align-items: center; justify-items: center; }
   .scene.feed .order { grid-column: 2; align-self: end; }
-  .scene.feed .order::after { left: -20px; bottom: 34%; border: 12px solid transparent; border-right: 24px solid var(--paper); border-left: 0; }
+  .scene.feed .order::after { left: calc(var(--u) * -3.9); bottom: 22%; translate: none; rotate: none; }
   .scene.feed .mic-box { grid-area: 3 / 2; }
-  .scene.feed .mic { width: clamp(72px, calc(var(--u) * 12), 260px); }
+  .scene.feed .mic-box { --m: clamp(84px, calc(var(--u) * 17), 330px); }
   .scene.feed .table { grid-area: 2 / 2; }
   .scene.feed .momo { grid-area: 1 / 1 / 4 / 2; width: calc(var(--u) * 38); align-self: end; }
   .plate { --pw: calc(var(--u) * 18); }
@@ -761,9 +842,9 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .reward .row .solid { grid-column: 1 / -1; justify-self: center; font-size: calc(var(--u) * 4.6); }
   .chat { flex-direction: column-reverse; justify-content: space-evenly; gap: calc(var(--u) * 1.5); }
   .chat .momo { width: calc(var(--u) * 23); }
-  .says .bubble { width: calc(var(--u) * 40); min-height: calc(var(--u) * 24); }
+  .says .bubble { width: calc(var(--u) * 46); min-height: calc(var(--u) * 24); }
   .says .bubble > .art { width: calc(var(--u) * 21); height: calc(var(--u) * 21); }
-  .says .bubble::before { left: 50%; top: auto; bottom: -20px; translate: -50% 0; border: 14px solid transparent; border-top: 24px solid var(--paper); border-bottom: 0; }
+  .says .bubble::before { left: 50%; top: auto; bottom: calc(var(--u) * -3.8); translate: -50% 0; rotate: -90deg; }
   .says { flex-direction: column-reverse; }
   .says .flock { min-height: calc(var(--u) * 20); }
   .says .flock .art { width: 30%; }
@@ -776,7 +857,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 @media (orientation: portrait) and (max-width: 480px) {
   .scene.feed .momo { width: calc(var(--u) * 35); }
   .scene.feed .table { gap: 6px; }
-  .scene.feed .plate { --pw: calc((100vw - 28px) / 3); }
+  .scene.feed .plate { --pw: calc((100vw - 62px) / 3); }
+  .scene.feed .order { max-width: calc(100% - 20px); }
   .scene.feed .plate:has(.flock:not(.n1)) { padding: calc(var(--pw) * .10); }
   .scene.feed .plate .flock:not(.n1) { gap: 4px; }
   .scene.feed .plate .flock:not(.n1) .art { width: calc((100% - 4px) / 2); }
@@ -789,8 +871,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .doors { --d: min(calc((100vw - 32px - var(--u) * 27.5 - var(--n) * var(--gap)) / var(--n)), calc(var(--u) * 19.5)); }
   .pic { width: calc(var(--u) * 38); }
   .choice { width: calc(var(--u) * 16.5); }
-  .scene.talk { padding-bottom: calc(var(--u) * 1.6); }
-  .plate { --pw: calc(var(--u) * 21); }
+  .plate { --pw: calc(var(--u) * 20); }
   .crew.house .pal { --p: calc(var(--u) * 9); }
   .scene.feed .momo { width: calc(var(--u) * 42); }
 }
@@ -798,9 +879,10 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 @media (orientation: landscape) and (max-height: 480px) {
   .room { padding-top: calc(6px + var(--safe-t)); padding-bottom: calc(6px + var(--safe-b)); }
   .top { min-height: 52px; margin-bottom: -20px; }
-  .round { width: 52px; height: 52px; }
+  .round { position: relative; width: 52px; height: 52px; }
+  .round::after { content: ""; position: absolute; inset: -6px; } /* 누르는 자리는 64px 그대로 */
   .round svg { width: 28px; }
-  .mic-label { font-size: 17px; }
+  .mic-label { font-size: 15px; }
   .title { --t: 34px; margin-top: 0; }
   .room.feed .stars { margin: 0; padding: 0; }
   .stars .star { width: 32px; }
@@ -809,10 +891,22 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .en.long { font-size: clamp(36px, calc(var(--u) * 7.4), 170px); }
 .en.longer { font-size: clamp(30px, calc(var(--u) * 5.8), 130px); }
 .en.longest { font-size: clamp(27px, calc(var(--u) * 4.9), 112px); }
-/* 문장의 낱말: 모모가 말하는 동안 차례로 튀어 오르고(sung), 아이가 말하면 불이 켜집니다(said) */
-.w { display: inline-block; padding: 0 .14em; margin: 0 -.06em; border-radius: .3em; transition: background .2s; }
-.w.sung { animation: hop-kf .42s ease-out var(--at, 0s); }
-.w.said { background: var(--sun); color: var(--ink); }
+.card .en.longer { font-size: clamp(28px, calc(var(--u) * 5.7), 128px); }
+.card .en.longest { font-size: clamp(25px, calc(var(--u) * 5.2), 118px); }
+/* 문장의 낱말은 한 장씩 오린 종이쪽입니다. 모모가 말하는 동안 차례로 튀어 오르고(sung), 아이가 말한 낱말에는 노란 불이 켜집니다(said).
+   종이만 삐뚤게 두고 글자는 반듯하게 둡니다 */
+.w { position: relative; isolation: isolate; display: inline-block; padding: .02em .22em .06em; margin: .05em -.02em; }
+.w::before, .w::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: .24em .3em .22em .28em / .3em .22em .28em .24em; rotate: -.9deg; }
+.w:nth-of-type(even)::before, .w:nth-of-type(even)::after { rotate: 1.1deg; }
+.w::before { background: var(--slip, #fff); box-shadow: 0 .05em 0 rgb(50 27 65 / .16), 0 .1em .2em rgb(50 27 65 / .1); }
+.w::after { background: var(--sun); box-shadow: 0 .07em 0 #D9A514, 0 .16em .3em rgb(50 27 65 / .22), inset 0 .035em 0 rgb(255 255 255 / .8); opacity: 0; }
+.w.sung { animation: hop-kf .46s ease-out var(--at, 0s); }
+.w.sung:not(.said)::after { background: #FFC08F; box-shadow: none; animation: pass .5s ease-out var(--at, 0s); }
+.w.said { animation: lit-word .42s cubic-bezier(.3, 1.6, .5, 1); }
+.w.said::after { opacity: 1; animation: lit .42s cubic-bezier(.3, 1.9, .5, 1); }
+@keyframes pass { 25%, 60% { opacity: 1; } }
+@keyframes lit { from { opacity: 0; transform: scale(.5); } }
+@keyframes lit-word { 40% { transform: translateY(-16%) scale(1.12); } }
 .pic .flock { width: 100%; height: 100%; gap: 2%; }
 .pic .flock.n5 .art { width: 32%; }
 .pic:has(.n5) { padding: calc(var(--u) * 3.5); }
@@ -828,15 +922,12 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 /* 친구에게 묻기: 묻는 아이 → 대답하는 아이 */
 .duet { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1.6); }
 .duet .pal { --p: calc(var(--u) * 10); }
-.duet .to { width: calc(var(--u) * 6); display: block; transition: rotate .4s; animation: beckon .9s ease-in-out infinite; }
+.duet .to { width: calc(var(--u) * 6.4); filter: drop-shadow(0 .4vmin 0 rgb(50 27 65 / .18)); display: block; transition: rotate .4s; animation: beckon .9s ease-in-out infinite; }
 .duet.answer .to { rotate: 180deg; }
 .duet .to svg { display: block; }
-.says .bubble:has(.duet) { width: calc(var(--u) * 40); padding-inline: calc(var(--u) * 1.5); }
-.says .bubble:has(.duet) .line { font-size: clamp(20px, calc(var(--u) * 3.9), 88px); overflow-wrap: normal; }
-.says .bubble:has(.duet) > .art { width: calc(var(--u) * 11); height: calc(var(--u) * 11); position: relative; }
-/* Claude가 무슨 말인지 짐작하는 동안 (모모는 .momo.thinking) */
-.mic-box[data-s=think] { --mic: #8D65C5; }
-.mic-box[data-s=think] .mic { animation: beckon .7s ease-in-out infinite; }
+.says .bubble:has(.duet) { width: calc(var(--u) * 49); padding: calc(var(--u) * 1.6); }
+.says .bubble:has(.duet) .line { font-size: clamp(18px, calc(var(--u) * 3.8), 88px); overflow-wrap: normal; }
+.says .bubble:has(.duet) > .art { width: calc(var(--u) * 9.5); height: calc(var(--u) * 9.5); position: relative; }
 
 /* 배경 장식: 종이 무대 ------------------------------------------------------------- */
 .deco { overflow: hidden; pointer-events: none; }
@@ -857,11 +948,11 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .far.drift-b { animation: drift-far 48s ease-in-out infinite alternate; }
 .sway-l, .sway-r { transform-origin: 0 0; animation: lean-l 7s ease-in-out infinite alternate; }
 .sway-r { transform-origin: 100% 0; animation-duration: 8.5s; animation-direction: alternate-reverse; }
-.sway-b { transform-origin: 50% 100%; animation: ripple 6s ease-in-out infinite alternate; }
+.sway-b { transform-origin: 50% 100%; animation: sway 6s ease-in-out infinite alternate; }
 @keyframes drift { from { transform: translate(-.5%, .1%); } to { transform: translate(.5%, -.1%); } }
 @keyframes drift-far { from { transform: translateX(-3%); } to { transform: translateX(4%); } }
 @keyframes lean-l { from { transform: rotate(-.7deg); } to { transform: rotate(.9deg); } }
-@keyframes ripple { from { transform: skewX(-.8deg); } to { transform: skewX(.8deg); } }
+@keyframes sway { from { transform: skewX(-.8deg); } to { transform: skewX(.8deg); } }
 .birdie { width: 9vmin; left: 58%; top: 27%; animation: cross 46s linear infinite; }
 .flap { transform-origin: 0 -3px; animation: flap-wing .5s ease-in-out infinite alternate; }
 @keyframes cross { 0% { transform: translate(-75vw, 5vh); } 30% { transform: translate(-30vw, -3vh); } 60% { transform: translate(14vw, 4vh); } 100% { transform: translate(60vw, -6vh); } }
@@ -887,35 +978,76 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .room { --tint: var(--momo); }
 .crew { display: flex; gap: 10px; flex: none; }
 .top:has(.crew:not([hidden])) .stars { padding-right: 0; }
-.pal { --p: clamp(48px, calc(var(--u) * 6.4), 130px); display: block; width: var(--p); height: var(--p); border-radius: 50%; padding: calc(var(--p) * .13); background: var(--paper); border: calc(var(--p) * .09) solid var(--tint); transition: scale .3s cubic-bezier(.3, 1.7, .5, 1), opacity .3s; }
-.top .pal { opacity: .45; scale: .84; }
+.pal { --p: clamp(48px, calc(var(--u) * 6.4), 130px); display: block; width: var(--p); height: var(--p); border-radius: 50% 48% 51% 49% / 49% 51% 48% 52%; padding: calc(var(--p) * .13); background: var(--paper); border: calc(var(--p) * .09) solid var(--tint); box-shadow: var(--lift-1); transition: scale .3s cubic-bezier(.3, 1.7, .5, 1), opacity .3s; }
+.top .pal { scale: .7; }
+.top .pal .art { opacity: .55; }
 @media (max-width: 560px) {
   .top:has(.crew:not([hidden])) { gap: 8px; }
   .top .crew { gap: 4px; }
   .top .pal { --p: 44px; }
   .top:has(.crew:not([hidden])) .stars { gap: 3px; }
 }
-.top .pal.on, .room.pals .top .pal { opacity: 1; scale: 1; box-shadow: 0 5px 0 rgb(50 27 65 / .2); }
-.turn-card { position: absolute; inset: 0 0 46%; z-index: 30; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 5); padding: var(--safe-t) 0 4vh; background: linear-gradient(rgb(50 27 65 / .42) 75%, transparent); }
-.turn-pal { display: grid; justify-items: center; gap: calc(var(--u) * 1.6); animation: arrive .5s cubic-bezier(.3, 1.6, .5, 1), nod .55s .5s ease-in-out infinite alternate; }
-.turn-pal .pal { --p: min(calc(var(--u) * 38), 29vh, 38vw); }
-.turn-pal b { font-weight: 400; font-size: clamp(26px, calc(var(--u) * 6), 8vh); line-height: 1.1; background: var(--paper); border-radius: 99px; padding: .08em .6em .14em; max-width: 44vw; overflow-wrap: anywhere; text-align: center; }
+.top .pal.on, .room.pals .top .pal { scale: 1; box-shadow: var(--lift-2); }
+.top .pal.on .art, .room.pals .top .pal .art { opacity: 1; }
+/* 차례 알림: 뒤는 어둡게 덮지 않고 얇은 종이를 한 장 덮은 듯 밝게 물립니다 */
+.turn-card { --p: min(calc(var(--u) * 23), 44vw); position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; gap: calc(var(--p) * .8); background: rgb(255 255 255 / .46); }
+.turn-card:has(.turn-pal + .turn-pal) { --p: min(calc(var(--u) * 21), 22vw); }
+.turn-pal { position: relative; display: grid; justify-items: center; gap: calc(var(--p) * .3); transform-origin: 50% 0; animation: swing-in .75s cubic-bezier(.3, 1.2, .5, 1); }
+.turn-pal + .turn-pal { animation-delay: .1s; animation-fill-mode: backwards; }
+.rosette { position: absolute; width: calc(var(--p) * 1.85); left: 50%; top: calc(var(--p) * .5); translate: -50% calc(var(--p) * -.925); }
+.rosette svg { display: block; }
+.turn-pal .pal { --p: inherit; position: relative; border-width: 0; padding: calc(var(--p) * .1); box-shadow: var(--lift-2), var(--edge); animation: nod .55s .6s ease-in-out infinite alternate; }
+@keyframes swing-in { 0% { opacity: 0; transform: translateY(-12%) rotate(-16deg) scale(.6); } 50% { opacity: 1; transform: translateY(2%) rotate(6deg) scale(1.04); } 78% { transform: rotate(-3deg); } }
+.turn-pal b { position: relative; font-weight: 400; font-size: clamp(26px, calc(var(--p) * .26), 9vh); line-height: 1.1; background: var(--paper); border-radius: .5em .62em .46em .6em; padding: .12em .7em .18em; box-shadow: var(--lift-2), var(--edge); max-width: 44vw; overflow-wrap: anywhere; text-align: center; }
 .crew.house { position: absolute; z-index: 6; left: 14px; top: calc(14px + var(--safe-t)); }
 .crew.house .pal { box-shadow: 0 0 0 max(3px, calc(var(--u) * .35)) #fff, var(--lift-2); }
 .crew.cheer { position: absolute; left: 18px; top: 18px; }
 .crew.cheer .pal { --p: clamp(56px, calc(var(--u) * 11), 220px); animation: nod .5s ease-in-out infinite alternate; }
 .crew.cheer .pal { box-shadow: 0 0 0 max(3px, calc(var(--u) * .35)) #fff, var(--lift-2); }
 .crew.cheer .pal + .pal { animation-delay: .25s; }
-/* 지금 말하면 돼요: 화면 테두리가 그 아이 색으로 빛납니다 */
-.room::after { content: ""; position: absolute; inset: 0; z-index: 25; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 max(8px, calc(var(--u) * 1.3)) var(--tint), inset 0 0 calc(var(--u) * 7) var(--tint); transition: opacity .25s; }
-.hearing .room::after { opacity: 1; }
+/* 지금 말하면 돼요: 그 아이 색의 종이 액자가 화면을 둘러쌉니다 */
+.room::after { content: ""; position: absolute; inset: max(9px, calc(var(--u) * 1.8)); z-index: 4; pointer-events: none; opacity: 0; transform: scale(1.05); border-radius: calc(var(--u) * 4.4) calc(var(--u) * 5.2) calc(var(--u) * 4.2) calc(var(--u) * 5); box-shadow: 0 0 0 20vmax var(--tint), inset 0 0 0 max(2px, calc(var(--u) * .35)) rgb(255 255 255 / .8), inset calc(var(--u) * .5) calc(var(--u) * 1) calc(var(--u) * .9) rgb(50 27 65 / .16); transition: opacity .2s, transform .35s cubic-bezier(.3, 1.4, .5, 1); }
+.hearing .room:not(:has(.mic-box[data-s=think]))::after { opacity: 1; transform: none; }
 .order.empty { visibility: hidden; }
-.plate:disabled { opacity: .35; }
-.scene.pop .mic-box, .scene.feed .mic-box { z-index: 4; }
-.scene.pop .mic-box { position: absolute; bottom: 0; left: 50%; translate: -50% 0; }
-.scene.pop .mic { width: clamp(76px, calc(var(--u) * 11), 220px); }
-@media (orientation: landscape) { .scene.pop .mic-box { left: auto; right: calc(var(--u) * 6); translate: none; } }
-.did { position: absolute; width: 44%; right: -10%; top: 8%; filter: drop-shadow(.4vmin .8vmin .7vmin rgb(50 27 65 / .36)); animation: arrive .5s cubic-bezier(.3, 1.8, .5, 1); }
+.plate:disabled { opacity: .45; scale: .78; box-shadow: none; }
+.scene.pop .mic-box { z-index: 4; }
+.scene.feed .mic-box { z-index: 2; } /* 햇살이 접시 뒤로 */
+.scene:is(.say, .talk, .feed) { padding-bottom: calc(var(--u) * 1.6); } /* 종이 액자에 가려지지 않게 */
+.scene.talk .chat, .dock .momo { z-index: 1; }
+.scene.talk .tray { position: relative; z-index: 1; } /* 햇살은 답 뒤로 */
+/* 긴 문장이 두 줄이 되면 그림이 한 발 물러나 자리를 내줍니다 */
+.says .bubble:has(.line.longest):not(.both):not(:has(.duet)) > .art { width: calc(var(--u) * 14); height: calc(var(--u) * 14); }
+@media (orientation: landscape) {
+  .scene.talk:has(.tray.four) { column-gap: calc(var(--u) * 3.5); } /* 동물 넷과 마이크가 한 줄에 */
+  .tray.four { gap: calc(var(--u) * 1.6); }
+  .tray.four .choice { width: calc(var(--u) * 14.5); }
+  .card:has(.en.longest) .pic { width: calc(var(--u) * 31); }
+  .room:is(.say, .talk) .stars { margin-left: calc(var(--u) * 1.4); } /* 별은 집 단추 옆으로: 그림과 말풍선이 위까지 쓰게 */
+  .scene.feed .order:has(.longest) { padding-inline: calc(var(--u) * 1.8); }
+  .scene.feed .order .line.longest { font-size: clamp(20px, calc(var(--u) * 4.5), 100px); }
+  .scene.feed:has(.order .longest) { row-gap: calc(var(--u) * .8); }
+  .scene.feed:has(.order .longest) .table { min-height: 0; padding-block: calc(var(--u) * .6); }
+}
+@media (orientation: portrait) {
+  .says .bubble:has(.line):not(.both):not(:has(.duet)) > .art { width: calc(var(--u) * 13); height: calc(var(--u) * 13); }
+  .says .bubble:has(.line) { min-height: 0; }
+  .chat:has(.line) .momo { width: calc(var(--u) * 18); }
+  .chat:has(.line.longest) .momo, .chat:has(.duet) .momo { width: calc(var(--u) * 14.5); }
+  .chat:has(.line) { gap: calc(var(--u) * .8); }
+  .scene.talk:has(.bubble .line) { gap: calc(var(--u) * 1); }
+  .says .bubble:has(.line.longest):not(.both):not(:has(.duet)) > .art { width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
+  .says .bubble .line.longest { font-size: clamp(20px, calc(var(--u) * 4.4), 96px); }
+  .duet .pal { --p: calc(var(--u) * 8); }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .says .bubble { min-height: calc(var(--u) * 20); padding: calc(var(--u) * 1.2); }
+  .says .bubble > .art { width: calc(var(--u) * 17); height: calc(var(--u) * 17); }
+  .says .bubble:has(.line):not(.both):not(:has(.duet)) > .art { width: calc(var(--u) * 12); height: calc(var(--u) * 12); }
+}
+.scene.pop .mic-box { position: absolute; bottom: calc(var(--u) * 1.4); left: 50%; translate: -50% 0; }
+.scene.pop .mic-box { --m: clamp(92px, calc(var(--u) * 15), 300px); }
+@media (orientation: landscape) { .scene.pop .mic-box { --m: clamp(92px, calc(var(--u) * 18), 340px); left: auto; right: calc(var(--u) * 6); translate: none; } }
+.did { position: absolute; width: 42%; right: -8%; top: -6%; animation: arrive .5s cubic-bezier(.3, 1.8, .5, 1); }
 .play-all { position: absolute; z-index: 8; left: 50%; top: 25%; translate: -50% 0; width: 7.9em; padding: .42em 0 .48em; font-size: clamp(26px, calc(var(--u) * 5), 110px); }
 .play-all svg:not(.ticket) { width: .9em; }
 @media (orientation: portrait) { .play-all { top: auto; bottom: calc(var(--u) * 21 + 4px + var(--note, 0px)); font-size: max(26px, calc(var(--u) * 4.2)); } }
@@ -954,7 +1086,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .mic-box[data-s=ready] .mic, .tray.pulse .choice:not(:disabled) { outline: 7px solid var(--sun); }
+  .mic-box[data-s=ready] .mic, .mic-box.heard .mic, .tray.pulse .choice:not(:disabled) { outline: 7px solid var(--sun); }
 }
 .parent .key { font: inherit; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 12px; width: 100%; margin-top: 4px; }
 .sheet > .solid { font-size: 22px; padding: 18px 28px; border-radius: 16px; border: 2px solid var(--ink); width: 100%; margin: 14px 0; }

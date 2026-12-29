@@ -21,11 +21,16 @@ import { auto, micButton, takeTurn } from '../turn.js';
 const ROUNDS = 3; // 그리고 마지막에 다 함께 한 판
 const TAPS = 3;   // 손으로 터뜨릴 때는 세 개
 const INSIDE = [byTheme('animals'), byTheme('food'), WORDS.filter((w) => ['go', 'sky'].includes(w.theme))]; // 판마다 풍선에 숨는 것
+// 쪽을 이어 붙인 종이풍선: 뒤 하늘에 그림자가 지고, 빛은 왼쪽 위에서 듭니다
 const balloonSvg = (c) => `<svg viewBox="0 0 100 132" aria-hidden="true">
-  <path d="M50 108c-6 8 5 12 0 22" stroke="#321B41" stroke-width="2.500" fill="none" opacity=".45"/>
-  <path d="M43 109l7-9 7 9z" fill="${c.dark}"/>
+  <path d="M50 3c26 0 44 20 44 46 0 28-24 53-44 53S6 77 6 49C6 23 24 3 50 3z" fill="#321B41" opacity=".13" transform="translate(5 7)"/>
+  <path d="M50 108c-6 8 5 12 0 22" stroke="#321B41" stroke-width="2.500" stroke-linecap="round" fill="none" opacity=".5"/>
+  <path d="M42 110l8-11 8 11-8-3z" fill="${c.dark}"/>
   <path d="M50 3c26 0 44 20 44 46 0 28-24 53-44 53S6 77 6 49C6 23 24 3 50 3z" fill="${c.hex}"/>
-  <path d="M22 44c0-14 8-24 19-27" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".65"/></svg>`;
+  <path d="M50 3c26 0 44 20 44 46 0 28-24 53-44 53 16-12 27-32 27-53S66 12 50 3z" fill="${c.dark}" opacity=".5"/>
+  <path d="M50 3c10 10 13 28 13 46S59 88 50 102C41 88 37 67 37 49S40 13 50 3z" fill="#fff" opacity=".2"/>
+  <path d="M50 3C34 12 23 28 23 49s11 41 27 53C30 102 6 77 6 49 6 23 24 3 50 3z" fill="#fff" opacity=".1"/>
+  <path d="M15 47c0-13 6-23 14-29 3-2 6 1 4 4-5 7-8 14-9 25-1 6-9 6-9 0z" fill="#fff" opacity=".72"/></svg>`;
 
 export async function play(root, { signal, home, finish }) {
   const crew = createCrew(root, signal, state.plays.pop % 2);
@@ -239,7 +244,7 @@ function createSky(signal) {
     for (const b of live) {
       b.y -= b.v * dt;
       b.el.style.transform = `translate(${b.x + Math.sin(now / 900 + b.sway) * 9}px, ${b.y}px)`;
-      if (b.y < -b.el.offsetHeight) { live.delete(b); b.el.remove(); }
+      if (b.y < -b.el.offsetHeight - 90) { live.delete(b); b.el.remove(); }
     }
     raf = requestAnimationFrame(step);
   };

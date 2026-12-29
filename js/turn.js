@@ -1,6 +1,6 @@
 // "이제 네 차례!" — 마이크로 말하기, 그림 누르기, 리모컨·키보드를 한꺼번에 기다립니다.
 // 큰 화면 놀이(auto)에서는 모모의 말이 끝나면 마이크가 저절로 켜집니다.
-import { h, aborted, wait } from './ui.js';
+import { h, aborted, bump, wait } from './ui.js';
 import { fx, hush, say } from './audio.js';
 import { listen, mode } from './speech.js';
 import { state } from './store.js';
@@ -9,8 +9,19 @@ import { helping, understand } from './helper.js';
 import { normalize } from './match.js';
 import { overhear, remember } from './today.js';
 
-const MIC = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="4" width="16" height="25" rx="8" fill="currentColor"/><path d="M9 22v2a15 15 0 0 0 30 0v-2M24 39v6M16 45h16" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" fill="none"/></svg>';
-const TALK = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c11.600 0 20 7 20 16s-8.400 16-20 16c-2 0-4-.2-5.800-.6L8 43l2.400-9C6.500 31 4 27 4 22 4 13 12.400 6 24 6z" fill="currentColor"/><path d="M15 22.500l6 6L33.500 17" stroke="var(--mic)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+// 종이를 오려 만든 노래방 마이크. 아이들은 화면 속 마이크 기호보다 손에 쥐는 마이크를 먼저 압니다
+const MIC = '<svg viewBox="0 0 64 104" aria-hidden="true"><path d="M19 46h26l-5.500 51q-.8 6-7.500 6t-7.500-6z" fill="#5B3A73"/><path d="M33 46h12l-5.500 51q-.8 6-6.500 6z" fill="#321B41" opacity=".45"/><circle cx="32" cy="27" r="25.500" fill="#FFF8EA"/><path d="M45 5.200A25.500 25.500 0 0 1 24 51.200C47 47 53 23 45 5.200z" fill="#E4D5EA"/><path d="M12 16q20 9 40 0M7 28q25 10 50 0M22 4q-7 23 0 46M42 4q7 23 0 46" stroke="#C7B2D2" stroke-width="2.600" fill="none"/><rect x="13" y="43" width="38" height="11" rx="5" fill="#FCD53F"/><path d="M36 43h10q5 0 5 5.500T46 54H36z" fill="#E0A91B" opacity=".6"/></svg>';
+const TALK = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c11.600 0 20 7 20 16s-8.400 16-20 16c-2 0-4-.2-5.800-.6L8 43l2.400-9C6.500 31 4 27 4 22 4 13 12.400 6 24 6z" fill="#fff"/><path d="M15 22.500l6 6L33.500 17" stroke="#0A8F4B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+// 마이크 뒤로 퍼지는 종이 햇살, "한 번 더"를 뜻하는 도는 화살표, 눌러 달라는 손
+const ray = (i) => `<path d="${i % 2 ? 'M-13-54L-4-83Q0-90 4-83L13-54z' : 'M-15-54L-5-92Q0-101 5-92L15-54z'}" transform="rotate(${i * 22.5})"/>`;
+const SUN = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><g fill="#321B41" opacity=".13" transform="translate(1.500 4)">${Array.from({ length: 16 }, (_, i) => ray(i)).join('')}</g><g class="rays">${Array.from({ length: 16 }, (_, i) => ray(i)).join('')}</g></svg>`;
+const arrow = '<path d="M-74-25A78 78 0 0 1 50-60" /><path d="M58-86L56-54L25-59"/>';
+const LOOP = `<svg viewBox="-100 -100 200 200" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">${[['#fff', 23], ['#FF822D', 13]].map(([c, w]) => `<g stroke="${c}" stroke-width="${w}">${arrow}<g transform="rotate(180)">${arrow}</g></g>`).join('')}</svg>`;
+const WAVE = '<svg viewBox="-100 -100 200 200" aria-hidden="true" fill="none" stroke-width="11" stroke-linecap="round"><path d="M-70-56A90 90 0 0 0-70 60M70-56A90 90 0 0 1 70 60" stroke="#321B41" opacity=".16" transform="translate(1 4)"/><path d="M-70-58A90 90 0 0 0-70 58M70-58A90 90 0 0 1 70 58" stroke="#fff"/></svg>'; // 말소리가 퍼지는 종이 소리결
+const HAND = '<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M24 6c5 0 8 3 8 8v18l17 4c7 2 10 6 9 13l-2 11c-1 7-6 11-13 11H31c-5 0-8-2-11-6L7 47c-3-4-2-8 1-10s7-1 9 2V14c0-5 3-8 7-8z" fill="#FFE3C4" stroke="#fff" stroke-width="6" stroke-linejoin="round" paint-order="stroke"/><path d="M32 32v10M41 35v8M49 37v7" stroke="#E0A878" stroke-width="3" stroke-linecap="round"/></svg>';
+// 모모가 말할 때: 귀 기울여 듣는 시간
+const EAR = '<svg viewBox="0 0 72 92" aria-hidden="true"><path d="M10 40C6 16 22 5 39 6c18 1 29 16 26 34-2 13-11 17-14 28-3 12-10 19-20 18-9-1-14-8-14-17 0-10-5-16-7-29z" fill="#321B41" opacity=".16" transform="translate(2 4)"/><path d="M10 40C6 16 22 5 39 6c18 1 29 16 26 34-2 13-11 17-14 28-3 12-10 19-20 18-9-1-14-8-14-17 0-10-5-16-7-29z" fill="#FFCFA0" stroke="#fff" stroke-width="5" paint-order="stroke"/><path d="M22 40c-3-14 6-22 17-21 11 0 17 9 14 20-2 8-10 9-12 17-1 5-4 8-8 7" fill="none" stroke="#E88A4A" stroke-width="6.500" stroke-linecap="round"/><path d="M33 43c0-6 4-9 8-7" fill="none" stroke="#E88A4A" stroke-width="6" stroke-linecap="round"/></svg>';
+const AGAIN = /^(again-\d|louder|together|try-together)$/; // 다시 해 보자는 말
 
 export const auto = () => !!state.set.auto;
 export const isGo = (e) => !e.repeat && [' ', 'Enter', 'ArrowRight', 'PageDown'].includes(e.key) && !document.querySelector('dialog[open]');
@@ -24,20 +35,30 @@ let silent = 0, naps = 0;
 export function micButton() {
   const label = h('span', { class: 'mic-label' });
   const icon = h('span', { class: 'mic-icon' });
-  const btn = h('button', { class: 'mic' }, h('i', { class: 'ring' }), h('i', { class: 'ring two' }), icon);
+  const who = h('span', { class: 'mic-who' }); // 지금 말할 아이의 동물 친구 (crew.js가 넣어 줍니다)
+  const btn = h('button', { class: 'mic' }, h('i', { class: 'mic-sun', html: SUN }), h('i', { class: 'ring two', html: WAVE }), h('i', { class: 'ring', html: WAVE }), h('i', { class: 'mic-disc' }),
+    h('i', { class: 'mic-ear', html: EAR }), who, icon, h('i', { class: 'mic-dots' }, h('b'), h('b'), h('b')), h('i', { class: 'mic-loop', html: LOOP }), h('i', { class: 'mic-tap', html: HAND }));
   const el = h('div', { class: 'mic-box' }, btn, label);
+  let t;
   const m = {
     el, btn,
     set(s) { // rest(쉬는 중) | think(생각하는 중) | ready(눌러 주세요) | listen(듣는 중)
       const none = mode() === 'none';
+      const caught = s === 'rest' && el.classList.contains('heard'); // 말을 잘 받았다는 표시를 잠깐 보여 주고 쉽니다
+      el.classList.remove('heard', 'again', 'got');
+      el.classList.toggle('press', s === 'ready' && !auto());
+      clearTimeout(t);
+      if (caught) { el.classList.add('got'); t = setTimeout(() => el.classList.remove('got'), 850); } // 움직임을 줄인 기기에서도 잠깐 머물게
       el.dataset.s = s;
       icon.innerHTML = none ? TALK : MIC;
       label.textContent = s === 'listen' ? (none ? '크게 말해 봐요' : '듣고 있어요')
         : s === 'think' ? '생각하고 있어요'
-        : s === 'ready' ? (none ? '말하고 눌러요' : '누르고 말해요') : ' ';
+        : s === 'ready' && !auto() ? (none ? '말하고 눌러요' : '누르고 말해요') : '';
       btn.setAttribute('aria-label', none ? '말했어요' : '마이크');
     },
-    level(v) { el.style.setProperty('--v', v.toFixed(2)); },
+    level(v) { el.style.setProperty('--v', v.toFixed(2)); if (v > 0.3) el.classList.add('heard'); },
+    heard() { el.classList.add('heard'); bump(who.childElementCount ? who : icon, 'hop'); }, // 아이 목소리가 들어올 때마다 폴짝
+    cue(id) { if (AGAIN.test(id)) el.classList.add('again'); },
   };
   m.set('rest');
   return m;
@@ -108,7 +129,7 @@ function once({ mic, momo, answers = [], choices = [], prompt = [], again = null
       }
       mic?.set('listen');
       ear(true);
-      const r = await listen({ answers, signal: ac.signal, onLevel: mic?.level, onText, enough, lang, keep });
+      const r = await listen({ answers, signal: ac.signal, onLevel: mic?.level, onText: (t) => { mic?.heard(); onText?.(t); }, enough, lang, keep });
       if (ac.signal.aborted) return;
       if (r.heard && !r.match && r.guesses?.length && (answers.length || chat) && helping()) { // 못 알아들은 말은 Claude에게 한 번 더 물어봅니다 (길어야 3초)
         mic?.set('think');
@@ -122,12 +143,13 @@ function once({ mic, momo, answers = [], choices = [], prompt = [], again = null
     };
 
     // 문제를 들려주고, 한참 조용하면 다시 들려줍니다.
+    const playing = (id, sec) => { mic?.cue(id); onPlay?.(id, sec); };
     (async () => {
       const talk = new AbortController();
       ac.signal.addEventListener('abort', () => talk.abort(), { once: true });
       quiet = () => talk.abort();
       try {
-        await say(prompt, talk.signal, onPlay);
+        await say(prompt, talk.signal, playing);
         if (needMic) mic?.set('ready');
         if (needMic && auto()) { tuneMusic({ hearing: true }); await wait(HUSH, talk.signal); begin(); return; }
         for (let i = 0; i < 3 && again; i++) { await wait(9000, talk.signal); await say(again, talk.signal, onPlay); }
