@@ -37,7 +37,7 @@ test('확실한 말은 450ms, 같은 글이 다시 와도 더 기다리지 않�
   assert.equal(r.aborts, 0);
   tick(1);
   assert.equal(r.aborts, 1);
-  assert.deepEqual(await result, { heard: true, match: { id: 'cat', score: 1 }, text: 'cat', guesses: ['cat'] });
+  assert.deepEqual(await result, { heard: true, match: { id: 'cat', score: 1 }, text: 'cat', guesses: ['cat'], voice: null });
 });
 
 test('짧은 말은 글이 바뀔 때마다 마지막 글에서 1100ms를 기다린다', async (t) => {
@@ -93,7 +93,7 @@ for (const [name, speechAt, stopAt] of [
     assert.equal(r.aborts, 0);
     tick(1);
     assert.equal(r.aborts, 1);
-    assert.deepEqual(await result, { heard: speechAt !== null, match: null, text: '', guesses: [] });
+    assert.deepEqual(await result, { heard: speechAt !== null, match: null, text: '', guesses: [], voice: null });
     tick(10000);
     assert.equal(r.stops, 1);
   });

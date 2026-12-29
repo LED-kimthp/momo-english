@@ -61,7 +61,7 @@ function nap(signal) {
 }
 
 // question: 모모가 한 말, chat: 딴 이야기를 하면 모모가 받아 줄지 (Claude 도움이 켜졌을 때 r.reply = { id, act })
-// → { by: 'voice', heard, match, text, blob, changed, reply } | { by: 'tap', id } | { by: 'button' } | { by: 'auto' } | { by: 'skip' }
+// → { by: 'voice', heard, match, text, blob, voice, changed, reply } | { by: 'tap', id } | { by: 'button' } | { by: 'auto' } | { by: 'skip' }
 //   auto: 마이크 없이 말할 시간만 준 경우, more: 대답에 덧붙인 말을 뒤에서 알아보는 중이면 그 결과(Promise)
 export async function takeTurn(options) {
   const r = await once(options);
@@ -83,7 +83,7 @@ function listenFor(r, answers, question) {
   return understand(r.guesses, answers, { question }).then((x) => { remember(x.about); return x; }).catch(() => null);
 }
 
-function once({ mic, momo, answers = [], choices = [], prompt = [], again = null, skip = null, signal, needMic = true, onText, enough, onPlay, question = '', chat = false, lang }) {
+function once({ mic, momo, answers = [], choices = [], prompt = [], again = null, skip = null, signal, needMic = true, onText, enough, onPlay, question = '', chat = false, lang, keep = false }) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(aborted());
     const ac = new AbortController();
@@ -107,7 +107,7 @@ function once({ mic, momo, answers = [], choices = [], prompt = [], again = null
       }
       mic?.set('listen');
       ear(true);
-      const r = await listen({ answers, signal: ac.signal, onLevel: mic?.level, onText, enough, lang });
+      const r = await listen({ answers, signal: ac.signal, onLevel: mic?.level, onText, enough, lang, keep });
       if (ac.signal.aborted) return;
       if (r.heard && !r.match && r.guesses?.length && (answers.length || chat) && helping()) { // 못 알아들은 말은 Claude에게 한 번 더 물어봅니다 (길어야 3초)
         mic?.set('think');
