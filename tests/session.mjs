@@ -9,7 +9,7 @@ import path from 'node:path';
 
 const [shots, match = ''] = process.argv.slice(2);
 const root = path.resolve(import.meta.dirname, '..');
-const LIMIT = 90000, FAST = 5;
+const LIMIT = 120000, FAST = 5;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 페이지 안에서 아이를 흉내 냅니다
@@ -20,6 +20,8 @@ function pretend({ how, hand, again, claude, fast, store }) {
   const start = AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start = function (...a) { if (!this.loop) this.playbackRate.value = fast; return start.apply(this, a); };
   const T = (globalThis.__t = { errors: [], heard: 0, music: 0, played: false, loud: 0, end: false, log: [] });
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function (...a) { const x = animate.apply(this, a); x.playbackRate = fast; return x; };
   const target = AudioParam.prototype.setTargetAtTime;
   AudioParam.prototype.setTargetAtTime = function (v, ...a) { T.music = v; if (v) T.played = true; return target.call(this, v, ...a); };
   addEventListener('error', (e) => T.errors.push(e.message));
@@ -32,7 +34,7 @@ function pretend({ how, hand, again, claude, fast, store }) {
   Object.defineProperty(globalThis, 'speechSynthesis', { value: { getVoices: () => (hand ? [] : [{ lang: 'ko-KR', localService: true }]), speak(u) { T.log.push(`부름: ${u.text}`); setTimeout(() => u.onend?.(), 600); }, cancel() {} } });
   const reply = (l) => (/^Is a/.test(l) ? 'big' : /^What color/.test(l) ? ['purple', 'my daddy has a red car', 'green'][k % 3] : /^(Guess|Who)/.test(l) ? ['cat', 'pizza', 'rocket sun'][k % 3] : /^(Do you|Can you|What does)/.test(l) ? ['no', l, 'yes'][k % 3] : l);
   let k = 0;
-  const right = (ko) => (ko ? ($('.bubble .name') ? ['네', '아니요 두리예요', '응'][k % 3] : ['김하나예요', '몰라요', '제 이름은 두리'][k % 3]) : { say: reply(text('.scene .en')),
+  const right = (ko) => ($('.gadget') ? text('.gadget .line') : ko ? ($('.bubble .name') ? ['네', '아니요 두리예요', '응'][k % 3] : ['김하나예요', '몰라요', '제 이름은 두리'][k % 3]) : { say: reply(text('.scene .en')),
     feed: /hungry/.test(text('.order .line')) ? ['milk carrot', 'pizza egg bread cheese apple banana cookie grapes strawberry watermelon'][k % 2] : text('.order .line'),
     pop: reply(text('.order .line')),
     talk: $('.duet.answer') ? ['yes', 'no'][k % 2] : $('.choice.picked') || $('.duet') ? text('.says .line') : ['yes', 'two', 'happy', 'red', 'jump', 'cat', 'five', 'big'][k % 8],
@@ -83,7 +85,7 @@ function look() {
   for (const b of document.querySelectorAll('button:not(.balloon):not(.sticker), .en, .line, .ko, .pal, .mic-label')) {
     const r = b.getBoundingClientRect();
     if (b.closest('dialog, .shake') || !r.width || getComputedStyle(b).visibility === 'hidden') continue;
-    if (r.left < -3 || r.top < -3 || r.right > innerWidth + 3 || r.bottom > innerHeight + 3) bad.push(`화면 밖 ${b.className} ${b.textContent.slice(0, 14)}`);
+    if (r.left < -3 || r.top < -3 || r.right > innerWidth + 3 || r.bottom > innerHeight + 3) bad.push(`화면 밖 ${b.parentElement.className} ${b.className} ${b.textContent.slice(0, 14)} ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
     if (m && /choice|plate|\ben\b|reveal/.test(b.className) && !b.classList.contains('eaten') && Math.min(r.right, m.right) - Math.max(r.left, m.left) > 8 && Math.min(r.bottom, m.bottom) - Math.max(r.top, m.top) > 8) bad.push(`마이크와 겹침 ${b.className}`);
   }
   const odd = $('.room').innerText.match(/\b(false|undefined|null|NaN)\b/);
@@ -94,7 +96,7 @@ function look() {
     if (d.height && l.height && d.bottom > l.top + 4) bad.push('친구 그림이 글자를 덮음');
     if (line.scrollWidth > $(".bubble").offsetWidth + 4) bad.push('글자가 말풍선 밖으로 나감');
   }
-  return { room: $('.room').dataset.room + ($('.reward') ? ' 선물' : ''), card: !!$('.turn-card:not([hidden])'), ready: document.body.classList.contains('hearing'), mark: $('.encore') ? ' 또놀기' : $('.duet') ? ($('.duet.answer') ? ' 친구대답' : ' 친구질문') : $('.bubble .name') ? ' 이름확인' : ([[/^What color do/, ' 색묻기'], [/^Pop the letter/, ' 글자'], [/^Pop the/, ' 터뜨리기'], [/^(Guess|Who says)/, ' 맞히기'], [/^(It's|They're)/, ' 맞힌문장'], [/^Pop, pop/, ' 마지막판'], [/hungry/, ' 메뉴'], [/^Here/, ' 건네기'], [/^(No, no|Yes!)/, ' 반응'], [/^(Do you|Can you|What does|Is a|What color is)/, ' 이어묻기'], [/^What's your name/, ' 이름']].find(([re]) => re.test($('.room.pop .order:not(.empty) .line, .room.feed .order .line, .room.pals .says .line')?.textContent || ($('.room.say') && /^(Do you|Can you|What does|Is a|What color)/.test($('.room.say .en')?.textContent) ? $('.room.say .en').textContent : '')))?.[1]) || ($('.momo.thinking') ? ' 생각' : $('.says .both') ? ' 문장' : $('.w.said') ? ' 불' : ''), cover: !!$('.cover'),
+  return { room: $('.room').dataset.room + ($('.reward') ? ' 선물' : ''), card: !!$('.turn-card:not([hidden])'), ready: document.body.classList.contains('hearing'), mark: $('.gadget') ? ` 무대 ${$('.gadget').dataset.gadget}` : $('.encore') ? ' 또놀기' : $('.duet') ? ($('.duet.answer') ? ' 친구대답' : ' 친구질문') : $('.bubble .name') ? ' 이름확인' : ([[/^What color do/, ' 색묻기'], [/^Pop the letter/, ' 글자'], [/^Pop the/, ' 터뜨리기'], [/^(Guess|Who says)/, ' 맞히기'], [/^(It's|They're)/, ' 맞힌문장'], [/^Pop, pop/, ' 마지막판'], [/hungry/, ' 메뉴'], [/^Here/, ' 건네기'], [/^(No, no|Yes!)/, ' 반응'], [/^(Do you|Can you|What does|Is a|What color is)/, ' 이어묻기'], [/^What's your name/, ' 이름']].find(([re]) => re.test($('.room.pop .order:not(.empty) .line, .room.feed .order .line, .room.pals .says .line')?.textContent || ($('.room.say') && /^(Do you|Can you|What does|Is a|What color)/.test($('.room.say .en')?.textContent) ? $('.room.say .en').textContent : '')))?.[1]) || ($('.momo.thinking') ? ' 생각' : $('.says .both') ? ' 문장' : $('.w.said') ? ' 불' : ''), cover: !!$('.cover'),
     moving: !!$('.act-fly, .act-fly1'), bad, end: T.end || !!($('.play-all') && !$('.cover')), T: { ...T, log: T.log.slice(-6) } };
 }
 
@@ -169,7 +171,7 @@ async function run([name, [width, height], how, store]) {
   await send('Page.enable', {}, s);
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${pretend})(${JSON.stringify({ ...how, fast: FAST, store })})` }, s);
   await send('Page.navigate', { url: base + (how.claude ? '?claude' : '') }, s);
-  for (let i = 0; i < 100 && !await ask("(() => { const b = document.querySelector('.start'); b?.click(); return !!b; })()"); i++) await wait(200); // 컴퓨터가 바빠도 단추가 나올 때까지
+  for (let i = 0; i < 100 && !await ask("(() => { const b = document.querySelector('.start'); b?.click(); return !!b || !!document.querySelector('.room:not(.home)'); })()"); i++) await wait(200); // 컴퓨터가 바빠도 단추가 나올 때까지
   const t0 = Date.now(), rooms = [], bad = new Set(), seen = new Set();
   let last = null, same = 0;
   while (Date.now() - t0 < LIMIT) {

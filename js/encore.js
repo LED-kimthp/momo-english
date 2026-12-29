@@ -1,6 +1,6 @@
 // 한 번 더 말하고 싶어지는 무대. 같은 문장을 두세 번 더 말하는데, 말할 때마다 들을 상대와 일어나는 일이 달라집니다.
 //  모모가 들려줌 → 아이가 말함 → 무대가 움직임 → 다음 상대가 기다림 → … → 뜻밖의 끝
-// 장치(gadget): { id, fits(문장, 형편), times, set(무대) → 장면, 장면.step(몇 번째, 결과), 장면.wait(몇 번째) }
+// 장치(gadget): { id, fits(문장, 형편), times, set(무대) → 장면, 장면.wait(몇 번째), 장면.step(몇 번째, 결과), 장면.close() }
 // 마이크나 카메라가 없어도, 조용해도 끝까지 갑니다.
 import { h, art, bump, confetti, one, shuffle, wait } from './ui.js';
 import { fx, playVoice, preload, say } from './audio.js';
@@ -13,10 +13,11 @@ import { createMomo } from './momo.js';
 import { auto, micButton, takeTurn } from './turn.js';
 import { STAGES } from './gadgets/stages.js';
 import { TRIPS } from './gadgets/trips.js';
+import { mayOpen, openEyes } from './eyes.js';
 
 const GADGETS = [...STAGES, ...TRIPS];
 let bag = [], last = ''; // 모든 장치가 한 번씩 나온 뒤에야 되풀이합니다
-function choose(s, now) {
+export function choose(s, now) {
   const fit = GADGETS.filter((g) => g.fits(s, now));
   if (!fit.some((g) => bag.includes(g.id))) bag = [...bag, ...shuffle(fit.map((g) => g.id))];
   const g = fit.find((x) => x.id === bag.find((id) => id !== last && fit.some((f) => f.id === id))) || one(fit);
@@ -34,16 +35,26 @@ export function oldLine(minutes = 2.5) {
 }
 export const plain = (s) => !!s && SENTENCES.includes(s) && s.en.split(' ').length <= 5; // 짧은 문장만 무대에 올립니다
 
-// at: 먼저 말할 아이 번호, times: 몇 번 더 말할지, eyes: 카메라 (없어도 됩니다)
-export async function encore(root, s, { signal, crew, at = 0, times, eyes = null, only = '' }) {
-  const g = GADGETS.find((x) => x.id === only) || choose(s, { duo: crew.duo, eyes });
+// 놀이 끝에, 몇 분 전에 말해 본 문장을 다른 무대에서 한 번 더 만납니다
+export async function recall(root, options) {
+  const s = oldLine();
+  if (s) await encore(root, s, { ...options, times: 2, old: true });
+}
+
+// at: 먼저 말할 아이 번호, times: 몇 번 더 말할지, only: 정해진 무대
+export async function encore(root, s, { signal, crew, at = 0, times, only = '', old = false }) {
+  if (!plain(s)) return;
+  if (!old) keepLine(s);
+  let g = GADGETS.find((x) => x.id === only) || choose(s, { duo: crew.duo, camera: mayOpen() });
+  const eyes = g.sees && mayOpen() ? await openEyes(signal) : null; // 카메라는 쓰는 무대에서만 켜고, 끝나면 끕니다
+  if (g.id === 'mirror' && !eyes) g = choose(s, { duo: crew.duo, camera: false });
   const mic = micButton(), momo = createMomo(signal), line = createLine('line');
   const ko = h('p', { class: 'ko' }, s.ko), box = h('div', { class: 'g-box' }), who = h('div', { class: 'g-who' });
   const words = h('div', { class: 'bubble order' }, line.el, state.set.korean && ko);
-  const el = h('div', { class: `gadget ${g.id}`, 'data-gadget': g.id }, h('div', { class: 'g-back', 'aria-hidden': 'true' }), box, words, momo.el, who, mic.el);
-  const old = [...root.children].filter((x) => x.classList.contains('scene'));
+  const el = h('div', { class: `gadget g-${g.id}`, 'data-gadget': g.id }, h('div', { class: 'g-back', 'aria-hidden': 'true' }), box, words, momo.el, who, mic.el);
+  const under = [...root.children].filter((x) => x.classList.contains('scene'));
   root.append(el);
-  old.forEach((x) => x.classList.add('behind'));
+  under.forEach((x) => x.classList.add('behind'));
   line.set(s);
   preload([s.id]);
   const talk = async (voice, as, face) => { // 아이 목소리가 있으면 그 목소리로, 없으면 모모의 말을 재미있게 바꿔서
@@ -52,9 +63,10 @@ export async function encore(root, s, { signal, crew, at = 0, times, eyes = null
   };
   const stage = { box, momo, line, signal, s, eyes, duo: crew.duo, talk, wait: (ms) => wait(ms, signal), fx, bump, party: () => confetti(el), picture: (cls = '') => art(s.art, cls, s.ko) };
   const n = times || g.times || 2;
+  let scene = null;
   try {
     fx('whoosh');
-    const scene = await g.set(stage, n);
+    scene = await g.set(stage, n);
     await wait(500, signal);
     let quiet = 0;
     for (let i = 0; i < n; i++) {
@@ -74,7 +86,9 @@ export async function encore(root, s, { signal, crew, at = 0, times, eyes = null
     el.classList.add('gone');
     await wait(320, signal);
   } finally {
-    old.forEach((x) => x.classList.remove('behind'));
+    scene?.close?.();
+    eyes?.close();
+    under.forEach((x) => x.classList.remove('behind'));
     el.remove();
   }
 

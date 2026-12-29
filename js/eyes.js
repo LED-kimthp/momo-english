@@ -11,9 +11,11 @@ const remember = ({ name } = {}) => {
   if (['NotFoundError', 'DevicesNotFoundError', 'OverconstrainedError', 'ConstraintNotSatisfiedError'].includes(name)) blocked = 'missing';
 };
 
+let allowed = false;
+export const mayOpen = () => allowed && canSee(); // 어른이 미리 허용했을 때만 놀이 중에 카메라를 켭니다
 export async function askCamera() {
   if (!canSee()) return;
-  try { stopTracks(await devices().getUserMedia({ video: true })); }
+  try { stopTracks(await devices().getUserMedia({ video: true })); allowed = true; }
   catch (e) { remember(e ?? undefined); }
 }
 
@@ -119,7 +121,7 @@ function cameraEyes(video, stream, signal, ctx) {
   const release = useModel();
   const mask = new Uint8Array(W * H), gray = new Uint8Array(W * H);
   const page = document;
-  let closed = false, sameModel = true, fresh = true, lastFrame = -1, lastAt = 0, amount = 0, points = [], watcher;
+  let closed = false, nextLook = 0, sameModel = true, fresh = true, lastFrame = -1, lastAt = 0, amount = 0, points = [], watcher;
   const how = () => !closed && sameModel && model ? 'hands' : 'motion';
   const geometry = () => {
     const view = video.getBoundingClientRect();
@@ -147,10 +149,12 @@ function cameraEyes(video, stream, signal, ctx) {
     const { view, area } = geometry();
     const whole = motionRatio(mask, view, area);
     amount += (whole - amount) * .25;
-    if (how() === 'hands') {
+    if (how() === 'hands' && now >= nextLook) {
       try {
         modelTime = Math.max(now, modelTime + 1);
         points = model.detectForVideo(video, modelTime).landmarks.map((p) => ({ x: (p[8].x + p[9].x) / 2, y: (p[8].y + p[9].y) / 2 }));
+        const took = performance.now() - now;
+        if (took > 25) nextLook = now + took * 2; // 느린 컴퓨터에서는 손을 드문드문 찾아서 놀이가 끊기지 않게
       } catch { sameModel = false; points = []; }
     }
     watcher?.(now, elapsed, whole, view, area);

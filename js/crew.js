@@ -39,6 +39,8 @@ export function createCrew(root, signal, first = 0) {
     call: async (n) => { if (team.length) await show([who(n)], [`w-${team[who(n)].pal}`], team[who(n)].name); },
     // 잘 말한 친구에게 다른 아이도 함께 기뻐합니다
     cheer: () => small.forEach((b) => bump(b, 'hop')),
+    // 무대에서 말할 아이의 얼굴 (null이면 둘 다)
+    faces: (n) => (!team.length ? [] : n == null ? team.map(badge) : [badge(team[who(n)], who(n))]),
     // 누가 누구에게 묻는지: 토끼 → 사자
     duet: (n) => h('div', { class: 'duet' }, badge(team[who(n)], who(n)), h('span', { class: 'to', html: ARROW }), badge(team[who(n + 1)], who(n + 1))),
     turn: async (n) => { if (team.length) await show([who(n)], [`w-${team[who(n)].pal}`, 'your-turn'], team[who(n)].name); },

@@ -13,6 +13,7 @@ import { createMomo } from '../momo.js';
 import { createCrew, grows } from '../crew.js';
 import { again, bring, fresh, praise } from '../today.js';
 import { askOn, converse } from '../chat.js';
+import { encore, recall } from '../encore.js';
 import { answerBack, full, lead } from '../frame.js';
 import { whole } from '../match.js';
 import { picture } from './say.js';
@@ -79,6 +80,7 @@ export async function play(root, { signal, home, finish }) {
   bar.add();
   crew.cheer();
   await Promise.all([say(praise(), signal), momo.act('dance')]);
+  await recall(root, { signal, crew });
   finish();
 
   // 떠 있는 풍선이 그대로 보기가 됩니다
@@ -167,6 +169,7 @@ export async function play(root, { signal, home, finish }) {
         return [{ id: 'next', el: gift }];
       } });
     }
+    if (i === 1) await encore(root, s, { signal, crew, at: i });
     gift.classList.add('gone');
     await wait(260, signal);
     gift.remove();

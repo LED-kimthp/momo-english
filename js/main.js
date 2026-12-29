@@ -12,6 +12,7 @@ import * as pals from './games/pals.js';
 import { badge, kids } from './crew.js';
 import { scenery } from './scenery.js';
 import { askMic, missing } from './speech.js';
+import { askCamera } from './eyes.js';
 import { auto, isGo, micButton, takeTurn } from './turn.js';
 import { YESNO } from './content.js';
 import { startMusic } from './music.js';
@@ -250,7 +251,7 @@ async function start(root, momo, signal) {
       ? ['여기서는 마이크가 안 될 수 있어요. ', kakao && location.protocol === 'https:'
         ? h('a', { href: `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}` }, '크롬·사파리로 열기')
         : '크롬이나 사파리로 열어 주세요.']
-      : auto() ? '한 번만 누르면 끝까지 저절로 이어져요. 마이크를 물으면 허용해 주세요. 말소리는 브라우저의 음성 인식(구글 등)이, 받아 적은 글은 Claude가 처리할 수 있어요. 보호자 방에서 끌 수 있어요.'
+      : auto() ? '한 번만 누르면 끝까지 저절로 이어져요. 마이크와 카메라를 물으면 허용해 주세요. 카메라 화면은 이 기기 안에서만 보고 저장하지 않아요. 말소리는 브라우저의 음성 인식(구글 등)이, 받아 적은 글은 Claude가 처리할 수 있어요. 보호자 방에서 끌 수 있어요.'
         : '마이크는 따라 말하기와 대답하기에 써요. 받아 적은 글은 Claude가 알아듣는 데 쓸 수 있어요. 자세한 내용은 보호자 방에 있어요.');
   const cover = h('div', { class: 'cover' }, btn, note);
   root.append(cover);
@@ -266,7 +267,7 @@ async function start(root, momo, signal) {
   await unlock();
   if (auto()) {
     if (innerWidth > innerHeight && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-    await Promise.race([askMic(), wait(20000, signal)]);
+    await Promise.race([askMic().then(askCamera), wait(30000, signal)]);
   }
   startMusic();
   fx('star');

@@ -12,6 +12,7 @@ import { createCrew, grows } from '../crew.js';
 import { createLine } from '../line.js';
 import { again, bring } from '../today.js';
 import { askOn, converse } from '../chat.js';
+import { encore, recall } from '../encore.js';
 import { answerBack, lead } from '../frame.js';
 import { mode } from '../speech.js';
 import { picture } from './say.js';
@@ -139,10 +140,12 @@ export async function play(root, { signal, home, finish }) {
       bar.add();
       crew.cheer();
       await Promise.all([say([`yum-${1 + Math.floor(Math.random() * 3)}`, p.name], signal), momo.act('munch')]);
+      if (i === 1 && talks) await encore(root, sentence(`want-${p.w.id}`), { signal, crew, at: i + 1 }); // 이번에는 아이들이 주문합니다
       break;
     }
     await wait(200, signal);
   }
+  if (talks) await recall(root, { signal, crew });
   fx('burp');
   await Promise.all([momo.act('hug'), wait(700, signal)]);
   finish();

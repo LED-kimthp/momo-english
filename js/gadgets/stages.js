@@ -13,8 +13,8 @@ export const move = (el, frames, ms, signal, easing = 'ease-in-out') => { // 끝
 const CAST = ['frog', 'rabbit-face', 'bear', 'duck', 'cat-face', 'monkey-face', 'pig-face', 'lion', 'octopus', 'parrot'];
 const dub = {
   id: 'dub', times: 3, fits: () => true,
-  set({ box, momo, signal, talk, wait, picture, fx, bump, party }) {
-    const [a, b] = shuffle(CAST).slice(0, 2).map((p) => h('div', { class: 'doll' }, art(p), h('i')));
+  set({ box, momo, signal, s, talk, wait, picture, fx, bump, party }) {
+    const [a, b] = shuffle(CAST.filter((x) => x !== s.art)).slice(0, 2).map((p) => h('div', { class: 'doll' }, art(p), h('i')));
     const show = h('div', { class: 'prop' }, picture());
     box.append(h('div', { class: 'curtain l' }), h('div', { class: 'curtain r' }), h('div', { class: 'dolls' }, a, show, b));
     onLevel((v) => { box.style.setProperty('--mouth', v.toFixed(2)); }, signal);
@@ -38,11 +38,12 @@ const dub = {
   },
 };
 
+const LEFT = ['duck', 'elephant', 'kangaroo', 'whale', 'fish', 'automobile', 'bus', 'fire-engine', 'locomotive', 'zebra', 'bicycle'];
 // 되감기: 미끄러져 첨벙! 다시 말하면 거꾸로 감기고, 끝에는 웅덩이가 썰매가 됩니다
 const rewind = {
-  id: 'rewind', times: 3, fits: (s) => /^(its|said|want|too)-/.test(s.id),
-  set({ box, momo, signal, wait, picture, fx, bump, talk, party }) {
-    const hero = h('div', { class: 'hero' }, picture()), pool = h('div', { class: 'pool' }), arrow = h('div', { class: 'back-arrow', hidden: true, html: '<svg viewBox="0 0 120 100" aria-hidden="true"><path d="M104 78A46 46 0 1 0 24 58" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M4 44l20 30 26-24z" fill="#fff"/></svg>' });
+  id: 'rewind', times: 3, fits: (s) => /^(its|itc|said)-/.test(s.id),
+  set({ box, momo, signal, s, wait, picture, fx, bump, talk, party }) {
+    const hero = h('div', { class: `hero ${LEFT.includes(s.art) ? 'turned' : ''}` }, picture()), pool = h('div', { class: 'pool' }), arrow = h('div', { class: 'back-arrow', hidden: true, html: '<svg viewBox="0 0 120 100" aria-hidden="true"><path d="M104 78A46 46 0 1 0 24 58" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M4 44l20 30 26-24z" fill="#fff"/></svg>' });
     const drops = h('div', { class: 'drops-up' }, Array.from({ length: 7 }, (_, i) => h('i', { style: { '--a': `${-78 + i * 26}deg`, '--i': i } })));
     box.append(h('div', { class: 'slope' }), pool, drops, hero, arrow);
     const slide = [{ transform: 'translate(0, 0) rotate(0)' }, { transform: 'translate(calc(var(--u) * 34), calc(var(--u) * 14)) rotate(-10deg)', offset: 0.6 }, { transform: 'translate(calc(var(--u) * 60), calc(var(--u) * 22)) rotate(8deg)' }];
@@ -82,7 +83,7 @@ const rocket = {
     const ship = h('div', { class: 'ship' }, art('rocket'), h('i', { class: 'fire' })), moon = h('div', { class: 'moon' }, h('div', { class: 'port' }, picture()));
     const sky = h('div', { class: 'climb' }, moon, ...[18, 38, 60, 80].map((x, i) => h('div', { class: 'puff', style: { left: `${x}%`, top: `${[34, 62, 44, 70][i]}%` } }, art('cloud'))));
     box.append(sky, ship);
-    const heights = [0, -16, -34, -54], up = (i) => `translateY(calc(var(--u) * ${heights[i]}))`;
+    const up = (i) => ['translate(0, 0)', 'translateY(calc(var(--u) * -7))', 'translateY(calc(var(--u) * -15))', 'translate(calc(var(--u) * -25), calc(var(--u) * -20)) scale(.8)'][i];
     return {
       wait: async (i) => { ship.classList.add('ready'); if (i) bump(ship.firstElementChild, 'shake'); },
       async step(i, { voice, last }) {
@@ -106,7 +107,7 @@ const rocket = {
 // 손전등 탐정: 저녁 정원에서 손으로 빛을 움직여 찾고, 무엇인지 알려 줍니다. 손이 안 보이면 빛이 스스로 찾아갑니다
 const SPOTS = [[24, 58], [73, 46], [48, 66]];
 const torch = {
-  id: 'torch', times: 3, fits: (s) => s.id.startsWith('its-'),
+  id: 'torch', times: 3, sees: true, fits: (s) => s.id.startsWith('its-'),
   set({ box, momo, signal, wait, picture, fx, bump, eyes, party }) {
     const hid = h('div', { class: 'hid' }, picture()), night = h('div', { class: 'dusk' }), twinkle = h('div', { class: 'eyes-2' }, h('i'), h('i'));
     const bush = (x, y, k) => h('div', { class: 'bush', style: { left: `${x}%`, top: `${y}%`, '--k': k } }, art('deciduous-tree'));

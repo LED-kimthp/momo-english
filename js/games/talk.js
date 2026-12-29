@@ -20,6 +20,7 @@ import { meet } from '../name.js';
 import { again, bring, fresh, praise } from '../today.js';
 import { answerBack, full, lead, target } from '../frame.js';
 import { asked, converse, personal, question, shown } from '../chat.js';
+import { encore, recall } from '../encore.js';
 import { picture } from './say.js';
 
 const ansOf = (w) => ({ id: w.id, en: w.en, hear: w.hear });
@@ -209,6 +210,7 @@ export async function play(root, { signal, home, finish }) {
     ui.star = true; // 묻고, 듣고, 되묻는 말에 답해야 별 하나
     ui.same = true; // 물어본 아이가 이어서 대답합니다
     await askBack(ui, q);
+    if (!i && (auto() || mode() !== 'none')) await encore(root, C.sentence(`ask-${q.id}`), { signal, crew, at: ui.step }); // 모모 말고 다른 친구들에게도 물어봅니다
   }
   if (crew.duo) {
     const foods = fresh(C.ASKS.filter((q) => q.food && !ui.asked.has(q.id)), 2, (q) => `friend-${q.id}`);
@@ -218,6 +220,7 @@ export async function play(root, { signal, home, finish }) {
     bar.add();
     if (first && first === second) { fx('tada'); await Promise.all([say('yes-4', signal), momo.act('jump')]); }
   }
+  await recall(root, { signal, crew });
   finish();
 }
 
