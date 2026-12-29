@@ -15,7 +15,9 @@ const blank = () => ({
   // mic: hear(음성 인식) | echo(기기 안 녹음) | off
   // helper: Claude 도움 (온라인 주소이거나 보호자가 키를 넣은 곳에서만)
   // auto: 손대지 않고 이어지는 큰 화면 놀이 (컴퓨터에서는 기본으로 켜짐), games: 한 번에 할 놀이 수
-  set: { korean: true, mic: 'hear', music: true, helper: true, auto: !matchMedia('(pointer: coarse)').matches, games: 4 },
+  set: { korean: true, mic: 'hear', music: true, helper: true, auto: !matchMedia('(pointer: coarse)').matches, games: 4,
+    camera: true, // 손과 움직임으로 놀 때 카메라 사용
+  },
 });
 
 function read() {
