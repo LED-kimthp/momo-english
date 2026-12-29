@@ -2,7 +2,7 @@
 //  1) "What color do you like?" 아이가 색을 고르면 모모가 되받아 확인합니다: "Red! I like red, too!"
 //  2) "Pop the red balloons!" 하고 말하면 그 색이 한꺼번에 터집니다. 낱말만 말하면 흔들리기만 합니다
 //  3) "Guess! What is it?" 그림자를 맞히고 "It's a rocket!" 하고 말합니다. 아이가 아까 꺼낸 것이 나오기도 합니다
-//  4) 그것에 대해 한 번 더 이야기합니다: "Do you like pizza?", "What does a cow say?"
+//  4) 거기서 대화가 이어집니다: "Do you like pizza?", "What does a cow say?"
 // 둘이 놀 때는 한 아이가 터뜨리고, 친구가 맞힙니다. 마지막에는 함께 "Pop, pop, balloons!"
 import { h, art, topBar, one, wait, bump, calm } from '../ui.js';
 import { COLORS, LETTERS, SOUNDS, WORDS, byTheme, color, sentence } from '../content.js';
@@ -12,8 +12,10 @@ import { createLine } from '../line.js';
 import { createMomo } from '../momo.js';
 import { createCrew, grows } from '../crew.js';
 import { again, bring, fresh, praise } from '../today.js';
-import { answerBack, askOn, follow, full, lead } from '../frame.js';
+import { askOn, converse } from '../chat.js';
+import { answerBack, full, lead } from '../frame.js';
 import { whole } from '../match.js';
+import { picture } from './say.js';
 import { auto, micButton, takeTurn } from '../turn.js';
 
 const ROUNDS = 3; // 그리고 마지막에 다 함께 한 판
@@ -156,9 +158,14 @@ export async function play(root, { signal, home, finish }) {
     const q = askOn(s.reply?.[0]?.startsWith('said-') ? sentence(s.reply[0]) : s);
     if (q) {
       await crew.call(i); // 이번에는 풍선을 터뜨린 아이에게 물어봅니다
-      show({ id: q.ask, en: textOf(q.ask) }, q.ko);
-      if (q.ask.startsWith('size-')) { gift.classList.add('sizes'); gift.append(art(w.art, 'tiny')); } // 큰 것과 작은 것을 나란히
-      await follow(ui, q, { choices: [{ id: 'next', el: gift }] });
+      await converse(ui, q, { kid: crew.kid(i), show: (x) => {
+        show({ id: x.ask, en: textOf(x.ask) }, x.ko);
+        const both = x.ask.startsWith('size-'); // 큰 것과 작은 것을 나란히
+        gift.classList.toggle('sizes', both);
+        gift.replaceChildren(picture(x), ...(both ? [art(x.art, 'tiny')] : []));
+        bump(gift, 'hop');
+        return [{ id: 'next', el: gift }];
+      } });
     }
     gift.classList.add('gone');
     await wait(260, signal);

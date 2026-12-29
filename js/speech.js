@@ -7,6 +7,16 @@ import { state } from './store.js';
 import { context, route } from './audio.js';
 import { pick } from './match.js';
 
+const SURE_PAUSE = 450; // 확실히 알아들은 뒤 기다리는 시간
+const SHORT_PAUSE = 1100; // 알아듣지 못한 짧은 말 뒤 기다리는 시간
+const SENTENCE_PAUSE = 1500; // 문장의 나머지를 기다리는 시간
+const NO_SPEECH = 5500; // 첫 말소리를 기다리는 시간
+const NO_TEXT = 2500; // 말소리가 난 뒤 첫 글을 기다리는 시간
+const HEAR_LIMIT = 8000; // 음성 인식을 듣는 최대 시간
+const STOP_GRACE = 1200; // 듣기를 멈춘 뒤 결과를 기다리는 시간
+const RECORD_PAUSE = 750; // 녹음 중 말소리 뒤 조용한 시간
+const RECORD_LIMIT = 6000; // 녹음하는 최대 시간
+
 const SR = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 const canRecord = () => !!(navigator.mediaDevices?.getUserMedia && globalThis.MediaRecorder);
 let srBroken = false;
@@ -47,7 +57,6 @@ export async function listen({ answers = [], signal, onLevel, onText, enough, la
   } finally { route('playback'); }
 }
 
-const SETTLE = 550; // 알아들은 뒤에도 아이가 말을 이어 가는지 잠깐 기다립니다
 function recognize(answers, signal, onText, enough, lang) {
   return new Promise((resolve) => {
     const r = new SR();
@@ -55,32 +64,62 @@ function recognize(answers, signal, onText, enough, lang) {
     r.interimResults = true;
     r.continuous = false;
     r.maxAlternatives = 5;
-    let text = '', heard = false, over = false, last = null, guesses = [], settle = 0;
+    let text = '', heard = false, over = false, last = null, guesses = [];
+    let speechStarted = false, silence, settle, kill;
     const done = (extra = {}) => {
       if (over) return;
       over = true;
-      clearTimeout(stop); clearTimeout(kill); clearTimeout(settle);
+      clearTimeout(limit); clearTimeout(silence); clearTimeout(settle); clearTimeout(kill);
+      signal?.removeEventListener('abort', abort);
       try { r.abort(); } catch { /* 이미 끝남 */ }
       resolve({ heard, match: last, text, guesses, ...extra });
     };
-    const stop = setTimeout(() => { try { r.stop(); } catch { done(); } }, 8000);
-    const kill = setTimeout(done, 10500);
-    signal?.addEventListener('abort', () => done(), { once: true });
-    r.onspeechstart = () => { heard = true; };
+    const abort = () => done();
+    const stop = () => {
+      clearTimeout(limit); clearTimeout(silence); clearTimeout(settle);
+      kill = setTimeout(done, STOP_GRACE);
+      try { r.stop(); } catch { done(); }
+    };
+    const limit = setTimeout(stop, HEAR_LIMIT);
+    if (signal?.aborted) return done();
+    silence = setTimeout(stop, NO_SPEECH);
+    signal?.addEventListener('abort', abort, { once: true });
+    r.onspeechstart = () => {
+      if (over || kill || speechStarted) return;
+      heard = speechStarted = true;
+      if (text) return;
+      clearTimeout(silence);
+      silence = setTimeout(stop, NO_TEXT);
+    };
     r.onresult = (e) => {
+      if (over) return;
       const alts = [];
       let final = false;
       const said = Array.from(e.results, (res) => res[0].transcript.trim()).join(' ').trim(); // 이어서 한 말 전체
       for (const res of e.results) { for (const alt of res) alts.push(alt.transcript); final ||= res.isFinal; }
-      if (alts.some((t) => t.trim())) { heard = true; text = said; guesses = [...new Set([said, ...alts.map((t) => t.trim())].filter(Boolean))].slice(0, 5); onText?.(said); }
-      last = pick(alts, answers) || last;
-      // 말이 끝났으면 바로, 확실히 알아들었으면 말을 끊지 않게 잠깐 기다렸다가 반응합니다.
-      clearTimeout(settle);
+      if (kill && !final) return;
+      const changed = !!said && said !== text;
+      if (said) {
+        heard = true;
+        text = said;
+        guesses = [...new Set([said, ...alts.map((t) => t.trim())].filter(Boolean))].slice(0, 5);
+        clearTimeout(silence);
+      }
+      const match = pick(alts, answers);
+      last = match || last;
+      if (said) onText?.(said);
+      if (over) return;
       if (final) done();
-      else if (enough ? enough(guesses) : last?.score >= 0.95) settle = setTimeout(done, SETTLE);
+      else if (changed) {
+        clearTimeout(settle);
+        const sure = enough ? enough(guesses) : match?.score >= 0.95;
+        const pause = sure ? SURE_PAUSE : enough ? SENTENCE_PAUSE : SHORT_PAUSE;
+        if (!over) settle = setTimeout(done, pause);
+      }
     };
-    r.onnomatch = () => { heard = true; };
+    r.onnomatch = () => { if (!over) heard = true; };
     r.onerror = (e) => {
+      if (over) return;
       if (e.error === 'not-allowed') { micDenied = true; done({ changed: true }); }
       else if (['service-not-allowed', 'network', 'language-not-supported', 'audio-capture'].includes(e.error)) { srBroken = true; done({ changed: true }); }
       else done(); // no-speech, aborted
@@ -125,7 +164,7 @@ async function record(signal, onLevel) {
       prev = t;
       onLevel?.(Math.min(1, v * 9));
       const heard = loudMs > 140;
-      if ((heard && t - voicedAt > 900) || t - t0 > 7500) return ok();
+      if ((heard && t - voicedAt >= RECORD_PAUSE) || t - t0 >= RECORD_LIMIT) return ok();
       setTimeout(tick, 40);
     };
     tick();

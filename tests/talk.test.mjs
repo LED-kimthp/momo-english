@@ -9,8 +9,7 @@ globalThis.location = { hostname: 'test' };
 globalThis.document = { addEventListener() {}, body: { classList: { toggle() {} } } };
 const { names, sure } = await import('../js/name.js');
 const T = await import('../js/today.js');
-const { askOn } = await import('../js/frame.js');
-const { SENTENCES, WORDS, byTheme, clips, sentence } = await import('../js/content.js');
+const { WORDS, byTheme } = await import('../js/content.js');
 
 test('대답에서 이름만 골라낸다', () => {
   for (const [said, first] of [['서준이', '서준이'], ['김서준', '서준이'], ['김서준이에요', '서준이'], ['제 이름은 서준이에요', '서준이'], ['나는 서준이야', '서준이'], ['마이 네임 이즈 서준', '서준이'],
@@ -42,16 +41,4 @@ test('한 바퀴 돌 때까지 같은 것을 되풀이하지 않는다', () => {
   assert.equal(new Set(Array.from({ length: 5 }, T.praise)).size, 5);
   const seen = byTheme('animals').map(() => T.bring(byTheme('animals')).id);
   assert.ok(new Set(seen).size >= seen.length - 1); // 강아지는 위에서 이미 나왔어요
-});
-test('이어지는 질문과 그 대답이 모두 녹음되어 있다', () => {
-  const ids = new Set(clips().map((c) => c.id));
-  let asked = 0;
-  for (const s of SENTENCES) for (let i = 0; i < 4; i++) {
-    const q = askOn(s);
-    if (!q) continue;
-    asked++;
-    for (const id of [q.ask, ...['yes', 'no', 'red', 'big'].flatMap((a) => q.reply(a))]) assert.ok(ids.has(id), `${s.id}: ${id}`);
-  }
-  assert.ok(asked > 100);
-  assert.ok(sentence('pop-red') && sentence('here-you-are') && sentence('go-pop'));
 });

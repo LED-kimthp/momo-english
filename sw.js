@@ -1,5 +1,5 @@
 // 오프라인 저장. VERSION은 tools/build.mjs 가 바꿔 줍니다.
-const VERSION = 'e8a3dd6fee';
+const VERSION = '212688eb7f';
 const CACHE = `momo-${VERSION}`;
 const files = () => fetch('files.json', { cache: 'no-cache' }).then((r) => r.json());
 

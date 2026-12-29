@@ -1,12 +1,13 @@
 // 따라 말해요: 문장을 듣고 → 따라 말하면 → 모모가 그 뜻대로 대답하거나 움직입니다. 다섯 문장이면 끝.
-// 둘째와 셋째 문장 뒤에는 모모가 그 말을 이어서 물어봅니다. 둘이 놀 때는 친구가 대답합니다. (askOn)
+// 둘째와 셋째 문장 뒤에는 그 말에서 대화가 이어집니다. 둘이 놀 때는 친구가 대답합니다. (chat.js)
 // 낱말만 말해도 받아 주고, 틀렸다는 말은 하지 않습니다. 둘이 놀 때는 번갈아 두 번씩, 마지막 하나는 함께 외칩니다.
 import { h, art, topBar, bump, wait } from '../ui.js';
 import { SCENES } from '../content.js';
 import { state, save, practice, tried } from '../store.js';
 import { say, playBlob, preload, fx, textOf } from '../audio.js';
 import { again, praise } from '../today.js';
-import { answerBack, askOn, follow, full, target } from '../frame.js';
+import { askOn, converse } from '../chat.js';
+import { answerBack, full, target } from '../frame.js';
 import { whole } from '../match.js';
 import { createLine } from '../line.js';
 import { createMomo } from '../momo.js';
@@ -112,10 +113,13 @@ export async function play(root, { signal, home, finish }) {
     const q = (i === 1 || i === 2) && askOn(s);
     if (q) {
       await crew.call(i + 1); // 둘이 놀 때는 친구가 대답합니다
-      ko.textContent = q.ko;
       skip.hidden = true;
-      bump(pic.parentElement, 'arrive');
-      await follow({ mic, momo, line, signal }, q, { choices: [{ id: 'replay', el: pic }] });
+      await converse({ mic, momo, line, signal }, q, { kid: crew.kid(i + 1), show: (x) => {
+        ko.textContent = x.ko;
+        pic.replaceChildren(picture(x));
+        bump(pic.parentElement, 'arrive');
+        return [{ id: 'replay', el: pic }];
+      } });
       bump(pic, 'hop');
       await wait(300, signal);
     }

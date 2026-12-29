@@ -11,8 +11,10 @@ import { createMomo } from '../momo.js';
 import { createCrew, grows } from '../crew.js';
 import { createLine } from '../line.js';
 import { again, bring } from '../today.js';
+import { askOn, converse } from '../chat.js';
 import { answerBack, lead } from '../frame.js';
 import { mode } from '../speech.js';
+import { picture } from './say.js';
 import { auto, micButton, takeTurn } from '../turn.js';
 
 const TREAT = [2, 3]; // 아이가 메뉴를 고르는 판
@@ -76,6 +78,11 @@ export async function play(root, { signal, home, finish }) {
       back();
     };
     await Promise.all([say(`ans-${q.id}`, signal), momo.act(q.act), hates(p.w) && spit()]);
+    if (!talks) return;
+    await converse(ui, askOn(sentence(`ask-${q.id}`)), { kid, show: (x) => { // "How about you? Do you like milk?"
+      order(textOf(x.ask));
+      table.replaceChildren(h('div', { class: 'plate talk' }, picture(x)));
+    } });
   };
   preload(['yum-1', 'yum-2', 'yum-3', 'again-1', 'again-2', 'louder', 'together', 'here-you-are']);
   await momo.act('wave');

@@ -19,6 +19,8 @@ export function overhear(text, echo = '') {
   const has = (t, n) => ` ${t} `.includes(` ${n} `), said = normalize(text), copy = normalize(echo);
   for (const [id, names] of NAMES) if (names.some((n) => has(said, n)) && !names.some((n) => has(copy, n))) remember(id);
 }
+export const isNew = (key) => !told.has(key);
+export const tell = (key) => { told.add(key); };
 // 오늘 아직 안 한 것을 먼저 고릅니다
 export function fresh(list, n = 1, key = (x) => x.id) {
   const mixed = shuffle(list);

@@ -3,7 +3,8 @@
 //  2) 이어지는 이야기: 아이의 대답에 따라 모모의 다음 말과 행동이 달라집니다 (세 번 주고받기)
 //     낱말로 대답하면 그 말을 넣은 문장을 들려주고 한 번 이어 말해 봅니다 (full)
 //     딴 이야기를 하면 모모가 받아 주고 다시 물어봅니다 (Claude 도움이 켜졌을 때)
-//  3) 아이가 모모에게 묻기: 모모가 대답하고 "너는?" 하고 되묻습니다. 혼자 놀 때는 두 번,
+//  3) 수다: 아이가 한 말을 따라 질문이 꼬리를 뭅니다 (chat.js). 둘이 놀 때는 "How about you?" 하고 친구에게도 물어봅니다
+//  4) 아이가 모모에게 묻기: 모모가 대답하고 "너는?" 하고 되묻습니다. 혼자 놀 때는 두 번,
 //     둘이 놀 때는 한 번 하고, 그다음에는 두 아이가 서로에게 물어봅니다 (askFriend)
 import { h, art, topBar, bump, one, some, shuffle, rand, wait, calm } from '../ui.js';
 import * as C from '../content.js';
@@ -18,6 +19,8 @@ import { auto, micButton, takeTurn } from '../turn.js';
 import { meet } from '../name.js';
 import { again, bring, fresh, praise } from '../today.js';
 import { answerBack, full, lead, target } from '../frame.js';
+import { asked, converse, personal, question, shown } from '../chat.js';
+import { picture } from './say.js';
 
 const ansOf = (w) => ({ id: w.id, en: w.en, hear: w.hear });
 export const blob = (c) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M52 6c22-2 40 14 41 36 1 20-6 28-14 38-9 11-24 15-40 12C18 88 6 72 7 50 8 26 28 8 52 6z" fill="${c.hex}"/><path d="M30 30c6-9 16-12 24-11" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".6"/></svg>`;
@@ -176,7 +179,7 @@ const askBack = (ui, q) => (q.food ? BACK.like : C.TRICKS.some((t) => t.id === q
 
 export async function play(root, { signal, home, finish }) {
   const crew = createCrew(root, signal, state.plays.talk % 2);
-  const bar = topBar(6, home, crew.el), addStar = bar.add;
+  const bar = topBar(7, home, crew.el), addStar = bar.add;
   let stars = 0;
   bar.add = () => { stars++; addStar(); };
   const momo = createMomo(signal);
@@ -198,6 +201,7 @@ export async function play(root, { signal, home, finish }) {
   await TOPICS[topics[state.topic++ % topics.length]](ui);
   while (stars < 4) { bar.add(); await wait(200, signal); } // 아이 대답에 따라 이야기가 일찍 끝나기도 합니다
   save();
+  await chat(ui);
 
   for (let i = 0; i < (crew.duo ? 1 : 2); i++) {
     ui.star = false;
@@ -215,6 +219,31 @@ export async function play(root, { signal, home, finish }) {
     if (first && first === second) { fx('tada'); await Promise.all([say('yes-4', signal), momo.act('jump')]); }
   }
   finish();
+}
+
+// 수다: 혼자면 네 번, 둘이면 두 번씩 이어서 주고받습니다
+async function chat(ui) {
+  const { momo, mic, tray, ko, signal, crew } = ui, line = createLine('line'), first = personal();
+  for (let k = 0; k < (crew.duo ? 2 : 1); k++) {
+    const kid = await nextKid(ui);
+    await converse({ momo, mic, line, signal }, k ? { ...question(first.key), lead: ['about-you'] } : first, { turns: crew.duo ? 2 : 4, kid, show: (q) => {
+      setBubble(ui, picture(q), line.el);
+      ko.textContent = q.ko;
+      const open = faces(q).map((c, i) => ({ id: c.id, el: h('button', { class: 'choice', style: { '--i': i } }, c.face) }));
+      tray.replaceChildren(...open.map((c) => c.el));
+      return open;
+    } });
+  }
+  fx('star');
+  ui.bar.add();
+}
+// 대답을 떠올리게 돕는 그림. 여기에 없는 말을 해도 알아듣습니다
+function faces(q) {
+  const list = shown(q), kind = q.answers?.[0];
+  if (!kind) return [];
+  if (q.ask.startsWith('size-')) return list.map((z) => ({ id: z.id, face: art(q.art, z.id === 'small' ? 'tiny' : '', z.id === 'small' ? '작아요' : '커요') }));
+  if (typeof kind.id === 'number') return digits(list.map((x) => x.id).sort());
+  return kind.hex ? paints(list) : pics(list);
 }
 
 // 친구에게 묻기: 한 아이가 "Do you like pizza?" 하고 물으면 다른 아이가 대답합니다. 대답에 따라 음식이 그 아이에게 가거나 모모가 먹습니다.
@@ -370,6 +399,7 @@ export async function momoAsks(ui, q) {
   const { momo, mic, tray, bubble, ko, signal } = ui;
   const kid = await nextKid(ui);
   setBubble(ui, q.show);
+  asked(q.ask.at(-1)); // 수다에서 같은 질문을 또 하지 않게
   ko.textContent = q.ko;
   const easy = q.right != null && q.choices.length > 2 && !grows(kid); // 쉬운 단계는 둘 중에 고르기
   const drop = easy && one(q.choices.filter((c) => c.id !== q.right));

@@ -62,7 +62,7 @@ function nap(signal) {
 
 // question: 모모가 한 말, chat: 딴 이야기를 하면 모모가 받아 줄지 (Claude 도움이 켜졌을 때 r.reply = { id, act })
 // → { by: 'voice', heard, match, text, blob, changed, reply } | { by: 'tap', id } | { by: 'button' } | { by: 'auto' } | { by: 'skip' }
-//   auto: 마이크 없이 말할 시간만 준 경우
+//   auto: 마이크 없이 말할 시간만 준 경우, more: 대답에 덧붙인 말을 뒤에서 알아보는 중이면 그 결과(Promise)
 export async function takeTurn(options) {
   const r = await once(options);
   if (r.by !== 'voice' || r.heard) silent = naps = 0;
@@ -70,15 +70,17 @@ export async function takeTurn(options) {
   return r;
 }
 
+const ANY = [{ id: 'any', en: 'any answer that fits the question' }]; // 정해진 답이 없는 질문
 // 아이가 꺼낸 것을 기억해 둡니다. 답에 다른 말을 덧붙였으면("Blue! 아빠 차!") 놀이를 멈추지 않고 뒤에서 Claude에게 물어봅니다
 function listenFor(r, answers, question) {
   const echo = answers.map((a) => a.say || '').join(' ');
   overhear(r.text, echo);
-  if (r.about) { remember(r.about); return; }
+  if (r.about) { remember(r.about); return null; }
   const hit = r.match && answers.find((a) => a.id === r.match.id);
-  if (!hit || r.match.guessed || !helping()) return;
+  if (!hit || r.match.guessed || !helping()) return null;
   const known = normalize(`${hit.say || hit.en}`).split(' ');
-  if (normalize(r.text).split(' ').filter((w) => !known.includes(w)).length >= 2) understand(r.guesses, answers, { question }).then((x) => remember(x.about)).catch(() => {});
+  if (normalize(r.text).split(' ').filter((w) => !known.includes(w)).length < 2) return null;
+  return understand(r.guesses, answers, { question }).then((x) => { remember(x.about); return x; }).catch(() => null);
 }
 
 function once({ mic, momo, answers = [], choices = [], prompt = [], again = null, skip = null, signal, needMic = true, onText, enough, onPlay, question = '', chat = false, lang }) {
@@ -107,14 +109,14 @@ function once({ mic, momo, answers = [], choices = [], prompt = [], again = null
       ear(true);
       const r = await listen({ answers, signal: ac.signal, onLevel: mic?.level, onText, enough, lang });
       if (ac.signal.aborted) return;
-      if (r.heard && !r.match && r.guesses?.length && answers.length && helping()) { // 못 알아들은 말은 Claude에게 한 번 더 물어봅니다 (길어야 3초)
+      if (r.heard && !r.match && r.guesses?.length && (answers.length || chat) && helping()) { // 못 알아들은 말은 Claude에게 한 번 더 물어봅니다 (길어야 3초)
         mic?.set('think');
         momo?.listening(false);
         momo?.thinking(true);
-        try { Object.assign(r, await understand(r.guesses, answers, { question, chat, signal: ac.signal })); } finally { momo?.thinking(false); }
+        try { Object.assign(r, await understand(r.guesses, answers.length ? answers : ANY, { question, chat, signal: ac.signal })); } finally { momo?.thinking(false); }
         if (ac.signal.aborted) return;
       }
-      if (r.heard && r.text && !lang) listenFor(r, answers, question);
+      if (r.heard && r.text && !lang) r.more = listenFor(r, answers, question);
       done({ by: 'voice', ...r });
     };
 
