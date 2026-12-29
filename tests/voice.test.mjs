@@ -350,3 +350,28 @@ test('말하기 차례가 keep을 보내고 같은 voice를 돌려줍니다', as
   assert.equal(r.voice, decoded);
   assert.equal(stream.stops, 1);
 });
+
+test('음성 인식을 만들 수 없는 브라우저에서는 다른 방법으로 바꿉니다', async (t) => {
+  t.after(() => { globalThis.SpeechRecognition = FakeRecognition; });
+  globalThis.SpeechRecognition = class { constructor() { throw new DOMException('막힘', 'SecurityError'); } };
+  const { listen, mode } = await setup(t);
+  assert.equal(mode(), 'hear');
+  const r = await listen({ answers });
+  assert.equal(r.changed, true);
+  assert.notEqual(mode(), 'hear');
+});
+
+test('녹음 파일 대신 나오던 기기 목소리도 hush로 끕니다', async (t) => {
+  let cancels = 0;
+  const fetch = globalThis.fetch;
+  t.after(() => { delete globalThis.speechSynthesis; delete globalThis.SpeechSynthesisUtterance; globalThis.fetch = fetch; });
+  globalThis.fetch = async () => new Response('', { status: 404 });
+  globalThis.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+  globalThis.speechSynthesis = { getVoices: () => [], speak() {}, cancel() { cancels++; } };
+  const talking = say('w-dog');
+  for (let i = 0; i < 20; i++) await flush();
+  assert.equal(cancels, 0);
+  hush();
+  await talking;
+  assert.equal(cancels, 1);
+});

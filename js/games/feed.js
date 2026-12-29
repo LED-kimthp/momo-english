@@ -139,7 +139,7 @@ export async function play(root, { signal, home, finish }) {
       bar.add();
       crew.cheer();
       await Promise.all([say([`yum-${1 + Math.floor(Math.random() * 3)}`, p.name], signal), momo.act('munch')]);
-      if (i === 1 && talks) await encore(root, sentence(`want-${p.w.id}`), { signal, crew, at: i + 1 }); // 이번에는 아이들이 주문합니다
+      if (i === 1 && talks) await encore(root, sentence(counting ? p.name : `want-${p.w.id}`), { signal, crew, at: i + 1 }); // 이번에는 아이들이 주문합니다
       break;
     }
     await wait(200, signal);

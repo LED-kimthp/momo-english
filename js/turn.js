@@ -122,6 +122,9 @@ function once({ mic, momo, answers = [], choices = [], prompt = [], again = null
       busy = true;
       quiet();
       hush();
+      try { await hear(); } catch { if (!ac.signal.aborted) done({ by: 'voice', heard: false }); } // 뜻밖의 고장에도 놀이는 이어집니다
+    };
+    const hear = async () => {
       if (mode() === 'none') {
         if (!auto()) { fx('star'); done({ by: 'button' }); return; }
         mic?.set('listen');

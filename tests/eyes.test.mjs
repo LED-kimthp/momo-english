@@ -150,3 +150,32 @@ test('카메라가 없으면 null을 돌려주고 다시 열지 않는다', asyn
   await askCamera();
   assert.equal(cam.calls.length, 1);
 });
+
+test('허용 창에 답이 없으면 기다리지 않고, 늦게 온 카메라는 바로 끈다', async (t) => {
+  let answer;
+  let stopped = 0;
+  camera(t, () => new Promise((ok) => { answer = ok; }));
+  const { openEyes } = await import('../js/eyes.js?slow');
+  assert.equal(await openEyes(undefined, 5), null);
+  answer({ getTracks: () => [{ stop: () => stopped++ }] });
+  await settled();
+  assert.equal(stopped, 1);
+  const abort = new AbortController();
+  const leaving = openEyes(abort.signal, 60000);
+  abort.abort(); // 집으로 나감
+  assert.equal(await leaving, null);
+});
+
+test('아이 모습을 비추지 않는 무대에서도 상자 위에서 손을 찾는다', async (t) => {
+  const cam = camera(t);
+  Object.assign(cam.video, { getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }), classList: { add() {} } });
+  const { openEyes, loader } = await import('../js/eyes.js?over');
+  loader.hand = async () => ({ close() {}, detectForVideo: () => ({ landmarks: [Array.from({ length: 21 }, () => ({ x: .25, y: .5 }))] }) });
+  const eyes = await openEyes();
+  await settled();
+  cam.tick();
+  assert.deepEqual(eyes.hands(), []);
+  eyes.over({ append() {}, getBoundingClientRect: () => ({ left: 100, top: 100, width: 640, height: 480 }) });
+  assert.deepEqual(eyes.hands(), [{ x: 580, y: 340 }]);
+  eyes.close();
+});

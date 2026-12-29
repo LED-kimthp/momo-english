@@ -121,10 +121,10 @@ function cameraEyes(video, stream, signal, ctx) {
   const release = useModel();
   const mask = new Uint8Array(W * H), gray = new Uint8Array(W * H);
   const page = document;
-  let closed = false, nextLook = 0, sameModel = true, fresh = true, lastFrame = -1, lastAt = 0, amount = 0, points = [], watcher;
+  let frame = video, closed = false, nextLook = 0, sameModel = true, fresh = true, lastFrame = -1, lastAt = 0, amount = 0, points = [], watcher;
   const how = () => !closed && sameModel && model ? 'hands' : 'motion';
   const geometry = () => {
-    const view = video.getBoundingClientRect();
+    const view = frame.getBoundingClientRect();
     return { view, area: cover(view, video.videoWidth || 1, video.videoHeight || 1) };
   };
   const hands = () => {
@@ -173,16 +173,18 @@ function cameraEyes(video, stream, signal, ctx) {
     release();
   };
   signal?.addEventListener('abort', close, { once: true });
-  return { video, how, hands, moving: () => amount, close, watch(items, { hold = 450, rest = 600, onHover } = {}) {
+  // 화면에 아이 모습을 비추지 않는 무대: 이 상자를 카메라 화면이라고 여기고 손의 자리를 찾습니다
+  const over = (el) => { frame = el; video.classList.add('unseen'); el.append(video); };
+  return { video, how, hands, over, moving: () => amount, close, watch(items, { hold = 450, rest = 600, onHover } = {}) {
     if (closed) return () => {};
     let fill;
     const run = (now, elapsed, whole, view, area) => {
       const handMode = how() === 'hands', seen = handMode ? hands() : [];
-      const over = items.map(({ el }) => {
+      const touched = items.map(({ el }) => {
         const box = el.getBoundingClientRect();
         return handMode ? seen.some((point) => inside(point, box, .12)) : whole < .45 && motionRatio(mask, box, area, view) > .12;
       });
-      fill = fillHold(fill, over, now, elapsed, readyAt, hold);
+      fill = fillHold(fill, touched, now, elapsed, readyAt, hold);
       const { clicked, levels } = fill;
       for (let i = 0; i < items.length && watcher === run; i++) onHover?.(items[i], hold > 0 ? levels[i] / hold : Number(i === clicked));
       if (clicked < 0 || watcher !== run) return;
@@ -195,12 +197,24 @@ function cameraEyes(video, stream, signal, ctx) {
   } };
 }
 
-export async function openEyes(signal) {
+// 카메라가 늦거나 허용 창에 아무도 답하지 않아도 놀이는 기다리지 않습니다 (늦게 온 카메라는 바로 끕니다)
+function openCamera(signal, limit) {
+  return new Promise((ok, no) => {
+    let over = false;
+    const end = (fn, v) => { if (over) return; over = true; clearTimeout(t); signal?.removeEventListener('abort', none); fn(v); };
+    const none = () => end(ok, null), t = setTimeout(none, limit);
+    signal?.addEventListener('abort', none, { once: true });
+    devices().getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false })
+      .then((stream) => { if (over || signal?.aborted) { stopTracks(stream); none(); } else end(ok, stream); }, (e) => end(no, e));
+  });
+}
+
+export async function openEyes(signal, limit = 4000) {
   if (signal?.aborted || !canSee()) return null;
   let stream;
   try {
-    stream = await devices().getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false });
-    if (signal?.aborted) { stopTracks(stream); return null; }
+    stream = await openCamera(signal, limit);
+    if (!stream || signal?.aborted) { stopTracks(stream); return null; }
     const video = document.createElement('video');
     video.defaultMuted = video.muted = video.playsInline = video.autoplay = true;
     const canvas = document.createElement('canvas');

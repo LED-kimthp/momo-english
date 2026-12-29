@@ -166,12 +166,26 @@ export function playVoice(buffer, signal, as = 'me') {
 function robot(text, signal) { // 음성 파일을 못 읽을 때만 기기의 목소리를 씁니다
   return new Promise((ok, no) => {
     if (!globalThis.speechSynthesis || !text) return ok();
+    if (signal?.aborted) return no(aborted());
+    hush();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-US';
     u.rate = 0.85;
-    const t = setTimeout(ok, 5000);
-    u.onend = u.onerror = () => { clearTimeout(t); ok(); };
-    signal?.addEventListener('abort', () => { speechSynthesis.cancel(); clearTimeout(t); no(aborted()); }, { once: true });
+    const end = () => { // hush()로도 멈춥니다. 마이크가 켜진 뒤까지 소리가 남지 않게
+      if (now !== end) return;
+      now = null;
+      clearTimeout(t);
+      u.onend = u.onerror = null;
+      signal?.removeEventListener('abort', end);
+      speechSynthesis.cancel();
+      talk(false);
+      signal?.aborted ? no(aborted()) : ok();
+    };
+    now = end;
+    talk(true);
+    const t = setTimeout(end, 5000);
+    u.onend = u.onerror = end;
+    signal?.addEventListener('abort', end, { once: true });
     speechSynthesis.speak(u);
   });
 }

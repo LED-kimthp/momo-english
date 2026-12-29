@@ -276,7 +276,9 @@ async function start(root, momo, signal) {
   await unlock();
   if (auto()) {
     if (innerWidth > innerHeight && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-    await Promise.race([askMic().then(askCamera), wait(30000, signal)]);
+    let late = false; // 놀이가 시작된 뒤에 허용 창이 뜨지 않게
+    await Promise.race([askMic().then(() => late || askCamera()), wait(30000, signal)]);
+    late = true;
   }
   startMusic();
   fx('star');

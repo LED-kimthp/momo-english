@@ -10,7 +10,9 @@ import { whole } from './match.js';
 import { full, target } from './frame.js';
 import { createLine } from './line.js';
 import { createMomo } from './momo.js';
-import { auto, micButton, takeTurn } from './turn.js';
+import { auto, micButton, patience, takeTurn } from './turn.js';
+import { mode } from './speech.js';
+import { again } from './today.js';
 import { STAGES } from './gadgets/stages.js';
 import { TRIPS } from './gadgets/trips.js';
 import { mayOpen, openEyes } from './eyes.js';
@@ -49,32 +51,33 @@ export async function encore(root, s, { signal, crew, at = 0, times, only = '', 
   const eyes = g.sees && mayOpen() ? await openEyes(signal) : null; // 카메라는 쓰는 무대에서만 켜고, 끝나면 끕니다
   if (g.id === 'mirror' && !eyes) g = choose(s, { duo: crew.duo, camera: false });
   const mic = micButton(), momo = createMomo(signal), line = createLine('line');
-  const ko = h('p', { class: 'ko' }, s.ko), box = h('div', { class: 'g-box' }), who = h('div', { class: 'g-who' });
+  const ko = h('p', { class: 'ko' }, s.ko), box = h('div', { class: 'g-box' });
   const words = h('div', { class: 'bubble order' }, line.el, state.set.korean && ko);
-  const el = h('div', { class: `gadget g-${g.id}`, 'data-gadget': g.id }, h('div', { class: 'g-back', 'aria-hidden': 'true' }), box, words, momo.el, who, mic.el);
+  const el = h('div', { class: `gadget g-${g.id}`, 'data-gadget': g.id }, h('div', { class: 'g-back', 'aria-hidden': 'true' }), box, words, momo.el, mic.el);
   const under = [...root.children].filter((x) => x.classList.contains('scene'));
   root.append(el);
   under.forEach((x) => x.classList.add('behind'));
   line.set(s);
   preload([s.id]);
+  const back = crew.pass(at);
   const talk = async (voice, as, face) => { // 아이 목소리가 있으면 그 목소리로, 없으면 모모의 말을 재미있게 바꿔서
     face?.classList.add('talks');
     try { await (voice ? playVoice(voice, signal, as) : say(s.id, signal, null, as === 'me' ? 'mouse' : as)); } finally { face?.classList.remove('talks'); }
   };
   const stage = { box, momo, line, signal, s, eyes, duo: crew.duo, talk, wait: (ms) => wait(ms, signal), fx, bump, party: () => confetti(el), picture: (cls = '') => picture(s, cls) };
-  const n = times || g.times || 2;
-  let scene = null;
+  const n = times || (mode() === 'none' ? 2 : g.times || 2); // 말할 시간만 주는 기기에서는 조금 짧게
+  let scene = null, spare = 1;
   try {
     fx('whoosh');
     scene = await g.set(stage, n);
+    if (eyes && !eyes.video.isConnected) eyes.over(box);
     await wait(500, signal);
     let quiet = 0;
     for (let i = 0; i < n; i++) {
       const lastOne = i === n - 1, both = crew.duo && lastOne;
-      who.replaceChildren(...crew.faces(both ? null : at + i));
-      bump(who, 'hop');
+      crew.pass(both ? null : at + i);
       await scene.wait?.(i); // 이번 말을 기다리는 상대가 보입니다
-      const r = await hear(i, both ? undefined : crew.kid(at + i));
+      const r = await hear(both ? undefined : crew.kid(at + i));
       quiet = r.heard || r.by !== 'voice' ? 0 : quiet + 1;
       crew.cheer();
       fx('star');
@@ -82,6 +85,7 @@ export async function encore(root, s, { signal, crew, at = 0, times, only = '', 
       if (quiet > 1) break; // 두 번 잇따라 조용하면 무대를 마무리합니다
       await wait(200, signal);
     }
+    if (s.id.startsWith('ask-') && s.reply) await Promise.all([say(s.reply, signal), momo.act(s.act)]); // 물어본 말에는 끝에 모모가 대답합니다
     await wait(500, signal);
     el.classList.add('gone');
     await wait(320, signal);
@@ -90,17 +94,25 @@ export async function encore(root, s, { signal, crew, at = 0, times, only = '', 
     eyes?.close();
     under.forEach((x) => x.classList.remove('behind'));
     el.remove();
+    back();
   }
 
-  async function hear(i, kid) {
+  async function hear(kid) {
     let prompt = [s.id];
-    for (let k = 0; ; k++) {
+    for (;;) {
       line.clear();
       const r = await takeTurn({ mic, momo, answers: target(s), choices: [{ id: 'go', el: box }], prompt, again: s.id, signal, keep: true, onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99), question: s.en });
       if (r.changed) { prompt = ['your-turn']; continue; }
+      const words = r.by === 'voice' && r.heard && !r.blob, off = words && !whole(r.guesses || [], s, full(kid));
+      // 조용하거나 다른 말을 했으면 무대마다 꼭 한 번만 문장을 다시 들려줍니다. 그다음에는 꼭 움직입니다
+      if (spare && r.by === 'voice' && !r.blob && (off || (!r.heard && auto() && patience() > 1))) {
+        spare--;
+        if (off) { fx('boing'); bump(box, 'shake'); }
+        prompt = [off ? again(true, true) : 'louder', s.id];
+        continue;
+      }
       line.full();
-      if (k || i || r.heard || r.by !== 'voice' || !auto() || full(kid) < 0) return r; // 첫 번째만 한 번 더 기다려 줍니다
-      prompt = ['louder', s.id];
+      return r;
     }
   }
 }

@@ -4,6 +4,7 @@ import { move } from './stages.js';
 
 const FRIENDS = ['bear', 'rabbit-face', 'cat-face', 'monkey-face', 'pig-face', 'cow-face', 'elephant', 'duck', 'lion', 'zebra', 'kangaroo'];
 const others = (s, n) => shuffle(FRIENDS.filter((x) => x !== s.art)).slice(0, n);
+const thing = (s) => /^(its|itc|want|n|said)-/.test(s.id); // 무엇인가를 말하는 문장이라야 싣거나 손에 올릴 수 있습니다
 const at = (x, y, r = 0, s = 1) => `translate(calc(var(--u) * ${x}), calc(var(--u) * ${y})) rotate(${r}deg) scale(${s})`;
 
 // 배달: 창구에 주문하면 음식이 나오고, 차에 말하면 싣고 달리고, 끝에는 상자가 활짝 펴져 잔칫상이 됩니다
@@ -100,7 +101,7 @@ const copycat = {
 
 // 기차: 칸이 붙고, 손님이 타고, 칙칙폭폭 떠납니다
 const train = {
-  id: 'train', times: 3, fits: () => true,
+  id: 'train', times: 3, fits: thing,
   set({ box, momo, signal, wait, picture, fx, bump, party }) {
     const engine = h('div', { class: 'engine' }, art('locomotive')), wagon = h('div', { class: 'wagon' }, h('div', { class: 'load' }), h('i'), h('i'));
     const rail = h('div', { class: 'cars' }, engine, wagon), hill = h('div', { class: 'rails' });
@@ -152,7 +153,7 @@ const lift = {
 
 // 거울(카메라가 있을 때만): 말하면 그것이 내 손 위에 내려앉습니다. 화면은 저장하지 않습니다
 const mirror = {
-  id: 'mirror', times: 3, sees: true, fits: (s, { camera }) => camera,
+  id: 'mirror', times: 3, sees: true, fits: (s, { camera }) => camera && thing(s),
   set({ box, momo, signal, wait, picture, fx, bump, eyes, party }) {
     const glass = h('div', { class: 'glass' }, eyes.video), pets = [];
     box.append(glass);

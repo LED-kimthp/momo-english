@@ -73,7 +73,8 @@ export async function listen({ answers = [], signal, onLevel, onText, onSound, e
 
 function recognize(answers, signal, onText, enough, lang, recording, onSound) {
   return new Promise((resolve) => {
-    const r = new SR();
+    let r;
+    try { r = new SR(); } catch { srBroken = true; return resolve({ heard: false, match: null, text: '', guesses: [], changed: true }); }
     r.lang = lang;
     r.interimResults = true;
     r.continuous = false;

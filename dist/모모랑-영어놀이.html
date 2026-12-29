@@ -1133,10 +1133,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .gadget .order { grid-area: words; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 2px; z-index: 5; }
 .gadget .ko { font-size: clamp(17px, calc(var(--u) * 2.6), 56px); }
 .gadget > .momo { grid-area: momo; align-self: end; width: 100%; z-index: 6; }
-.gadget .mic-box { grid-area: momo; justify-self: end; align-self: start; z-index: 7; }
-.g-who { grid-area: momo; align-self: start; justify-self: start; display: flex; z-index: 6; margin-left: calc(var(--u) * 1); }
-.g-who .pal { width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
-.g-who .pal + .pal { margin-left: calc(var(--u) * -6.5); }
+.gadget .mic-box { --m: calc(var(--u) * 17); grid-area: momo; justify-self: center; align-self: start; margin-top: calc(var(--u) * 1.5); z-index: 5; }
+.room:has(.gadget) .stars { visibility: hidden; }
 .g-box { grid-area: box; position: relative; container-type: size; --u: min(1cqw, 1.9cqh); --feet: 16%; } /* --feet: 발이 닿는 높이 */
 .g-box > * { position: absolute; }
 .g-box .art { filter: drop-shadow(0 calc(var(--u) * .5) calc(var(--u) * .5) rgb(50 27 65 / .22)); }
@@ -1147,14 +1145,11 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .asks { animation: beckon 1.1s ease-in-out infinite; }
 @media (orientation: portrait) {
   .gadget { grid-template: "words words" auto "box box" minmax(0, 1fr) "momo foot" calc(var(--u) * 22) / calc(var(--u) * 20) minmax(0, 1fr); }
-  .gadget .mic-box { grid-area: foot; justify-self: center; align-self: end; }
-  .g-who { grid-area: foot; align-self: start; justify-self: end; }
-  .g-who .pal { width: calc(var(--u) * 9); height: calc(var(--u) * 9); }
+  .gadget .mic-box { grid-area: foot; align-self: center; margin-top: 0; }
   .g-box { --feet: 5%; }
 }
 @media (orientation: landscape) and (max-height: 480px) {
   .gadget { padding-top: calc(12px + var(--safe-t)); }
-  .room:has(.gadget) .stars { visibility: hidden; }
 }
 @keyframes g-in { from { opacity: 0; transform: scale(1.06); } }
 
@@ -1356,6 +1351,9 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 }
 @keyframes g-blink { 0%, 92%, 100% { scale: 1 1; } 96% { scale: 1 .1; } }
 @keyframes g-munch { 50% { scale: 1.04 .95; } }
+@media (prefers-reduced-motion: reduce) { .drop.rain { top: var(--y); animation: none !important; } }
+/* 아이 모습을 비추지 않는 무대에서 카메라를 살펴보기만 할 때 */
+.unseen { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -2054,12 +2052,26 @@ function playVoice(buffer, signal, as = 'me') {
 function robot(text, signal) { // 음성 파일을 못 읽을 때만 기기의 목소리를 씁니다
   return new Promise((ok, no) => {
     if (!globalThis.speechSynthesis || !text) return ok();
+    if (signal?.aborted) return no(aborted());
+    hush();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-US';
     u.rate = 0.85;
-    const t = setTimeout(ok, 5000);
-    u.onend = u.onerror = () => { clearTimeout(t); ok(); };
-    signal?.addEventListener('abort', () => { speechSynthesis.cancel(); clearTimeout(t); no(aborted()); }, { once: true });
+    const end = () => { // hush()로도 멈춥니다. 마이크가 켜진 뒤까지 소리가 남지 않게
+      if (now !== end) return;
+      now = null;
+      clearTimeout(t);
+      u.onend = u.onerror = null;
+      signal?.removeEventListener('abort', end);
+      speechSynthesis.cancel();
+      talk(false);
+      signal?.aborted ? no(aborted()) : ok();
+    };
+    now = end;
+    talk(true);
+    const t = setTimeout(end, 5000);
+    u.onend = u.onerror = end;
+    signal?.addEventListener('abort', end, { once: true });
     speechSynthesis.speak(u);
   });
 }
@@ -2496,7 +2508,8 @@ async function listen({ answers = [], signal, onLevel, onText, onSound, enough, 
 
 function recognize(answers, signal, onText, enough, lang, recording, onSound) {
   return new Promise((resolve) => {
-    const r = new SR();
+    let r;
+    try { r = new SR(); } catch { srBroken = true; return resolve({ heard: false, match: null, text: '', guesses: [], changed: true }); }
     r.lang = lang;
     r.interimResults = true;
     r.continuous = false;
@@ -2800,11 +2813,16 @@ function createCrew(root, signal, first = 0) {
   const card = h('div', { class: 'turn-card', hidden: true });
   root.append(card);
   const who = (n) => (n + first) % 2;
-  const show = async (list, ids, name) => {
+  let now = [];
+  const mark = (list) => { // 지금 말할 아이: 위쪽 얼굴, 화면 테두리 색, 마이크를 든 친구
+    now = list;
     small.forEach((b, i) => b.classList.toggle('on', list.includes(i)));
-    root.style.setProperty('--tint', list.length > 1 ? '#FF822D' : TINT[list[0]]);
+    if (list.length) root.style.setProperty('--tint', list.length > 1 ? '#FF822D' : TINT[list[0]]);
+    for (const el of root.querySelectorAll('.mic-who')) el.replaceChildren(...list.map((i) => art(word(team[i].pal).art)));
+  };
+  const show = async (list, ids, name) => {
+    mark(list);
     card.replaceChildren(...list.map((i) => h('div', { class: 'turn-pal', style: { '--tint': TINT[i] } }, h('i', { class: 'rosette', html: ROSETTE }), badge(team[i], i), team[i].name && h('b', {}, team[i].name))));
-    root.querySelector('.mic-who')?.replaceChildren(...list.map((i) => art(word(team[i].pal).art))); // 마이크 앞에도 그 친구가 나옵니다
     card.hidden = false;
     bump(card, 'card-in');
     fx('whoosh');
@@ -2821,8 +2839,8 @@ function createCrew(root, signal, first = 0) {
     call: async (n) => { if (team.length) await show([who(n)], [`w-${team[who(n)].pal}`], team[who(n)].name); },
     // 잘 말한 친구에게 다른 아이도 함께 기뻐합니다
     cheer: () => small.forEach((b) => bump(b, 'hop')),
-    // 무대에서 말할 아이의 얼굴 (null이면 둘 다)
-    faces: (n) => (!team.length ? [] : n == null ? team.map(badge) : [badge(team[who(n)], who(n))]),
+    // 소리 없이 차례만 넘깁니다 (null이면 둘 다). 돌려받은 함수를 부르면 앞의 차례로 돌아갑니다
+    pass: (n) => { const before = now; if (team.length) mark(n == null ? [0, 1] : [who(n)]); return () => mark(before); },
     // 누가 누구에게 묻는지: 토끼 → 사자
     duet: (n) => h('div', { class: 'duet' }, badge(team[who(n)], who(n)), h('span', { class: 'to', html: ARROW }), badge(team[who(n + 1)], who(n + 1))),
     turn: async (n) => { if (team.length) await show([who(n)], [`w-${team[who(n)].pal}`, 'your-turn'], team[who(n)].name); },
@@ -3561,6 +3579,9 @@ function once({ mic, momo, answers = [], choices = [], prompt = [], again = null
       busy = true;
       quiet();
       hush();
+      try { await hear(); } catch { if (!ac.signal.aborted) done({ by: 'voice', heard: false }); } // 뜻밖의 고장에도 놀이는 이어집니다
+    };
+    const hear = async () => {
       if (mode() === 'none') {
         if (!auto()) { fx('star'); done({ by: 'button' }); return; }
         mic?.set('listen');
@@ -3865,14 +3886,14 @@ return { createLine };
 })();
 const m21 = (() => {
 // 무대 장치 1: 목소리 극장, 되감기, 로켓, 손전등. 말할 때마다 다른 상대가 듣습니다.
-const { h, art, calm, shuffle } = m1;
+const { h, aborted, art, calm, shuffle } = m1;
 const { onLevel } = m3;
 
 const spring = 'cubic-bezier(.3, 1.6, .5, 1)';
 const move = (el, frames, ms, signal, easing = 'ease-in-out') => { // 끝난 모습을 그대로 둡니다
   const a = el.animate(frames, { duration: calm() ? 1 : ms, easing, fill: 'forwards' });
   signal.addEventListener('abort', () => a.cancel(), { once: true });
-  return a.finished.catch(() => {});
+  return a.finished.then(() => {}, () => { if (signal.aborted) throw aborted(); }); // 집으로 나가면 뒤따르는 소리도 나지 않게
 };
 
 // 목소리 극장: 인형이 내 목소리로 말합니다. 다음에는 다른 인형이 생쥐 목소리로, 끝에는 모모가 거인 목소리로
@@ -3955,9 +3976,8 @@ const rocket = {
       async step(i, { voice, last }) {
         ship.classList.replace('ready', 'burning');
         fx('whoosh');
-        if (voice && i === 1) talk(voice, 'cave').catch(() => {});
         sky.style.setProperty('--fall', last ? 1 : (i + 1) / 3);
-        await move(ship, [{ transform: up(i) }, { transform: `${up(i)} translateY(calc(var(--u) * 2))`, offset: 0.2 }, { transform: last ? up(3) : up(i + 1) }], 1200, signal);
+        await Promise.all([move(ship, [{ transform: up(i) }, { transform: `${up(i)} translateY(calc(var(--u) * 2))`, offset: 0.2 }, { transform: last ? up(3) : up(i + 1) }], 1200, signal), voice && i === 1 && talk(voice, 'cave')]);
         if (i === 0) ship.classList.add('winged');
         if (last) {
           fx('tada');
@@ -4029,6 +4049,7 @@ const { move } = m21;
 
 const FRIENDS = ['bear', 'rabbit-face', 'cat-face', 'monkey-face', 'pig-face', 'cow-face', 'elephant', 'duck', 'lion', 'zebra', 'kangaroo'];
 const others = (s, n) => shuffle(FRIENDS.filter((x) => x !== s.art)).slice(0, n);
+const thing = (s) => /^(its|itc|want|n|said)-/.test(s.id); // 무엇인가를 말하는 문장이라야 싣거나 손에 올릴 수 있습니다
 const at = (x, y, r = 0, s = 1) => `translate(calc(var(--u) * ${x}), calc(var(--u) * ${y})) rotate(${r}deg) scale(${s})`;
 
 // 배달: 창구에 주문하면 음식이 나오고, 차에 말하면 싣고 달리고, 끝에는 상자가 활짝 펴져 잔칫상이 됩니다
@@ -4125,7 +4146,7 @@ const copycat = {
 
 // 기차: 칸이 붙고, 손님이 타고, 칙칙폭폭 떠납니다
 const train = {
-  id: 'train', times: 3, fits: () => true,
+  id: 'train', times: 3, fits: thing,
   set({ box, momo, signal, wait, picture, fx, bump, party }) {
     const engine = h('div', { class: 'engine' }, art('locomotive')), wagon = h('div', { class: 'wagon' }, h('div', { class: 'load' }), h('i'), h('i'));
     const rail = h('div', { class: 'cars' }, engine, wagon), hill = h('div', { class: 'rails' });
@@ -4177,7 +4198,7 @@ const lift = {
 
 // 거울(카메라가 있을 때만): 말하면 그것이 내 손 위에 내려앉습니다. 화면은 저장하지 않습니다
 const mirror = {
-  id: 'mirror', times: 3, sees: true, fits: (s, { camera }) => camera,
+  id: 'mirror', times: 3, sees: true, fits: (s, { camera }) => camera && thing(s),
   set({ box, momo, signal, wait, picture, fx, bump, eyes, party }) {
     const glass = h('div', { class: 'glass' }, eyes.video), pets = [];
     box.append(glass);
@@ -4341,10 +4362,10 @@ function cameraEyes(video, stream, signal, ctx) {
   const release = useModel();
   const mask = new Uint8Array(W * H), gray = new Uint8Array(W * H);
   const page = document;
-  let closed = false, nextLook = 0, sameModel = true, fresh = true, lastFrame = -1, lastAt = 0, amount = 0, points = [], watcher;
+  let frame = video, closed = false, nextLook = 0, sameModel = true, fresh = true, lastFrame = -1, lastAt = 0, amount = 0, points = [], watcher;
   const how = () => !closed && sameModel && model ? 'hands' : 'motion';
   const geometry = () => {
-    const view = video.getBoundingClientRect();
+    const view = frame.getBoundingClientRect();
     return { view, area: cover(view, video.videoWidth || 1, video.videoHeight || 1) };
   };
   const hands = () => {
@@ -4393,16 +4414,18 @@ function cameraEyes(video, stream, signal, ctx) {
     release();
   };
   signal?.addEventListener('abort', close, { once: true });
-  return { video, how, hands, moving: () => amount, close, watch(items, { hold = 450, rest = 600, onHover } = {}) {
+  // 화면에 아이 모습을 비추지 않는 무대: 이 상자를 카메라 화면이라고 여기고 손의 자리를 찾습니다
+  const over = (el) => { frame = el; video.classList.add('unseen'); el.append(video); };
+  return { video, how, hands, over, moving: () => amount, close, watch(items, { hold = 450, rest = 600, onHover } = {}) {
     if (closed) return () => {};
     let fill;
     const run = (now, elapsed, whole, view, area) => {
       const handMode = how() === 'hands', seen = handMode ? hands() : [];
-      const over = items.map(({ el }) => {
+      const touched = items.map(({ el }) => {
         const box = el.getBoundingClientRect();
         return handMode ? seen.some((point) => inside(point, box, .12)) : whole < .45 && motionRatio(mask, box, area, view) > .12;
       });
-      fill = fillHold(fill, over, now, elapsed, readyAt, hold);
+      fill = fillHold(fill, touched, now, elapsed, readyAt, hold);
       const { clicked, levels } = fill;
       for (let i = 0; i < items.length && watcher === run; i++) onHover?.(items[i], hold > 0 ? levels[i] / hold : Number(i === clicked));
       if (clicked < 0 || watcher !== run) return;
@@ -4415,12 +4438,24 @@ function cameraEyes(video, stream, signal, ctx) {
   } };
 }
 
-async function openEyes(signal) {
+// 카메라가 늦거나 허용 창에 아무도 답하지 않아도 놀이는 기다리지 않습니다 (늦게 온 카메라는 바로 끕니다)
+function openCamera(signal, limit) {
+  return new Promise((ok, no) => {
+    let over = false;
+    const end = (fn, v) => { if (over) return; over = true; clearTimeout(t); signal?.removeEventListener('abort', none); fn(v); };
+    const none = () => end(ok, null), t = setTimeout(none, limit);
+    signal?.addEventListener('abort', none, { once: true });
+    devices().getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false })
+      .then((stream) => { if (over || signal?.aborted) { stopTracks(stream); none(); } else end(ok, stream); }, (e) => end(no, e));
+  });
+}
+
+async function openEyes(signal, limit = 4000) {
   if (signal?.aborted || !canSee()) return null;
   let stream;
   try {
-    stream = await devices().getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false });
-    if (signal?.aborted) { stopTracks(stream); return null; }
+    stream = await openCamera(signal, limit);
+    if (!stream || signal?.aborted) { stopTracks(stream); return null; }
     const video = document.createElement('video');
     video.defaultMuted = video.muted = video.playsInline = video.autoplay = true;
     const canvas = document.createElement('canvas');
@@ -4454,7 +4489,9 @@ const { whole } = m8;
 const { full, target } = m17;
 const { createLine } = m20;
 const { createMomo } = m5;
-const { auto, micButton, takeTurn } = m18;
+const { auto, micButton, patience, takeTurn } = m18;
+const { mode } = m7;
+const { again } = m15;
 const { STAGES } = m21;
 const { TRIPS } = m22;
 const { mayOpen, openEyes } = m23;
@@ -4493,32 +4530,33 @@ async function encore(root, s, { signal, crew, at = 0, times, only = '', old = f
   const eyes = g.sees && mayOpen() ? await openEyes(signal) : null; // 카메라는 쓰는 무대에서만 켜고, 끝나면 끕니다
   if (g.id === 'mirror' && !eyes) g = choose(s, { duo: crew.duo, camera: false });
   const mic = micButton(), momo = createMomo(signal), line = createLine('line');
-  const ko = h('p', { class: 'ko' }, s.ko), box = h('div', { class: 'g-box' }), who = h('div', { class: 'g-who' });
+  const ko = h('p', { class: 'ko' }, s.ko), box = h('div', { class: 'g-box' });
   const words = h('div', { class: 'bubble order' }, line.el, state.set.korean && ko);
-  const el = h('div', { class: `gadget g-${g.id}`, 'data-gadget': g.id }, h('div', { class: 'g-back', 'aria-hidden': 'true' }), box, words, momo.el, who, mic.el);
+  const el = h('div', { class: `gadget g-${g.id}`, 'data-gadget': g.id }, h('div', { class: 'g-back', 'aria-hidden': 'true' }), box, words, momo.el, mic.el);
   const under = [...root.children].filter((x) => x.classList.contains('scene'));
   root.append(el);
   under.forEach((x) => x.classList.add('behind'));
   line.set(s);
   preload([s.id]);
+  const back = crew.pass(at);
   const talk = async (voice, as, face) => { // 아이 목소리가 있으면 그 목소리로, 없으면 모모의 말을 재미있게 바꿔서
     face?.classList.add('talks');
     try { await (voice ? playVoice(voice, signal, as) : say(s.id, signal, null, as === 'me' ? 'mouse' : as)); } finally { face?.classList.remove('talks'); }
   };
   const stage = { box, momo, line, signal, s, eyes, duo: crew.duo, talk, wait: (ms) => wait(ms, signal), fx, bump, party: () => confetti(el), picture: (cls = '') => picture(s, cls) };
-  const n = times || g.times || 2;
-  let scene = null;
+  const n = times || (mode() === 'none' ? 2 : g.times || 2); // 말할 시간만 주는 기기에서는 조금 짧게
+  let scene = null, spare = 1;
   try {
     fx('whoosh');
     scene = await g.set(stage, n);
+    if (eyes && !eyes.video.isConnected) eyes.over(box);
     await wait(500, signal);
     let quiet = 0;
     for (let i = 0; i < n; i++) {
       const lastOne = i === n - 1, both = crew.duo && lastOne;
-      who.replaceChildren(...crew.faces(both ? null : at + i));
-      bump(who, 'hop');
+      crew.pass(both ? null : at + i);
       await scene.wait?.(i); // 이번 말을 기다리는 상대가 보입니다
-      const r = await hear(i, both ? undefined : crew.kid(at + i));
+      const r = await hear(both ? undefined : crew.kid(at + i));
       quiet = r.heard || r.by !== 'voice' ? 0 : quiet + 1;
       crew.cheer();
       fx('star');
@@ -4526,6 +4564,7 @@ async function encore(root, s, { signal, crew, at = 0, times, only = '', old = f
       if (quiet > 1) break; // 두 번 잇따라 조용하면 무대를 마무리합니다
       await wait(200, signal);
     }
+    if (s.id.startsWith('ask-') && s.reply) await Promise.all([say(s.reply, signal), momo.act(s.act)]); // 물어본 말에는 끝에 모모가 대답합니다
     await wait(500, signal);
     el.classList.add('gone');
     await wait(320, signal);
@@ -4534,17 +4573,25 @@ async function encore(root, s, { signal, crew, at = 0, times, only = '', old = f
     eyes?.close();
     under.forEach((x) => x.classList.remove('behind'));
     el.remove();
+    back();
   }
 
-  async function hear(i, kid) {
+  async function hear(kid) {
     let prompt = [s.id];
-    for (let k = 0; ; k++) {
+    for (;;) {
       line.clear();
       const r = await takeTurn({ mic, momo, answers: target(s), choices: [{ id: 'go', el: box }], prompt, again: s.id, signal, keep: true, onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99), question: s.en });
       if (r.changed) { prompt = ['your-turn']; continue; }
+      const words = r.by === 'voice' && r.heard && !r.blob, off = words && !whole(r.guesses || [], s, full(kid));
+      // 조용하거나 다른 말을 했으면 무대마다 꼭 한 번만 문장을 다시 들려줍니다. 그다음에는 꼭 움직입니다
+      if (spare && r.by === 'voice' && !r.blob && (off || (!r.heard && auto() && patience() > 1))) {
+        spare--;
+        if (off) { fx('boing'); bump(box, 'shake'); }
+        prompt = [off ? again(true, true) : 'louder', s.id];
+        continue;
+      }
       line.full();
-      if (k || i || r.heard || r.by !== 'voice' || !auto() || full(kid) < 0) return r; // 첫 번째만 한 번 더 기다려 줍니다
-      prompt = ['louder', s.id];
+      return r;
     }
   }
 }
@@ -5515,7 +5562,7 @@ async function play(root, { signal, home, finish }) {
       bar.add();
       crew.cheer();
       await Promise.all([say([`yum-${1 + Math.floor(Math.random() * 3)}`, p.name], signal), momo.act('munch')]);
-      if (i === 1 && talks) await encore(root, sentence(`want-${p.w.id}`), { signal, crew, at: i + 1 }); // 이번에는 아이들이 주문합니다
+      if (i === 1 && talks) await encore(root, sentence(counting ? p.name : `want-${p.w.id}`), { signal, crew, at: i + 1 }); // 이번에는 아이들이 주문합니다
       break;
     }
     await wait(200, signal);
@@ -5923,14 +5970,14 @@ async function play(root, { signal, home, finish }) {
   preload(['q-eat', 'q-animal', 'q-likecolor', 'q-what', 'q-trick', 'here-you-are', 'sleepy-no', 'go-pop']);
 
   let eyes = null;
-  const opening = openEyes(signal).then((e) => { // 카메라가 늦게 켜져도 놀이는 먼저 시작합니다
+  const opening = openEyes(signal, 9000).then((e) => { // 카메라가 늦게 켜져도 놀이는 먼저 시작합니다
     if (!e || signal.aborted) return;
     eyes = e;
     scene.firstElementChild.append(e.video);
     scene.classList.add('seen');
     const paws = [];
     (function follow() { // 손을 알아보면 반짝이가 따라다닙니다
-      if (signal.aborted) return;
+      if (signal.aborted || !eyes) { paws.forEach((p) => p.remove()); return; }
       const at = scene.getBoundingClientRect(), hands = eyes.hands();
       while (paws.length < hands.length) { const p = h('i', { class: 'paw' }); paws.push(p); glow.append(p); }
       paws.forEach((p, i) => { p.hidden = !hands[i]; if (hands[i]) p.style.translate = `${hands[i].x - at.left}px ${hands[i].y - at.top}px`; });
@@ -5964,6 +6011,7 @@ async function play(root, { signal, home, finish }) {
     await burst(x);
     crew.cheer();
     order.classList.add('empty');
+    crew.pass(i); // 이야기는 방울을 고른 아이와 이어 갑니다
     await Promise.all([say(m.back(x), signal), momo.act(typeof m.act === 'function' ? m.act(x) : m.act)]);
     if (name === 'trick') await body(x, kid);
     else {
@@ -5975,6 +6023,9 @@ async function play(root, { signal, home, finish }) {
     await wait(300, signal);
   }
   await shower();
+  eyes?.close(); // 카메라는 쓰고 나면 바로 끕니다
+  eyes = null;
+  scene.classList.remove('seen');
   bar.add();
   await recall(root, { signal, crew });
   finish();
@@ -5996,7 +6047,7 @@ async function play(root, { signal, home, finish }) {
     while (!x) {
       const stop = eyes?.watch(m.items, { onHover: (y, v) => y.el.style.setProperty('--fill', v.toFixed(2)) });
       let r;
-      try { r = await takeTurn({ mic, momo, answers: m.secret ? [] : m.items, choices: m.items, prompt, again: m.ask, signal, onPlay: line.sing, question: textOf(m.ask), chat: !m.secret && chats < 1 }); } finally { stop?.(); }
+      try { r = await takeTurn({ mic, momo, answers: m.items, choices: m.items, prompt, again: m.ask, signal, onPlay: line.sing, question: textOf(m.ask), chat: !m.secret && chats < 1 }); } finally { stop?.(); }
       if (r.changed) { prompt = [m.ask]; continue; }
       if (r.reply) { chats++; await answerBack(ui, r.reply); prompt = [m.ask]; continue; }
       x = m.items.find((y) => y.id === (r.by === 'tap' ? r.id : r.match?.id));
@@ -6066,7 +6117,7 @@ async function play(root, { signal, home, finish }) {
     drops.replaceChildren();
     const live = new Set(), box = drops.getBoundingClientRect();
     for (let i = 0; i < 16; i++) {
-      const w = one(WORDS), el = h('button', { class: 'drop rain', 'aria-label': w.ko, style: { left: `${4 + ((i * 37) % 84)}%`, '--t': `${5 + Math.random() * 2.5}s`, '--d': `${(i * 0.45).toFixed(2)}s` } }, h('span', { class: 'ball' }, art(w.art)));
+      const w = one(WORDS), el = h('button', { class: 'drop rain', 'aria-label': w.ko, style: { left: `${4 + ((i * 37) % 84)}%`, '--y': `${8 + ((i * 29) % 66)}%`, '--t': `${5 + Math.random() * 2.5}s`, '--d': `${(i * 0.45).toFixed(2)}s` } }, h('span', { class: 'ball' }, art(w.art)));
       const d = { el };
       el.addEventListener('click', () => { if (!live.delete(d)) return; fx('pop'); spray(el, 8); el.classList.add('burst'); setTimeout(() => el.remove(), 260); });
       live.add(d);
@@ -6763,7 +6814,9 @@ async function start(root, momo, signal) {
   await unlock();
   if (auto()) {
     if (innerWidth > innerHeight && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-    await Promise.race([askMic().then(askCamera), wait(30000, signal)]);
+    let late = false; // 놀이가 시작된 뒤에 허용 창이 뜨지 않게
+    await Promise.race([askMic().then(() => late || askCamera()), wait(30000, signal)]);
+    late = true;
   }
   startMusic();
   fx('star');

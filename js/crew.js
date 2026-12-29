@@ -22,11 +22,16 @@ export function createCrew(root, signal, first = 0) {
   const card = h('div', { class: 'turn-card', hidden: true });
   root.append(card);
   const who = (n) => (n + first) % 2;
-  const show = async (list, ids, name) => {
+  let now = [];
+  const mark = (list) => { // 지금 말할 아이: 위쪽 얼굴, 화면 테두리 색, 마이크를 든 친구
+    now = list;
     small.forEach((b, i) => b.classList.toggle('on', list.includes(i)));
-    root.style.setProperty('--tint', list.length > 1 ? '#FF822D' : TINT[list[0]]);
+    if (list.length) root.style.setProperty('--tint', list.length > 1 ? '#FF822D' : TINT[list[0]]);
+    for (const el of root.querySelectorAll('.mic-who')) el.replaceChildren(...list.map((i) => art(word(team[i].pal).art)));
+  };
+  const show = async (list, ids, name) => {
+    mark(list);
     card.replaceChildren(...list.map((i) => h('div', { class: 'turn-pal', style: { '--tint': TINT[i] } }, h('i', { class: 'rosette', html: ROSETTE }), badge(team[i], i), team[i].name && h('b', {}, team[i].name))));
-    root.querySelector('.mic-who')?.replaceChildren(...list.map((i) => art(word(team[i].pal).art))); // 마이크 앞에도 그 친구가 나옵니다
     card.hidden = false;
     bump(card, 'card-in');
     fx('whoosh');
@@ -43,8 +48,8 @@ export function createCrew(root, signal, first = 0) {
     call: async (n) => { if (team.length) await show([who(n)], [`w-${team[who(n)].pal}`], team[who(n)].name); },
     // 잘 말한 친구에게 다른 아이도 함께 기뻐합니다
     cheer: () => small.forEach((b) => bump(b, 'hop')),
-    // 무대에서 말할 아이의 얼굴 (null이면 둘 다)
-    faces: (n) => (!team.length ? [] : n == null ? team.map(badge) : [badge(team[who(n)], who(n))]),
+    // 소리 없이 차례만 넘깁니다 (null이면 둘 다). 돌려받은 함수를 부르면 앞의 차례로 돌아갑니다
+    pass: (n) => { const before = now; if (team.length) mark(n == null ? [0, 1] : [who(n)]); return () => mark(before); },
     // 누가 누구에게 묻는지: 토끼 → 사자
     duet: (n) => h('div', { class: 'duet' }, badge(team[who(n)], who(n)), h('span', { class: 'to', html: ARROW }), badge(team[who(n + 1)], who(n + 1))),
     turn: async (n) => { if (team.length) await show([who(n)], [`w-${team[who(n)].pal}`, 'your-turn'], team[who(n)].name); },

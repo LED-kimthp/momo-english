@@ -6,10 +6,8 @@
 .gadget .order { grid-area: words; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 2px; z-index: 5; }
 .gadget .ko { font-size: clamp(17px, calc(var(--u) * 2.6), 56px); }
 .gadget > .momo { grid-area: momo; align-self: end; width: 100%; z-index: 6; }
-.gadget .mic-box { grid-area: momo; justify-self: end; align-self: start; z-index: 7; }
-.g-who { grid-area: momo; align-self: start; justify-self: start; display: flex; z-index: 6; margin-left: calc(var(--u) * 1); }
-.g-who .pal { width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
-.g-who .pal + .pal { margin-left: calc(var(--u) * -6.5); }
+.gadget .mic-box { --m: calc(var(--u) * 17); grid-area: momo; justify-self: center; align-self: start; margin-top: calc(var(--u) * 1.5); z-index: 5; }
+.room:has(.gadget) .stars { visibility: hidden; }
 .g-box { grid-area: box; position: relative; container-type: size; --u: min(1cqw, 1.9cqh); --feet: 16%; } /* --feet: 발이 닿는 높이 */
 .g-box > * { position: absolute; }
 .g-box .art { filter: drop-shadow(0 calc(var(--u) * .5) calc(var(--u) * .5) rgb(50 27 65 / .22)); }
@@ -20,14 +18,11 @@
 .asks { animation: beckon 1.1s ease-in-out infinite; }
 @media (orientation: portrait) {
   .gadget { grid-template: "words words" auto "box box" minmax(0, 1fr) "momo foot" calc(var(--u) * 22) / calc(var(--u) * 20) minmax(0, 1fr); }
-  .gadget .mic-box { grid-area: foot; justify-self: center; align-self: end; }
-  .g-who { grid-area: foot; align-self: start; justify-self: end; }
-  .g-who .pal { width: calc(var(--u) * 9); height: calc(var(--u) * 9); }
+  .gadget .mic-box { grid-area: foot; align-self: center; margin-top: 0; }
   .g-box { --feet: 5%; }
 }
 @media (orientation: landscape) and (max-height: 480px) {
   .gadget { padding-top: calc(12px + var(--safe-t)); }
-  .room:has(.gadget) .stars { visibility: hidden; }
 }
 @keyframes g-in { from { opacity: 0; transform: scale(1.06); } }
 
@@ -229,3 +224,6 @@
 }
 @keyframes g-blink { 0%, 92%, 100% { scale: 1 1; } 96% { scale: 1 .1; } }
 @keyframes g-munch { 50% { scale: 1.04 .95; } }
+@media (prefers-reduced-motion: reduce) { .drop.rain { top: var(--y); animation: none !important; } }
+/* 아이 모습을 비추지 않는 무대에서 카메라를 살펴보기만 할 때 */
+.unseen { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; }

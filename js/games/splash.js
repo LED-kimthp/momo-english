@@ -50,14 +50,14 @@ export async function play(root, { signal, home, finish }) {
   preload(['q-eat', 'q-animal', 'q-likecolor', 'q-what', 'q-trick', 'here-you-are', 'sleepy-no', 'go-pop']);
 
   let eyes = null;
-  const opening = openEyes(signal).then((e) => { // 카메라가 늦게 켜져도 놀이는 먼저 시작합니다
+  const opening = openEyes(signal, 9000).then((e) => { // 카메라가 늦게 켜져도 놀이는 먼저 시작합니다
     if (!e || signal.aborted) return;
     eyes = e;
     scene.firstElementChild.append(e.video);
     scene.classList.add('seen');
     const paws = [];
     (function follow() { // 손을 알아보면 반짝이가 따라다닙니다
-      if (signal.aborted) return;
+      if (signal.aborted || !eyes) { paws.forEach((p) => p.remove()); return; }
       const at = scene.getBoundingClientRect(), hands = eyes.hands();
       while (paws.length < hands.length) { const p = h('i', { class: 'paw' }); paws.push(p); glow.append(p); }
       paws.forEach((p, i) => { p.hidden = !hands[i]; if (hands[i]) p.style.translate = `${hands[i].x - at.left}px ${hands[i].y - at.top}px`; });
@@ -91,6 +91,7 @@ export async function play(root, { signal, home, finish }) {
     await burst(x);
     crew.cheer();
     order.classList.add('empty');
+    crew.pass(i); // 이야기는 방울을 고른 아이와 이어 갑니다
     await Promise.all([say(m.back(x), signal), momo.act(typeof m.act === 'function' ? m.act(x) : m.act)]);
     if (name === 'trick') await body(x, kid);
     else {
@@ -102,6 +103,9 @@ export async function play(root, { signal, home, finish }) {
     await wait(300, signal);
   }
   await shower();
+  eyes?.close(); // 카메라는 쓰고 나면 바로 끕니다
+  eyes = null;
+  scene.classList.remove('seen');
   bar.add();
   await recall(root, { signal, crew });
   finish();
@@ -123,7 +127,7 @@ export async function play(root, { signal, home, finish }) {
     while (!x) {
       const stop = eyes?.watch(m.items, { onHover: (y, v) => y.el.style.setProperty('--fill', v.toFixed(2)) });
       let r;
-      try { r = await takeTurn({ mic, momo, answers: m.secret ? [] : m.items, choices: m.items, prompt, again: m.ask, signal, onPlay: line.sing, question: textOf(m.ask), chat: !m.secret && chats < 1 }); } finally { stop?.(); }
+      try { r = await takeTurn({ mic, momo, answers: m.items, choices: m.items, prompt, again: m.ask, signal, onPlay: line.sing, question: textOf(m.ask), chat: !m.secret && chats < 1 }); } finally { stop?.(); }
       if (r.changed) { prompt = [m.ask]; continue; }
       if (r.reply) { chats++; await answerBack(ui, r.reply); prompt = [m.ask]; continue; }
       x = m.items.find((y) => y.id === (r.by === 'tap' ? r.id : r.match?.id));
@@ -193,7 +197,7 @@ export async function play(root, { signal, home, finish }) {
     drops.replaceChildren();
     const live = new Set(), box = drops.getBoundingClientRect();
     for (let i = 0; i < 16; i++) {
-      const w = one(WORDS), el = h('button', { class: 'drop rain', 'aria-label': w.ko, style: { left: `${4 + ((i * 37) % 84)}%`, '--t': `${5 + Math.random() * 2.5}s`, '--d': `${(i * 0.45).toFixed(2)}s` } }, h('span', { class: 'ball' }, art(w.art)));
+      const w = one(WORDS), el = h('button', { class: 'drop rain', 'aria-label': w.ko, style: { left: `${4 + ((i * 37) % 84)}%`, '--y': `${8 + ((i * 29) % 66)}%`, '--t': `${5 + Math.random() * 2.5}s`, '--d': `${(i * 0.45).toFixed(2)}s` } }, h('span', { class: 'ball' }, art(w.art)));
       const d = { el };
       el.addEventListener('click', () => { if (!live.delete(d)) return; fx('pop'); spray(el, 8); el.classList.add('burst'); setTimeout(() => el.remove(), 260); });
       live.add(d);

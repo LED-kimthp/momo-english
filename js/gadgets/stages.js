@@ -1,12 +1,12 @@
 // 무대 장치 1: 목소리 극장, 되감기, 로켓, 손전등. 말할 때마다 다른 상대가 듣습니다.
-import { h, art, calm, shuffle } from '../ui.js';
+import { h, aborted, art, calm, shuffle } from '../ui.js';
 import { onLevel } from '../audio.js';
 
 const spring = 'cubic-bezier(.3, 1.6, .5, 1)';
 export const move = (el, frames, ms, signal, easing = 'ease-in-out') => { // 끝난 모습을 그대로 둡니다
   const a = el.animate(frames, { duration: calm() ? 1 : ms, easing, fill: 'forwards' });
   signal.addEventListener('abort', () => a.cancel(), { once: true });
-  return a.finished.catch(() => {});
+  return a.finished.then(() => {}, () => { if (signal.aborted) throw aborted(); }); // 집으로 나가면 뒤따르는 소리도 나지 않게
 };
 
 // 목소리 극장: 인형이 내 목소리로 말합니다. 다음에는 다른 인형이 생쥐 목소리로, 끝에는 모모가 거인 목소리로
@@ -89,9 +89,8 @@ const rocket = {
       async step(i, { voice, last }) {
         ship.classList.replace('ready', 'burning');
         fx('whoosh');
-        if (voice && i === 1) talk(voice, 'cave').catch(() => {});
         sky.style.setProperty('--fall', last ? 1 : (i + 1) / 3);
-        await move(ship, [{ transform: up(i) }, { transform: `${up(i)} translateY(calc(var(--u) * 2))`, offset: 0.2 }, { transform: last ? up(3) : up(i + 1) }], 1200, signal);
+        await Promise.all([move(ship, [{ transform: up(i) }, { transform: `${up(i)} translateY(calc(var(--u) * 2))`, offset: 0.2 }, { transform: last ? up(3) : up(i + 1) }], 1200, signal), voice && i === 1 && talk(voice, 'cave')]);
         if (i === 0) ship.classList.add('winged');
         if (last) {
           fx('tada');
