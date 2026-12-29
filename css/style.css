@@ -1023,7 +1023,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .tray.four .choice { width: calc(var(--u) * 14.5); }
   .card:has(.en.longest) .pic { width: calc(var(--u) * 31); }
   .room:is(.say, .talk) .stars { margin-left: calc(var(--u) * 1.4); } /* 별은 집 단추 옆으로: 그림과 말풍선이 위까지 쓰게 */
-  .scene.feed .order:has(.longest) { padding-inline: calc(var(--u) * 1.8); }
+  .scene.feed .order:has(.longest) { padding-inline: calc(var(--u) * 1.8); max-width: min(100%, calc(var(--u) * 58)); }
   .scene.feed .order .line.longest { font-size: clamp(20px, calc(var(--u) * 4.5), 100px); }
   .scene.feed:has(.order .longest) { row-gap: calc(var(--u) * .8); }
   .scene.feed:has(.order .longest) .table { min-height: 0; padding-block: calc(var(--u) * .6); }
