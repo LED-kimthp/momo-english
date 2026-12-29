@@ -338,9 +338,12 @@ test('말하기 차례가 keep을 보내고 같은 voice를 돌려줍니다', as
   const { takeTurn } = await import('../js/turn.js');
   const btn = new EventTarget();
   const signal = new AbortController().signal;
-  const result = takeTurn({ answers, signal, keep: true, mic: { btn, set() {}, level() {} } });
+  let heard = 0;
+  const result = takeTurn({ answers, signal, keep: true, mic: { btn, set() {}, level() {}, cue() {}, heard() { heard++; } } });
   btn.dispatchEvent(new Event('click'));
   await flush();
+  FakeRecognition.latest.onspeechstart();
+  assert.equal(heard, 1); // 소리를 내자마자 화면이 알아차립니다
   FakeRecognition.latest.say('cat');
   const r = await result;
   assert.equal(r.by, 'voice');

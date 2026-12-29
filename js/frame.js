@@ -5,7 +5,7 @@ import { preload, say } from './audio.js';
 import { whole } from './match.js';
 import { grows } from './crew.js';
 import { again } from './today.js';
-import { takeTurn } from './turn.js';
+import { patience, takeTurn } from './turn.js';
 
 // 이만큼 말해야 문장입니다. "Here you are!"에서 "You are"는 아직 아닙니다 (쉬운 단계는 조금 빠져도 괜찮아요)
 export const full = (kid) => (grows(kid) ? 0.75 : 0.6);
@@ -28,7 +28,7 @@ export async function lead({ mic, momo, line, signal }, s, { prompt = [s.id], sa
     if (r.reply) { chats++; await answerBack({ momo, signal }, r.reply); prompt = [s.id]; continue; }
     if (r.by !== 'voice' || r.blob) break;
     all = whole(r.guesses || [], s, need);
-    if (all || ++tries >= (r.heard ? chances : 3)) break;
+    if (all || ++tries >= (r.heard ? chances : patience())) break;
     if (r.heard) part?.();
     prompt = [again(r.heard, true), s.id];
   }

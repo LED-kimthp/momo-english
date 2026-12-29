@@ -24,6 +24,7 @@ const mockIO = `data:text/javascript,${encodeURIComponent(`
     if (!responses.length) throw new Error('예정에 없던 듣기: ' + options.prompt.join(', '));
     return responses.shift();
   }
+  export const patience = () => 3;
   export async function say(ids) { played.push(...[ids].flat()); }
   export function preload() {}
   export function fx() {}

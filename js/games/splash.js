@@ -18,7 +18,7 @@ import { keepLine, recall } from '../encore.js';
 import { openEyes } from '../eyes.js';
 import { tuneMusic } from '../music.js';
 import { bring, fresh, praise, tell } from '../today.js';
-import { auto, micButton, takeTurn } from '../turn.js';
+import { auto, micButton, patience, takeTurn } from '../turn.js';
 
 const item = (w, face = art(w.art, '', w.ko)) => ({ id: w.id, en: w.en || w.id, hear: w.hear, face, w });
 const menu = (list, kid) => { const w = bring(list, kid, WORDS.filter((x) => list.includes(x))); return shuffle([w, ...some(list.filter((x) => x !== w), 3)]); };
@@ -128,7 +128,7 @@ export async function play(root, { signal, home, finish }) {
       if (r.reply) { chats++; await answerBack(ui, r.reply); prompt = [m.ask]; continue; }
       x = m.items.find((y) => y.id === (r.by === 'tap' ? r.id : r.match?.id));
       if (x) x.said = r.guesses || [];
-      else if (++misses >= 3 || (auto() && (r.by !== 'voice' || r.blob))) x = one(m.items);
+      else if (++misses >= (r.heard ? 3 : patience()) || (auto() && (r.by !== 'voice' || r.blob))) x = one(m.items);
       prompt = [m.ask];
     }
     // 잡은 방울은 가운데로, 나머지는 하늘로

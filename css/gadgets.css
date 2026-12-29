@@ -81,7 +81,7 @@
 .hid.seen { opacity: 1; z-index: 3; }
 .dusk { inset: -60% -40%; z-index: 2; background: radial-gradient(circle calc(var(--u) * 18) at calc((var(--x) + 40%) / 1.8) calc((var(--y) + 60%) / 2.2), rgb(255 240 170 / .3) 72%, rgb(38 26 92 / .72) 100%); transition: opacity .7s; }
 .dusk.day { opacity: 0; }
-.eyes-2 { z-index: 4; display: flex; gap: calc(var(--u) * 1.6); translate: -50% -50%; animation: blink 2.4s infinite; }
+.eyes-2 { z-index: 4; display: flex; gap: calc(var(--u) * 1.6); translate: -50% -50%; animation: g-blink 2.4s infinite; }
 .eyes-2 i { width: calc(var(--u) * 2.6); height: calc(var(--u) * 3.2); border-radius: 50%; background: radial-gradient(circle at 50% 60%, #321B41 42%, #FFF6B0 46%); }
 
 /* 배달 */
@@ -160,7 +160,7 @@
 .cabin .art { width: calc(var(--u) * 23); height: calc(var(--u) * 26); }
 .cabin .art:not(:only-child) { width: calc(var(--u) * 15); height: calc(var(--u) * 19); }
 .cabin .art.main { width: calc(var(--u) * 21); height: calc(var(--u) * 25); }
-.cabin .talks { animation: munch .22s infinite; }
+.cabin .talks { animation: g-munch .22s infinite; }
 .gate { position: absolute; top: calc(var(--u) * 9); bottom: calc(var(--u) * 2); width: calc(50% - var(--u) * 3); background: linear-gradient(90deg, #D5D9E6, #F5F7FC 60%, #C3C9DA); transition: transform .42s ease-in-out; }
 .gate.l { left: calc(var(--u) * 3); border-right: 2px solid #8D7BB8; } .gate.r { right: calc(var(--u) * 3); }
 .lift.open .gate.l { transform: translateX(-94%); } .lift.open .gate.r { transform: translateX(94%); }
@@ -227,3 +227,5 @@
   .scene.tank .order { top: 0; padding: 6px 22px 8px; }
   .drops { padding-top: calc(var(--u) * 12); }
 }
+@keyframes g-blink { 0%, 92%, 100% { scale: 1 1; } 96% { scale: 1 .1; } }
+@keyframes g-munch { 50% { scale: 1.04 .95; } }

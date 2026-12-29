@@ -14,7 +14,7 @@ import { whole } from '../match.js';
 import { createLine } from '../line.js';
 import { createMomo } from '../momo.js';
 import { createCrew, grows } from '../crew.js';
-import { auto, micButton, takeTurn } from '../turn.js';
+import { auto, micButton, patience, takeTurn } from '../turn.js';
 
 const ROUNDS = 5;
 
@@ -95,7 +95,7 @@ export async function play(root, { signal, home, finish }) {
       }
       misses++;
       // 두 번 말해 봤으면 충분히 잘한 것. 큰 화면 놀이에서는 조용해도 모모가 함께 말하고 넘어갑니다.
-      const enough = r.heard && misses >= 2, quiet = auto() && misses >= 3;
+      const enough = r.heard && misses >= 2, quiet = auto() && misses >= patience();
       if (enough || quiet) {
         fx('star');
         bar.add();

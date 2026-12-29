@@ -15,7 +15,7 @@ import { askOn, converse } from '../chat.js';
 import { encore, recall } from '../encore.js';
 import { answerBack, lead } from '../frame.js';
 import { mode } from '../speech.js';
-import { auto, micButton, takeTurn } from '../turn.js';
+import { auto, micButton, patience, takeTurn } from '../turn.js';
 
 const TREAT = [2, 3]; // 아이가 메뉴를 고르는 판
 const taste = (w) => ASKS.find((q) => q.food === w.id); // 모모가 그 음식을 좋아하는지
@@ -163,7 +163,7 @@ async function tell(plates, first, order, { mic, momo, signal, onPlay }) {
     const said = open.find((p) => p.name === (r.by === 'tap' ? r.id : r.match?.id));
     if (said) { said.said = r.guesses; return said; }
     misses++;
-    if (r.by !== 'voice' || r.blob || (r.heard && misses >= 2) || misses >= 3) return one(open.filter((p) => p.right));
+    if (r.by !== 'voice' || r.blob || (r.heard && misses >= 2) || misses >= patience()) return one(open.filter((p) => p.right));
     prompt = [again(r.heard), order];
   }
 }

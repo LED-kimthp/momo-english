@@ -56,22 +56,22 @@ export async function askMic() {
 }
 
 // → { heard, match, text, blob, voice, changed }  changed: 듣는 방식이 바뀌었으니 다시 물어봐 주세요
-// onText(글): 듣는 동안 받아 적은 말, enough(글들): 이만하면 다 말한 것인지 (문장을 기다릴 때)
+// onSound(): 목소리가 나기 시작함, onText(글): 듣는 동안 받아 적은 말, enough(글들): 이만하면 다 말한 것인지 (문장을 기다릴 때)
 // lang: 아이 이름을 들을 때만 ko-KR
-export async function listen({ answers = [], signal, onLevel, onText, enough, lang = 'en-US', keep = false } = {}) {
+export async function listen({ answers = [], signal, onLevel, onText, onSound, enough, lang = 'en-US', keep = false } = {}) {
   const how = mode();
   route('play-and-record');
   try {
     if (how === 'hear') {
-      if (keep && canKeep() && !signal?.aborted) return await recognizeAndKeep(answers, signal, onText, enough, lang, onLevel);
-      return { ...await recognize(answers, signal, onText, enough, lang), voice: null };
+      if (keep && canKeep() && !signal?.aborted) return await recognizeAndKeep(answers, signal, onText, enough, lang, onLevel, onSound);
+      return { ...await recognize(answers, signal, onText, enough, lang, null, onSound), voice: null };
     }
     if (how === 'echo') return await record(signal, onLevel);
     return { heard: false, match: null, voice: null, changed: true };
   } finally { route('playback'); }
 }
 
-function recognize(answers, signal, onText, enough, lang, recording) {
+function recognize(answers, signal, onText, enough, lang, recording, onSound) {
   return new Promise((resolve) => {
     const r = new SR();
     r.lang = lang;
@@ -103,6 +103,7 @@ function recognize(answers, signal, onText, enough, lang, recording) {
     r.onspeechstart = () => {
       if (over || kill || speechStarted) return;
       heard = speechStarted = true;
+      if (!signal?.aborted) onSound?.();
       if (text) return;
       clearTimeout(silence);
       silence = setTimeout(stop, NO_TEXT);
@@ -275,7 +276,7 @@ function finishRecording(mic, signal, trim) {
   });
 }
 
-async function recognizeAndKeep(answers, signal, onText, enough, lang, onLevel) {
+async function recognizeAndKeep(answers, signal, onText, enough, lang, onLevel, onSound) {
   const ac = new AbortController();
   let mic, saved, opening = false, tookPart = false;
   const cancel = () => { ac.abort(); mic?.discard(); };
@@ -296,12 +297,12 @@ async function recognizeAndKeep(answers, signal, onText, enough, lang, onLevel) 
   const active = () => opening || mic?.active() || tookPart;
   signal?.addEventListener('abort', cancel, { once: true });
   try {
-    const r = await recognize(answers, signal, onText, enough, lang, { start, finish, active });
+    const r = await recognize(answers, signal, onText, enough, lang, { start, finish, active }, onSound);
     if (r.keepConflict) {
       keepFailed = true;
       cancel();
       // 마이크가 부딪히면 같은 차례에 음성 인식만 다시 켭니다.
-      return { ...await recognize(answers, signal, onText, enough, lang), voice: null };
+      return { ...await recognize(answers, signal, onText, enough, lang, null, onSound), voice: null };
     }
     if (r.changed) return { ...r, voice: null };
     if (tookPart && !signal?.aborted) keepSilent = r.heard ? 0 : keepSilent + 1;

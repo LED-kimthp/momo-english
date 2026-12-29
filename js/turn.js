@@ -31,6 +31,8 @@ const HUSH = 450;       // 스피커에 남은 모모 목소리를 아이 말로
 const NAP_TIME = [25000, 25000, 25000, 120000]; // 쉬었다가 저절로 다시 불러 보는 시간. 처음에는 금방, 그다음에는 2분에 한 번
 const NAPS = 13;        // 저절로 깨어 보는 횟수(20분쯤). 그래도 조용하면 누를 때까지 쉽니다
 let silent = 0, naps = 0;
+// 잇따라 조용하면 같은 말을 여러 번 조르지 않고, 한 번씩만 물어보며 놀이를 이어 갑니다
+export const patience = () => (silent >= 3 ? 1 : 3);
 
 export function micButton() {
   const label = h('span', { class: 'mic-label' });
@@ -129,7 +131,7 @@ function once({ mic, momo, answers = [], choices = [], prompt = [], again = null
       }
       mic?.set('listen');
       ear(true);
-      const r = await listen({ answers, signal: ac.signal, onLevel: mic?.level, onText: (t) => { mic?.heard(); onText?.(t); }, enough, lang, keep });
+      const r = await listen({ answers, signal: ac.signal, onLevel: mic?.level, onSound: () => mic?.heard(), onText: (t) => { mic?.heard(); onText?.(t); }, enough, lang, keep });
       if (ac.signal.aborted) return;
       if (r.heard && !r.match && r.guesses?.length && (answers.length || chat) && helping()) { // 못 알아들은 말은 Claude에게 한 번 더 물어봅니다 (길어야 3초)
         mic?.set('think');
