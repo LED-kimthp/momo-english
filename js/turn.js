@@ -15,7 +15,7 @@ const TALK = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c11.600 
 export const auto = () => !!state.set.auto;
 export const isGo = (e) => !e.repeat && [' ', 'Enter', 'ArrowRight', 'PageDown'].includes(e.key) && !document.querySelector('dialog[open]');
 const TALK_TIME = 4200; // 마이크가 없을 때 아이가 말할 시간
-const NAP_AFTER = 6;    // 이만큼 잇따라 조용하면 마이크를 끄고 쉽니다
+const NAP_AFTER = 8;    // 이만큼 잇따라 조용하면 마이크를 끄고 쉽니다
 const HUSH = 450;       // 스피커에 남은 모모 목소리를 아이 말로 착각하지 않게 기다리는 시간
 const NAP_TIME = [25000, 25000, 25000, 120000]; // 쉬었다가 저절로 다시 불러 보는 시간. 처음에는 금방, 그다음에는 2분에 한 번
 const NAPS = 13;        // 저절로 깨어 보는 횟수(20분쯤). 그래도 조용하면 누를 때까지 쉽니다
@@ -72,15 +72,16 @@ export async function takeTurn(options) {
 
 const ANY = [{ id: 'any', en: 'any answer that fits the question' }]; // 정해진 답이 없는 질문
 // 아이가 꺼낸 것을 기억해 둡니다. 답에 다른 말을 덧붙였으면("Blue! 아빠 차!") 놀이를 멈추지 않고 뒤에서 Claude에게 물어봅니다
-function listenFor(r, answers, question) {
+function listenFor(r, answers, question, signal) {
   const echo = answers.map((a) => a.say || '').join(' ');
-  overhear(r.text, echo);
+  const [other] = overhear(r.text, echo).filter((id) => id !== r.match?.id);
   if (r.about) { remember(r.about); return null; }
+  if (other && r.match) return Promise.resolve({ about: other });
   const hit = r.match && answers.find((a) => a.id === r.match.id);
   if (!hit || r.match.guessed || !helping()) return null;
   const known = normalize(`${hit.say || hit.en}`).split(' ');
-  if (normalize(r.text).split(' ').filter((w) => !known.includes(w)).length < 2) return null;
-  return understand(r.guesses, answers, { question }).then((x) => { remember(x.about); return x; }).catch(() => null);
+  if (r.text.split(/\s+/).filter((w) => !known.includes(normalize(w))).length < 2) return null;
+  return understand(r.guesses, answers, { question, signal }).then((x) => { if (signal.aborted) return null; remember(x.about); return x; }).catch(() => null);
 }
 
 function once({ mic, momo, answers = [], choices = [], prompt = [], again = null, skip = null, signal, needMic = true, onText, enough, onPlay, question = '', chat = false, lang }) {
@@ -116,7 +117,7 @@ function once({ mic, momo, answers = [], choices = [], prompt = [], again = null
         try { Object.assign(r, await understand(r.guesses, answers.length ? answers : ANY, { question, chat, signal: ac.signal })); } finally { momo?.thinking(false); }
         if (ac.signal.aborted) return;
       }
-      if (r.heard && r.text && !lang) r.more = listenFor(r, answers, question);
+      if (r.heard && r.text && !lang) r.more = listenFor(r, answers, question, signal);
       done({ by: 'voice', ...r });
     };
 

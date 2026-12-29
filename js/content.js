@@ -114,9 +114,9 @@ export const LETTERS = [
 
 // 동물 소리 ------------------------------------------------------------
 export const SOUNDS = [
-  ['cow', 'moo'], ['duck', 'quack quack'], ['dog', 'woof woof'], ['cat', 'meow'],
-  ['pig', 'oink oink'], ['lion', 'roar'], ['frog', 'ribbit'],
-].map(([id, s]) => ({ id, s }));
+  ['cow', 'moo', ['mu', 'mo', 'move', 'moon', 'new']], ['duck', 'quack quack', ['quack', 'quick', 'crack', 'cook cook']], ['dog', 'woof woof', ['woof', 'wolf', 'what what']], ['cat', 'meow', ['miao', 'me out', 'yeah ow']],
+  ['pig', 'oink oink', ['oink', 'ink ink']], ['lion', 'roar', ['raw', 'war', 'rar', 'or', 'wow', 'grr']], ['frog', 'ribbit', ['rabbit', 'gribbit', 'rivet', 'croak']],
+].map(([id, s, hear]) => ({ id, s, hear })); // hear: 아이 소리가 이렇게 받아 적힐 수 있어요
 
 // 기분 ---------------------------------------------------------------
 export const FEELINGS = [

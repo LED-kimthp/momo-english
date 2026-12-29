@@ -13,7 +13,7 @@ const SENTENCE_PAUSE = 1500; // 문장의 나머지를 기다리는 시간
 const NO_SPEECH = 5500; // 첫 말소리를 기다리는 시간
 const NO_TEXT = 2500; // 말소리가 난 뒤 첫 글을 기다리는 시간
 const HEAR_LIMIT = 8000; // 음성 인식을 듣는 최대 시간
-const STOP_GRACE = 1200; // 듣기를 멈춘 뒤 결과를 기다리는 시간
+const STOP_GRACE = 900; // 듣기를 멈춘 뒤 결과를 기다리는 시간
 const RECORD_PAUSE = 750; // 녹음 중 말소리 뒤 조용한 시간
 const RECORD_LIMIT = 6000; // 녹음하는 최대 시간
 
@@ -114,7 +114,7 @@ function recognize(answers, signal, onText, enough, lang) {
         clearTimeout(settle);
         const sure = enough ? enough(guesses) : match?.score >= 0.95;
         const pause = sure ? SURE_PAUSE : enough ? SENTENCE_PAUSE : SHORT_PAUSE;
-        if (!over) settle = setTimeout(done, pause);
+        if (!over) settle = setTimeout(enough && sure ? done : stop, pause); // 문장을 다 말했으면 바로, 아니면 뒤에 붙은 말까지 마저 받아 적고
       }
     };
     r.onnomatch = () => { if (!over) heard = true; };

@@ -61,11 +61,16 @@ export const whole = (list, s, enough = 0.6) => list.some((t) => {
   return score(t, s.key) > 0.4 && c.filter(Boolean).length / c.length >= enough;
 });
 
+// "No pizza", "I don't like milk"처럼 싫다고 한 것은 고른 것이 아닙니다
+const refused = (text, ans) => ans.id !== 'no' && [ans.en, ...(ans.also || []), ...(ans.hear || [])].map(normalize).some((n) => new RegExp(`\\b(no|not|dont|dont (like|want)|hate)( any| the| an| a| some)? ${n}s?\\b`).test(text));
+
 // answers: [{ id, en, hear, also }]  →  { id, score } | null
 export function pick(alternatives, answers) {
   let best = null;
   alternatives.forEach((heard, rank) => {
+    const text = normalize(heard);
     for (const ans of answers) {
+      if (refused(text, ans)) continue;
       const s = score(heard, ans) - rank * 0.02;
       if (s > 0.4 && (!best || s > best.score)) best = { id: ans.id, score: s };
     }

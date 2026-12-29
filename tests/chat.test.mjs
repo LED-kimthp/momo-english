@@ -38,7 +38,10 @@ test('여러 상황에서 엉뚱한 질문으로 이어지지 않는다', () => 
     asked(key(c.question));
     const q = question(key(c.question)), said = c.choice[0] ? q.answers.find((a) => a.en === c.answers[c.choice[0] - 1])?.id : c.answers.length || !c.reply.includes('none') ? null : 'yes';
     const reply = c.reply[0] === 'none' ? null : { id: c.reply[0] };
-    for (let i = 0; i < 20; i++) assert.ok(!c.bad.includes(nextAfter({ q, said, reply }).ask), `${c.name}`);
+    for (let i = 0; i < 20; i++) {
+      const next = nextAfter({ q, said, reply }).ask;
+      assert.ok(next.startsWith('says-') || !c.bad.includes(next), `${c.name} → ${next}`); // 동물 이야기 뒤에 다른 동물 소리를 묻는 것은 괜찮아요
+    }
     tried++;
   }
   assert.ok(tried > 30);

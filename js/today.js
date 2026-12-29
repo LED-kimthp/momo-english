@@ -15,9 +15,12 @@ export function remember(id) {
   mind.unshift(id);
 }
 // "I like dogs"처럼 말 속에 나온 것을 기억합니다. 모모를 따라 한 말(echo)에 있던 것은 빼고
+// → 새로 꺼낸 것들의 id
 export function overhear(text, echo = '') {
   const has = (t, n) => ` ${t} `.includes(` ${n} `), said = normalize(text), copy = normalize(echo);
-  for (const [id, names] of NAMES) if (names.some((n) => has(said, n)) && !names.some((n) => has(copy, n))) remember(id);
+  const found = NAMES.filter(([, names]) => names.some((n) => has(said, n)) && !names.some((n) => has(copy, n))).map(([id]) => id);
+  found.forEach(remember);
+  return found;
 }
 export const isNew = (key) => !told.has(key);
 export const tell = (key) => { told.add(key); };

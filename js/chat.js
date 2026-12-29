@@ -16,13 +16,13 @@ const paintOf = (w) => COLORED.find(([pic]) => pic === w.art)?.[1];
 const wordOf = (pic) => [...byTheme('food'), ...byTheme('animals'), ...byTheme('sky')].find((w) => w.art === pic)?.id;
 
 // 질문: { key, ask(녹음), ko, art·n(그림), answers(없으면 아무 말이나), right, wrong(답), reply(답), act(답), then(답) → 이어질 질문들, thing(무엇 이야기인지) }
-// key는 녹음 이름이고, 무엇에 대해 묻는지는 @ 뒤에 붙입니다 ("q-color@frog")
+// free: 정해진 답이 아니어도 그대로 받아 줍니다. key는 녹음 이름이고, 무엇에 대해 묻는지는 @ 뒤에 붙입니다 ("q-color@frog")
 const KINDS = {
   like(id) {
     const q = ASKS.find((x) => x.food === id), loves = q.act !== 'no';
     return { ko: q.ko, answers: YESNO, reply: (a) => [!a ? 'okay-no' : yes(a) ? (loves ? 'me-too' : 'you-like-it') : loves ? 'okay-no' : 'me-neither'], act: (a) => (yes(a) ? 'munch' : 'wave'), then: (a) => [yes(a) ? `q-yummy@${id}` : 'q-eat'] };
   },
-  what: (id) => ({ ko: '어떤 소리를 낼까요? 흉내 내 봐요!', reply: (a) => [a ? `wow-${id}` : `said-${id}`], act: () => 'jump' }),
+  what: (id) => ({ ko: '어떤 소리를 낼까요? 흉내 내 봐요!', free: true, answers: [{ id: 'yes', en: SOUNDS.find((s) => s.id === id).s, hear: SOUNDS.find((s) => s.id === id).hear }], reply: (a) => [a ? `wow-${id}` : `said-${id}`], act: () => 'jump' }),
   size(id) {
     const { size } = PETS.find((p) => p.id === id);
     return { ko: '클까요, 작을까요?', answers: SIZES.map(named), right: size, wrong: (a) => `z-${a}`, reply: (a) => [a === size ? `sized-${id}` : `z-${size}`], act: () => 'jump' };
@@ -71,52 +71,55 @@ export function on(id) {
 }
 const sounds = (not) => SOUNDS.filter((s) => s.id !== not).map((s) => `says-${s.id}`);
 export const PERSONAL = ['q-animal', 'q-eat', 'q-likecolor', 'q-how', 'q-old', 'can-jump', 'can-dance', 'can-fly']; // 누구에게나 물어볼 수 있는 말
-const SMALL = [...PERSONAL, 'q-trick', 'q-where'], GENTLE = ['q-animal', 'q-likecolor', 'q-eat'];
+const SMALL = [...PERSONAL, 'q-trick', 'q-where'], GENTLE = ['q-animal', 'q-likecolor', 'q-eat'], CALM = [...GENTLE, 'q-how', 'q-old'];
 // 아이가 모모에게 물어봤으면 "너는?" 하고 되묻습니다
 const MIRROR = { how: 'q-how', old: 'q-old', color: 'q-likecolor', jump: 'can-jump', dance: 'can-dance', fly: 'can-fly' };
 const FEEL = { 'feel-happy': ['q-happy'], 'feel-sleepy': ['q-sleepy'], 'feel-hungry': ['q-eat'], hello: ['q-how'] };
 
 // 오늘 안 한 질문을 먼저. 다 했으면 방금 하지 않은 것 가운데서
 const lately = [];
-const pick = (...groups) => {
-  const lists = groups.filter((g) => g?.length);
-  const key = lists.map((g) => one(g.filter(isNew))).find(Boolean) || one(lists.flat().filter((k) => !lately.includes(k)));
+const pick = (now, ...groups) => {
+  const lists = groups.filter(Boolean).map((g) => g.filter((k) => k.split('@')[0] !== now)).filter((g) => g.length); // 방금 한 말은 바로 또 하지 않습니다
+  const key = lists.map((g) => one(g.filter(isNew))).find(Boolean) || lists.map((g) => one(g.filter((k) => !lately.includes(k)))).find(Boolean) || one(lists.flat());
   return key ? question(key) : null;
 };
 // 물어본 것을 적어 둡니다. "Who says, moo?"를 했으면 "What does a cow say?"는 이미 아는 것
 export function asked(key) {
-  for (const k of [key, key.replace(/^says-/, 'what-'), key.replace(/^what-/, 'says-'), key.replace(/^q-happy$/, 'can-dance')]) tell(k);
-  lately.unshift(key);
-  lately.length = Math.min(lately.length, 6);
+  const same = [...new Set([key, key.replace(/^says-/, 'what-'), key.replace(/^what-/, 'says-'), key.replace(/^q-happy$/, 'can-dance')])];
+  same.forEach(tell);
+  lately.unshift(...same);
+  lately.length = Math.min(lately.length, 8);
 }
 // 방금 말한 문장에서 시작하는 질문 → 질문 | null
 export function askOn(s) {
   const [kind, own] = [s.id.split('-')[0], s.id.slice(4)];
   if (kind === 'ask') return MIRROR[own] ? { ...question(MIRROR[own]), lead: ['about-you'] } : s.word ? { ...question(`like-${s.word}`), lead: ['about-you'] } : null;
-  return s.word ? pick(on(s.word).filter((k) => !(kind === 'said' && k.startsWith('what-')) && !(s.n && k.startsWith('many-')))) : null;
+  return s.word ? pick('', on(s.word).filter((k) => !(kind === 'said' && k.startsWith('what-')) && !(s.n && k.startsWith('many-')))) : null;
 }
 // 아이의 대답 다음에 할 질문. said: 고른 답, reply: 딴 이야기를 받아 준 말, about: 아이가 꺼낸 것
 export function nextAfter({ q, said = null, reply = null, about = null }) {
   const id = reply?.id || '';
-  if (id.startsWith('sad-') || q.key === 'q-sad') return pick(q.key === 'q-sad' || id === 'sad-yes' ? [] : ['q-sad'], GENTLE); // 무섭거나 아프거나 슬플 때
+  if (said === 'sad') return question('q-sad'); // 슬프다고 하면 언제나 안아 줄지 묻습니다
+  if (id.startsWith('sad-') || q.key === 'q-sad') return pick(q.ask, q.key === 'q-sad' || id === 'sad-yes' ? [] : ['q-sad'], GENTLE); // 무섭거나 아프거나 슬플 때
   const own = id.startsWith('ans-') ? id.slice(4) : '', back = MIRROR[own] || (own.startsWith('like-') ? own : '');
   if (back && back !== q.key && isNew(back)) return { ...question(back), lead: ['about-you'] };
-  const animal = word(about || q.thing)?.theme === 'animals';
-  return pick(FEEL[id], about && about !== q.thing && on(about), !reply && q.then?.(said), said !== 'no' && q.thing && on(q.thing), animal && sounds(about || q.thing), SMALL);
+  const animal = word(about || q.thing)?.theme === 'animals', no = said === 'no' || id.endsWith('-no'); // 싫다고 한 것은 더 묻지 않습니다
+  return pick(q.ask, FEEL[id], about && about !== q.thing && on(about), !reply && q.then?.(said), !no && q.thing && on(q.thing), animal && sounds(about || q.thing), said == null && !reply ? CALM : SMALL); // 못 알아들었으면 몸 놀이는 시키지 않습니다
 }
-export const personal = () => pick(PERSONAL);
+export const personal = () => pick('', PERSONAL);
 
 let before = ''; // 바로 앞에 주고받은 말. "너는?", "그거 또"를 알아듣는 데 씁니다. 저장하지 않습니다
 const context = (q) => [textOf(q.ask), q.thing && `(They are talking about: ${word(q.thing).en}.)`, before && `(Just before: ${before})`].filter(Boolean).join(' ');
 
 // 질문 하나를 하고 대답을 받아 줍니다. 딴 이야기를 하면 그 이야기로 넘어가고, 조용하면 하지 않은 말을 지어내지 않습니다
 //  → { q, said, reply, about } (nextAfter에 그대로 넘깁니다)
-export async function follow(ui, q, { choices = [], kid } = {}) {
+// onSay(문장): 문장으로 말해 볼 차례에 그 그림을 보여 줄 때
+export async function follow(ui, q, { choices = [], kid, onSay } = {}) {
   const { mic, momo, line, signal } = ui, open = !q.answers;
   line?.set({ id: q.ask, en: textOf(q.ask) });
   preload([q.ask]);
   asked(q.key);
-  let prompt = [...(q.lead || []), q.ask], said = null, misses = 0, r;
+  let prompt = [...(q.lead || []), q.ask], said = null, misses = 0, other = 0, r;
   for (;;) {
     r = await takeTurn({ mic, momo, answers: q.answers || [], choices, prompt, again: q.ask, signal, onPlay: line?.sing, question: context(q), chat: true });
     if (r.id === 'replay') { prompt = [q.ask]; continue; }
@@ -127,19 +130,22 @@ export async function follow(ui, q, { choices = [], kid } = {}) {
       return { q, said: null, reply: r.reply, about: r.about };
     }
     said = (r.by === 'tap' ? q.answers?.find((a) => a.id === r.id)?.id : r.match?.id) ?? (open && (r.heard || r.blob) ? 'yes' : null);
-    if (said != null && q.right != null && said !== q.right && !misses++) { await say(q.wrong(said), signal); prompt = [q.ask]; continue; } // 다른 답: 그 말을 되받고 한 번 더
-    if (r.by !== 'voice' || r.blob || said != null || ++misses >= 2) break;
+    if (said != null && q.right != null && said !== q.right && !other++) { await say(q.wrong(said), signal); prompt = [q.ask]; continue; } // 다른 답: 그 말을 되받고 한 번 더
+    if (r.by !== 'voice' || r.blob || said != null || (q.free && r.heard) || ++misses >= 2) break;
     prompt = [again(r.heard), q.ask];
   }
   before = r.text ? `"${textOf(q.ask)}" - "${r.text}"` : '';
   fx('star');
   if (said != null && q.full && r.by === 'voice') { // 낱말로 대답했으면 문장으로 한 번
     const s = sentence(q.full(said));
-    if (!whole(r.guesses || [], s, full(kid)) && line) await lead(ui, s, { kid, chances: 1 });
+    if (!whole(r.guesses || [], s, full(kid)) && line) {
+      await onSay?.(s);
+      await lead(ui, s, { kid, chances: 1 });
+    }
   }
-  await Promise.all([say(said == null && r.heard ? ['nice-2'] : q.reply(said), signal), momo?.act(q.act(said))]);
+  await Promise.all([say(said == null && r.heard && !q.free ? ['nice-2'] : q.reply(said), signal), momo?.act(q.act(said))]);
   const extra = !r.about && r.more ? await Promise.race([r.more, wait(900, signal)]) : null; // 대답에 덧붙인 말("Blue! 아빠 차!")
-  return { q, said, reply: null, about: r.about || extra?.about || null };
+  return { q, said, reply: null, about: r.about || extra?.about || null, quiet: r.by === 'voice' && !r.heard };
 }
 
 // 몇 번 이어서 주고받기. show(질문): 화면에 보여 주고, 누를 수 있는 답이 있으면 돌려줍니다
@@ -147,8 +153,10 @@ export async function converse(ui, q, { turns = 2, show, kid } = {}) {
   before = '';
   for (let i = 0; q && i < turns; i++) {
     const choices = (await show?.(q)) || [];
-    const last = await follow(ui, q, { choices, kid });
+    const last = await follow(ui, q, { choices, kid, onSay: show && ((s) => show({ ...s, ask: s.id })) });
     await wait(250, ui.signal);
+    if (last.quiet) return; // 조용하면 묻기를 그만두고 다음 장면으로
+    if (last.said === 'sad') turns = Math.max(turns, i + 2); // 슬프다고 하면 꼭 안아 주고 끝냅니다
     q = i + 1 < turns ? nextAfter(last) : null;
   }
 }

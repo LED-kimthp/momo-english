@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 
 const box = new Map();
 globalThis.localStorage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) };
@@ -8,13 +9,40 @@ globalThis.matchMedia = () => ({ matches: false });
 globalThis.location = { hostname: 'test' };
 globalThis.document = { addEventListener() {}, body: { classList: { toggle() {} } } };
 const { fresh, praise, again } = await import('../js/today.js');
-const { askOn } = await import('../js/frame.js');
 const C = await import('../js/content.js');
 
 const recordings = new Map(C.clips().map(({ id, text }) => [id, text]));
 const audio = new URL('../audio/', import.meta.url);
 const pictures = new Set(readdirSync(new URL('../art/', import.meta.url)).map((name) => name.replace(/\.\w+$/, '')));
 const files = new Set(readdirSync(audio, { withFileTypes: true }).filter((file) => file.isFile()).map((file) => file.name));
+
+// 실제 대화와 문장 흐름을 쓰고, 마이크 입력과 녹음 재생만 가짜로 바꿉니다.
+const mockIO = `data:text/javascript,${encodeURIComponent(`
+  export const responses = [], turns = [], played = [];
+  export async function takeTurn(options) {
+    turns.push(options);
+    if (!responses.length) throw new Error('예정에 없던 듣기: ' + options.prompt.join(', '));
+    return responses.shift();
+  }
+  export async function say(ids) { played.push(...[ids].flat()); }
+  export function preload() {}
+  export function fx() {}
+  export function textOf(id) { return texts.get(id) || ''; }
+  export const texts = new Map();
+`)}`;
+const { responses, turns, played, texts } = await import(mockIO);
+for (const [id, line] of recordings) texts.set(id, line);
+const chatURL = new URL('../js/chat.js', import.meta.url).href;
+const frameURL = new URL('../js/frame.js', import.meta.url).href;
+const hooks = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if ([chatURL, frameURL].includes(context.parentURL) && ['./turn.js', './audio.js'].includes(specifier)) {
+      return { url: mockIO, shortCircuit: true };
+    }
+    return nextResolve(specifier, context);
+  },
+});
+const { askOn, converse, follow, nextAfter, question } = await import(chatURL).finally(() => hooks.deregister());
 
 function checkRecording(id, at, failures) {
   if (!recordings.get(id)?.trim()) failures.add(`${at} → content.js에 ${id} 없음`);
@@ -45,12 +73,12 @@ test('같은 날 여러 판에 걸쳐 모든 후보가 한 번씩 나온 뒤에�
 
 // 소리 ID처럼 생긴 낱말 중 UI, 이벤트, 상태, 효과음에 쓰이는 것들입니다.
 const otherStrings = new Set(`
-  abort animals answer aria-label art arrive auto away b back-can back-times balloon boing both bubble burp burst
+  abort animals ans- answer aria-label art arrive ask ask- auto away b back-can back-times balloon boing both bubble burp burst
   button card chat choice chosen click crew cry dance dance1 digit dim div dock dock-mic eaten empty en fly food
-  forwards give go gone happy hear held hidden hide hop hug hungry img jump jump1 ko line likec- munch name next
-  no none p question-pics paint pic picked plate pointercancel pointerdown pointermove pointerup pop pulse quiet replay reveal sad
-  said- says shadow shake size size- sizes skip sky sleepy small span squish star stopped stretch table tada tap taps
-  tiny tray voice wave waving-hand whoosh yes ask-
+  forwards give go gone happy hear held hidden hide hop hug hungry img jump jump1 ko line like- likec- many- munch name next
+  no none number p q question-pics paint pic picked plate pointercancel pointerdown pointermove pointerup pop pulse quiet replay reveal sad sad-
+  said said- says says- shadow shake share size size- sizes skip sky sleepy small span squish star stopped stretch table tada tap taps
+  tiny tray voice wave waving-hand what- whoosh yes yummy
 `.trim().split(/\s+/));
 
 const words = (items) => items.map(({ id }) => id);
@@ -58,6 +86,7 @@ const foods = words(C.byTheme('food'));
 const foodQuestions = words(C.ASKS.filter((q) => q.food));
 const questions = words(C.ASKS);
 const pets = words(C.PETS);
+const animals = words(C.byTheme('animals'));
 const colors = words(C.COLORS);
 const picturedColors = [...new Set(C.COLORED.map(([, id]) => id))];
 const sounds = words(C.SOUNDS);
@@ -139,26 +168,46 @@ const substitutions = {
     'yummy-${id}': prefixed('yummy', yesNo),
     'z-${z.id}': prefixed('z', words(C.SIZES)),
   },
-  'frame.js': {
-    'ask-${t.id}': prefixed('ask', words(C.TRICKS)),
-    'can-${trick.id}': prefixed('can', words(C.TRICKS)),
-    'itc-${paint[1]}': prefixed('itc', picturedColors),
-    'like-${food.food}': prefixed('like', foods),
-    'q-color-${w.id}': [], // fresh의 기억 키
-    'said-${pet.id}': prefixed('said', pets),
-    'size-${pet.id}': prefixed('size', pets),
-    'sized-${pet.id}': prefixed('sized', pets),
-    'what-${pet.id}': prefixed('what', pets),
-    'wow-${pet.id}': prefixed('wow', pets),
-    'z-${pet.size}': prefixed('z', words(C.SIZES)),
-    'z-${r.match.id}': prefixed('z', words(C.SIZES)),
+  'chat.js': {
+    '${id}-${a || \'no\'}': [...moods, 'share', 'yummy'].flatMap((id) => prefixed(id, yesNo)),
+    'ans-${a}': prefixed('ans', words(C.TRICKS)),
+    'c-${a}': prefixed('c', colors),
+    'can-${a}': prefixed('can', words(C.TRICKS)),
+    'cnt-${a}': prefixed('cnt', quantities),
+    'feel-${a}': prefixed('feel', words(C.FEELINGS)),
+    'itc-${c}': prefixed('itc', picturedColors),
+    'its-${a}': prefixed('its', animals),
+    'like-${a}': prefixed('like', foods),
+    'like-${id}': prefixed('like', foods),
+    'like-${s.word}': prefixed('like', foods),
+    'likec-${a}': prefixed('likec', colors),
+    'many-${id}': prefixed('many', words(C.COUNTABLE)),
+    'n-${n}-${id}': counted('n', quantities, words(C.COUNTABLE)),
+    'old-${a}': prefixed('old', C.AGES),
+    'q-${a}': prefixed('q', moods),
+    'q-color@${id}': ['q-color'],
+    'q-share@${id}': ['q-share'],
+    'q-yummy@${a}': ['q-yummy'],
+    'q-yummy@${id}': ['q-yummy'],
+    'said-${id}': prefixed('said', sounds),
+    'says-${s.id}': prefixed('says', sounds),
+    'size-${id}': prefixed('size', pets),
+    'sized-${id}': prefixed('sized', pets),
+    'too-${a}': prefixed('too', pets),
+    'w-${a}': prefixed('w', animals),
+    'want-${a}': prefixed('want', foods),
+    'what-${id}': prefixed('what', pets),
+    'wow-${id}': prefixed('wow', pets),
+    'yummy-${a}': prefixed('yummy', yesNo),
+    'z-${a}': prefixed('z', words(C.SIZES)),
+    'z-${size}': prefixed('z', words(C.SIZES)),
   },
 };
 
 test('놀이 소스의 문장 ID와 템플릿마다 등록된 녹음 파일이 있다', () => {
   const sources = readdirSync(new URL('../js/games/', import.meta.url))
     .filter((file) => file.endsWith('.js')).map((file) => `games/${file}`);
-  sources.push('frame.js', 'name.js');
+  sources.push('frame.js', 'chat.js', 'name.js');
   const failures = new Set();
   for (const file of sources) {
     const source = readFileSync(new URL(`../js/${file}`, import.meta.url), 'utf8');
@@ -169,7 +218,7 @@ test('놀이 소스의 문장 ID와 템플릿마다 등록된 녹음 파일이 �
     for (const { 0: token, index } of source.matchAll(tokens)) {
       const value = token.slice(1, -1);
       const at = () => `js/${file}:${source.slice(0, index).split('\n').length}`;
-      if (token.startsWith('`') && /^[a-z0-9-]*(?:\$\{[^}]+\}[a-z0-9-]*)+$/.test(value)) {
+      if (token.startsWith('`') && /^[a-z0-9@-]*(?:\$\{[^}]+\}[a-z0-9@-]*)+$/.test(value)) {
         found.add(value);
         if (!Object.hasOwn(expansions, value)) failures.add(`${at()} → 템플릿의 가능한 값을 등록해 주세요: ${token}`);
         else for (const id of expansions[value]) checkRecording(id, at(), failures);
@@ -192,43 +241,178 @@ test('놀이 소스의 문장 ID와 템플릿마다 등록된 녹음 파일이 �
   assert.deepEqual([...failures], []);
 });
 
-test('이어 묻는 모든 질문에서 가능한 답과 침묵을 각각 받아 준다', (t) => {
-  // 후보는 한 문장에 최대 세 가지입니다. 셔플의 앞 두 추첨을 모두 바꿔
-  // 이미 물어본 질문들도 빠짐없이 골라 봅니다.
-  let rolls = [];
-  const draws = [0, 0.4, 0.8];
-  t.mock.method(Math, 'random', () => rolls.shift() ?? 0);
+const coloredWords = C.WORDS.filter((w) => C.COLORED.some(([art]) => art === w.art));
+const questionCases = [
+  [prefixed('like', foods), yesNo],
+  [prefixed('what', pets), ['yes']],
+  [prefixed('size', pets), words(C.SIZES)],
+  [prefixed('says', sounds), animals],
+  [prefixed('many', words(C.COUNTABLE)), quantities],
+  [prefixed('can', words(C.TRICKS)), yesNo],
+  [['q-how'], words(C.FEELINGS)],
+  [prefixed('q', moods), yesNo],
+  [['q-eat'], foods],
+  [foods.flatMap((id) => [`q-yummy@${id}`, `q-share@${id}`]), yesNo],
+  [['q-animal'], animals],
+  [['q-likecolor', ...coloredWords.map(({ id }) => `q-color@${id}`)], colors],
+  [['q-old'], C.AGES],
+  [['q-trick'], words(C.TRICKS)],
+  [['q-where'], null],
+].flatMap(([keys, ids]) => keys.map((key) => ({ key, ids })));
+
+test('문장에서 시작할 수 있는 질문을 빠짐없이 고르고 녹음을 확인한다', (t) => {
+  let roll = 0;
+  t.mock.method(Math, 'random', () => roll);
   const seenQuestions = new Set();
   const failures = new Set();
-  const claimsAnAnswer = /^\s*(?:yes|no)[!.?,]|\b(?:me too|me neither|good job|you (?:said|like|got it)|i heard you|that's right|you're right)\b/i;
   for (const s of C.SENTENCES) {
-    const seen = new Set();
-    for (let pass = 0; pass < 2; pass++) for (const first of draws) for (const second of draws) {
-      rolls = [first, second];
+    for (let i = 0; i < 12; i++) {
+      // 후보가 1~4개인 목록에서 모든 위치를 한 번 이상 고릅니다.
+      roll = (i + 0.5) / 12;
       const q = askOn(s);
-      if (!q || seen.has(q.ask)) continue;
-      seen.add(q.ask);
-      seenQuestions.add(q.ask);
-      const at = `${s.id} → ${q.ask}`;
-      checkRecording(q.ask, at, failures);
-      for (const answer of [...(q.answers ? words(q.answers) : ['yes']), null]) {
-        const reply = q.reply(answer);
-        if (!Array.isArray(reply) || (answer !== null && !reply.length) || reply.some((id) => typeof id !== 'string' || !id)) {
-          failures.add(`${at} (${answer}) → 대답 없음`);
-          continue;
-        }
-        for (const id of reply) {
-          checkRecording(id, `${at} (${answer})`, failures);
-          const text = recordings.get(id);
-          if (answer === null && claimsAnAnswer.test(text ?? '')) failures.add(`${q.ask} (침묵) → ${id}: ${text}`);
-        }
-      }
+      if (!q) continue;
+      seenQuestions.add(q.key);
+      for (const id of [q.ask, ...(q.lead ?? [])]) checkRecording(id, `${s.id} → ${q.key}`, failures);
     }
   }
   assert.deepEqual([...seenQuestions].sort(), [
     ...prefixed('what', pets), ...prefixed('size', pets), ...prefixed('like', foods),
-    ...prefixed('can', words(C.TRICKS)), 'q-color',
+    ...prefixed('can', words(C.TRICKS)), ...prefixed('many', words(C.COUNTABLE)),
+    ...coloredWords.map(({ id }) => `q-color@${id}`), 'q-how', 'q-old', 'q-likecolor',
   ].sort());
+  assert.deepEqual([...failures], []);
+});
+
+const silence = { by: 'voice', heard: false };
+const unknown = { by: 'voice', heard: true, text: 'zibble', guesses: ['zibble'] };
+const voice = (id) => ({ by: 'voice', heard: true, match: { id } });
+
+function script(...input) {
+  responses.splice(0, responses.length, ...input);
+  turns.length = played.length = 0;
+  const acts = [];
+  return { acts, ui: { signal: new AbortController().signal, momo: { act: (id) => acts.push(id) } } };
+}
+
+async function playQuestion(q, ...input) {
+  const { ui, acts } = script(...input);
+  const result = await follow(ui, q);
+  assert.equal(responses.length, 0, `${q.key} → 예정한 듣기 횟수`);
+  assert.deepEqual(turns[0].prompt, [...(q.lead ?? []), q.ask], q.key);
+  assert.equal(turns[0].chat, true, q.key);
+  return { result, prompts: turns.map(({ prompt }) => prompt), audio: [...played], acts };
+}
+
+function checkReply(ids, at, failures, { required = true, neutral = false } = {}) {
+  const claimsAnAnswer = /^\s*(?:yes|no)[!.?,]|\b(?:me too|me neither|good job|you (?:said|like|got it)|i heard you|that's right|you're right)\b/i;
+  if (required && !ids.length) failures.add(`${at} → 대답 없음`);
+  for (const id of ids) {
+    checkRecording(id, at, failures);
+    const line = recordings.get(id) ?? '';
+    if (neutral && claimsAnAnswer.test(line)) failures.add(`${at} → ${id}: ${line}`);
+  }
+}
+
+test('모든 대화 질문이 가능한 답, 침묵, 딴 이야기, 못 알아들은 말을 받아 준다', async (t) => {
+  let roll = 0;
+  t.mock.method(Math, 'random', () => roll);
+  const keys = new Set(questionCases.map(({ key }) => key));
+  const sideReply = C.REPLIES.find(({ id }) => id === 'hello');
+  assert.ok(sideReply);
+  const failures = new Set();
+  for (const { key, ids } of questionCases) {
+    // 개수 질문은 화면에 나올 수 있는 개수를 모두 확인합니다.
+    for (const n of key.startsWith('many-') ? quantities : [1]) {
+      roll = (n - 0.5) / quantities.length;
+      const q = question(key);
+      const at = q.n ? `${key} (${q.n}개)` : key;
+      assert.deepEqual(q.answers ? words(q.answers) : null, ids, at);
+      assert.equal(q.n ?? n, n, at);
+      checkRecording(q.ask, at, failures);
+      for (const id of [...(ids ?? ['yes']), null]) {
+        const label = `${at} (${id ?? '침묵'})`;
+        const replyIds = q.reply(id);
+        assert.ok(Array.isArray(replyIds) && replyIds.every((clip) => typeof clip === 'string' && clip), label);
+        const wrong = id != null && q.right != null && id !== q.right;
+        const heard = ids ? voice(id) : { by: 'voice', heard: true, text: 'hello' };
+        const input = id == null ? [silence, silence] : wrong ? [heard, heard] : [heard];
+        const run = await playQuestion(q, ...input);
+        assert.deepEqual(run.result, { q, said: id, reply: null, about: null, quiet: id == null }, label);
+        if (wrong) {
+          assert.deepEqual(run.prompts[1], [q.ask], label);
+          assert.equal(run.audio[0], q.wrong(id), label);
+          const corrected = await playQuestion(q, heard, voice(q.right));
+          assert.equal(corrected.result.said, q.right, label);
+          assert.deepEqual(corrected.prompts[1], [q.ask], label);
+          checkReply(corrected.audio.slice(1), `${label} → ${q.right}`, failures);
+        }
+        const sad = key === 'q-how' && id === 'sad';
+        checkReply(run.audio.slice(wrong ? 1 : 0), label, failures, { required: id != null && !sad, neutral: id == null });
+        if (wrong) checkRecording(run.audio[0], label, failures);
+        if (id == null) assert.ok(['louder', 'your-turn'].includes(run.prompts[1][0]) && run.prompts[1][1] === q.ask, label);
+        assert.deepEqual(run.acts, [q.act(id)], label);
+        const next = q.then?.(id) ?? [];
+        assert.ok(next.every((candidate) => keys.has(candidate)), `${label} → ${next.join(', ')}`);
+        if (sad) assert.ok(next.includes('q-sad'), label); // 바로 안아 줄지 묻습니다.
+      }
+
+      const side = await playQuestion(q, { ...unknown, reply: sideReply, about: 'train' });
+      assert.deepEqual(side.result, { q, said: null, reply: sideReply, about: 'train' }, at);
+      assert.deepEqual(side.audio, [sideReply.id], at);
+      assert.deepEqual(side.acts, [sideReply.act], at);
+      checkReply(side.audio, `${at} (딴 이야기)`, failures);
+
+      // 자유 질문은 정해진 낱말 없이도 말소리만 들리면 받아 줍니다.
+      const fixed = ids && !q.free;
+      const missed = await playQuestion(q, ...(fixed ? [unknown, unknown] : [unknown]));
+      assert.deepEqual(missed.result, { q, said: ids ? null : 'yes', reply: null, about: null, quiet: false }, at);
+      if (fixed) {
+        assert.ok(['again-1', 'again-2'].includes(missed.prompts[1][0]) && missed.prompts[1][1] === q.ask, at);
+        assert.deepEqual(missed.audio, ['nice-2'], at);
+      }
+      checkReply(missed.audio, `${at} (못 알아들은 말)`, failures, { neutral: !!ids });
+    }
+  }
+  assert.deepEqual([...failures], []);
+});
+
+test('converse는 다음 질문이 있어도 지정한 횟수만 묻는다', async (t) => {
+  t.mock.method(Math, 'random', () => 0);
+  for (const [limit, count] of [[0, 0], [1, 1], [undefined, 2], [4, 4]]) {
+    const { ui } = script(...Array.from({ length: count }, () => ({ by: 'auto' })));
+    const asked = [];
+    const choices = [];
+    await converse(ui, question('q-old'), { turns: limit, show(q) { asked.push(q); return choices; } });
+    assert.equal(asked.length, count);
+    assert.equal(turns.length, count);
+    assert.equal(responses.length, 0);
+    for (const [i, q] of asked.entries()) {
+      assert.equal(turns[i].prompt.at(-1), q.ask);
+      assert.equal(turns[i].choices, choices);
+      if (i) assert.notEqual(q.ask, asked[i - 1].ask);
+    }
+    if (count) assert.ok(nextAfter({ q: asked.at(-1) }), '계속 물을 수 있어도 설정한 횟수에서 끝나요');
+  }
+});
+
+test('딴 이야기로 주제가 바뀌어도 같은 녹음 질문을 잇따라 하지 않는다', async (t) => {
+  t.mock.method(Math, 'random', () => 0);
+  const reply = C.REPLIES.find(({ id }) => id === 'its-bear');
+  assert.ok(reply);
+  const { ui } = script({ by: 'voice', heard: true, text: 'a bear', reply, about: 'bear' }, { by: 'auto' });
+  const asked = [];
+  await converse(ui, question('q-color@tree'), { turns: 2, show(q) { asked.push(q.key); } });
+  assert.equal(asked.length, 2);
+  assert.notEqual(turns[0].prompt.at(-1), turns[1].prompt.at(-1), asked.join(' → '));
+});
+
+test('마지막 질문에서도 슬프다는 대답을 받아 준다', async () => {
+  const { ui, acts } = script(voice('sad'), voice('yes'));
+  await converse(ui, question('q-how'), { turns: 1 });
+  assert.deepEqual(turns.map(({ again }) => again), ['q-how', 'q-sad']); // 안아 줄지 묻고 끝냅니다
+  assert.ok(played.length > 0 || acts.includes('hug'), 'q-how → sad: 마지막 차례에 말을 받아 주거나 안아 주어야 해요');
+  const failures = new Set();
+  checkReply(played, 'q-how (마지막 차례에 sad)', failures, { required: false });
   assert.deepEqual([...failures], []);
 });
 

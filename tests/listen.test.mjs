@@ -34,10 +34,22 @@ test('확실한 말은 450ms, 같은 글이 다시 와도 더 기다리지 않�
   tick(300);
   r.result(' cat ');
   tick(149);
-  assert.equal(r.aborts, 0);
+  assert.equal(r.stops, 0);
   tick(1);
+  assert.equal(r.stops, 1);
+  assert.equal(r.aborts, 0);
+  tick(900);
   assert.equal(r.aborts, 1);
   assert.deepEqual(await result, { heard: true, match: { id: 'cat', score: 1 }, text: 'cat', guesses: ['cat'] });
+});
+
+test('알아들은 말 뒤에 붙은 말까지 마저 받아 적는다', async (t) => {
+  const { r, result, tick } = start(t);
+  r.result('cat');
+  tick(450);
+  assert.equal(r.stops, 1);
+  r.result('cat but not today', true);
+  assert.equal((await result).text, 'cat but not today');
 });
 
 test('짧은 말은 글이 바뀔 때마다 마지막 글에서 1100ms를 기다린다', async (t) => {
@@ -46,9 +58,10 @@ test('짧은 말은 글이 바뀔 때마다 마지막 글에서 1100ms를 기다
   tick(1000);
   r.result('dog please');
   tick(1099);
-  assert.equal(r.aborts, 0);
+  assert.equal(r.stops, 0);
   tick(1);
-  assert.equal(r.aborts, 1);
+  assert.equal(r.stops, 1);
+  tick(900);
   assert.equal((await result).text, 'dog please');
 });
 
@@ -57,9 +70,10 @@ test('문장이 아직이면 1500ms, 문장이 충분하면 450ms를 기다린�
   const { r, result, tick } = start(t, options);
   r.result('cat');
   tick(1499);
-  assert.equal(r.aborts, 0);
+  assert.equal(r.stops, 0);
   tick(1);
-  assert.equal(r.aborts, 1);
+  assert.equal(r.stops, 1);
+  tick(900);
   assert.equal((await result).text, 'cat');
 
   const complete = listen({ answers, ...options });
@@ -79,7 +93,7 @@ for (const [name, speechAt, stopAt] of [
   ['말소리부터 2500ms', 2000, 4500],
   ['말소리가 늦게 나도 말소리부터 2500ms', 5499, 7999],
 ]) {
-  test(`${name}에 멈추고, 끝났다는 소식이 없으면 1200ms 뒤에 마친다`, async (t) => {
+  test(`${name}에 멈추고, 끝났다는 소식이 없으면 900ms 뒤에 마친다`, async (t) => {
     const { r, result, tick } = start(t);
     if (speechAt !== null) {
       tick(speechAt);
@@ -89,7 +103,7 @@ for (const [name, speechAt, stopAt] of [
     assert.equal(r.stops, 0);
     tick(1);
     assert.equal(r.stops, 1);
-    tick(1199);
+    tick(899);
     assert.equal(r.aborts, 0);
     tick(1);
     assert.equal(r.aborts, 1);
