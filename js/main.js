@@ -10,7 +10,7 @@ import * as feed from './games/feed.js';
 import * as pop from './games/pop.js';
 import * as pals from './games/pals.js';
 import { badge, kids } from './crew.js';
-import { scenery } from './scenery.js';
+import { book, doorFace, doorSet, rosette, scenery, ticket } from './scenery.js';
 import { askMic, missing } from './speech.js';
 import { askCamera } from './eyes.js';
 import { auto, isGo, micButton, takeTurn } from './turn.js';
@@ -84,7 +84,7 @@ async function reward(name, room, signal) {
   const word = h('p', { class: 'en', lang: 'en' });
   const ko = h('p', { class: 'ko' });
   const next = h('div', { class: 'row', hidden: true });
-  const el = h('div', { class: 'reward' }, h('div', { class: 'burst-bg' }), h('div', { class: 'prize' }, gift, word, state.set.korean && ko), next, momo.el);
+  const el = h('div', { class: 'reward' }, h('div', { class: 'prize' }, rosette(), gift, word, state.set.korean && ko), next, momo.el);
   room.replaceChildren(el);
   const team = kids();
   if (team.length) el.append(h('div', { class: 'crew cheer' }, team.map(badge)));
@@ -131,11 +131,17 @@ async function reward(name, room, signal) {
   next.hidden = false;
 }
 
+// 줄에 매단 글자 깃발
+const garland = (text) => h('span', { 'aria-hidden': 'true', html: '<svg class="string" viewBox="0 0 100 20" preserveAspectRatio="none"><path d="M-14-22L0 0Q50 30 100 0L114-22" vector-effect="non-scaling-stroke"/></svg>' },
+  [...text].map((c, i, all) => { const t = (i + .5) / all.length; return h('b', { style: { '--sag': (4 * t * (1 - t)).toFixed(2), '--lean': `${((.5 - t) * 9).toFixed(1)}deg` } }, h('i', {}, c)); }));
+
 async function home(root, { signal }) {
   const momo = createMomo(signal);
   const door = (name, title, inside) => {
     const el = h('button', { class: `door ${name}`, 'data-go': name },
-      h('span', { class: 'arch' }, h('span', { class: 'inside' }, inside), h('span', { class: 'leaf' }, h('i'))),
+      h('span', { class: 'arch' }, // 작은 극장: 안쪽 무대, 인형, 양쪽으로 걷히는 막, 앞면
+        h('span', { class: 'well' }, h('span', { class: 'set', html: doorSet(name) }), h('span', { class: 'inside' }, inside), h('span', { class: 'leaf' }, h('i')), h('span', { class: 'leaf two' }, h('i'))),
+        h('span', { class: 'face', html: doorFace(name) })),
       h('span', { class: 'sign' }, title));
     el.addEventListener('click', async () => {
       if (root.dataset.leaving) return;
@@ -166,7 +172,7 @@ async function home(root, { signal }) {
 
   const team = kids();
   root.append(gear,
-    h('h1', { class: 'title' }, h('span', {}, '모모랑'), ' ', h('span', {}, '영어놀이')),
+    h('h1', { class: 'title', 'aria-label': '모모랑 영어놀이' }, garland('모모랑'), ' ', garland('영어놀이')),
     ...(team.length ? [h('div', { class: 'crew house' }, team.map(badge))] : []), // append는 false도 글자로 적습니다
     h('div', { class: 'yard' },
       h('div', { class: 'doors' },
@@ -176,7 +182,7 @@ async function home(root, { signal }) {
         door('pop', '풍선 팡팡', art('balloon'))),
       h('div', { class: 'front' }, momo.el,
         h('button', { class: 'book', onclick: (e) => { fx('tap'); go('stickers', e.currentTarget); } },
-          h('span', { class: 'fan' }, (n ? state.stickers.slice(-3).map((s) => art(stickers.artOf(s.id))) : [art('star')])),
+          h('span', { class: 'fan', html: book }, (n ? state.stickers.slice(-3).map((s) => art(stickers.artOf(s.id))) : [art('star')])),
           h('span', { class: 'sign' }, `스티커 나라 ${n}`)))));
   momo.el.addEventListener('click', () => { momo.act('jump').catch(() => {}); fx('boing'); });
   preload(['go-say', 'go-talk', 'go-feed', 'go-pop', 'go-stickers']);
@@ -212,8 +218,8 @@ async function home(root, { signal }) {
     }
     await say('again-no', signal);
   }
-  const more = h('button', { class: 'play-all', html: PLAY });
-  more.append('이어서 놀기');
+  const more = h('button', { class: 'play-all', html: ticket() + PLAY });
+  more.append(h('span', {}, '이어서 놀기'));
   more.addEventListener('click', () => { encores = 0; newShow(); fx('star'); go('home'); });
   addEventListener('keydown', (e) => { if (isGo(e)) { e.preventDefault(); more.click(); } }, { signal });
   root.append(more);
@@ -242,7 +248,7 @@ const found = findHelper();
 // 브라우저는 한 번 누른 뒤에야 소리를 낼 수 있어서 시작 단추가 필요합니다.
 async function start(root, momo, signal) {
   root.classList.add('waiting');
-  const btn = h('button', { class: 'start' }, h('span', { html: PLAY }), '시작');
+  const btn = h('button', { class: 'start', html: ticket() }, h('span', { html: PLAY }), h('span', {}, '시작'));
   const ua = navigator.userAgent;
   const inApp = /KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\//i.test(ua);
   const kakao = /KAKAOTALK/i.test(ua);
