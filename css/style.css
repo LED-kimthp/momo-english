@@ -12,6 +12,11 @@
   --kr: Jua, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --en: Andika, "Comic Sans MS", sans-serif; /* ɑ, ɡ 모양이 손글씨와 같은 읽기용 글꼴 */
   --u: min(1vw, 1.5vh);
+  /* 종이 극장: 빛은 왼쪽 위에서 듭니다. 종이가 떠 있는 높이에 따라 그림자가 셋 */
+  --lift-1: 0 .15vmin 0 rgb(50 27 65 / .10), 0 .6vmin 1.4vmin rgb(50 27 65 / .14);
+  --lift-2: 0 .3vmin 0 rgb(50 27 65 / .12), 0 1.4vmin 3vmin rgb(50 27 65 / .20);
+  --lift-3: 0 .4vmin 0 rgb(50 27 65 / .14), 0 2.4vmin 5vmin rgb(50 27 65 / .26);
+  --edge: inset 0 .3vmin 0 rgb(255 255 255 / .75);
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
