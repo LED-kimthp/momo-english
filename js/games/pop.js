@@ -4,7 +4,7 @@
 //  3) "Guess! What is it?" 그림자를 맞히고 "It's a rocket!" 하고 말합니다. 아이가 아까 꺼낸 것이 나오기도 합니다
 //  4) 거기서 대화가 이어집니다: "Do you like pizza?", "What does a cow say?"
 // 둘이 놀 때는 한 아이가 터뜨리고, 친구가 맞힙니다. 마지막에는 함께 "Pop, pop, balloons!"
-import { h, art, topBar, one, wait, bump, calm } from '../ui.js';
+import { art, h, topBar, bump, calm, one, picture, wait } from '../ui.js';
 import { COLORS, LETTERS, SOUNDS, WORDS, byTheme, color, sentence } from '../content.js';
 import { state, tried } from '../store.js';
 import { say, preload, fx, textOf } from '../audio.js';
@@ -16,7 +16,6 @@ import { askOn, converse } from '../chat.js';
 import { encore, recall } from '../encore.js';
 import { answerBack, full, lead } from '../frame.js';
 import { whole } from '../match.js';
-import { picture } from './say.js';
 import { auto, micButton, takeTurn } from '../turn.js';
 
 const ROUNDS = 3; // 그리고 마지막에 다 함께 한 판

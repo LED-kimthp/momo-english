@@ -1,4 +1,4 @@
-// 한 번 더 말하는 무대(js/encore.js) 점검: 무대마다 실제 속도로 끝까지 가는지, 얼마나 걸리는지 봅니다.
+// 한 번 더 말하는 무대(js/encore.js)와 카메라 놀이(splash) 점검: 실제 속도로 끝까지 가는지, 얼마나 걸리는지 봅니다.
 //   node tests/stages.mjs [스크린샷 폴더] [무대 이름 앞부분]
 // 목소리는 가짜, 카메라는 크롬이 만든 시험 화면입니다.
 import fs from 'node:fs';
@@ -7,9 +7,9 @@ import { openChrome, wait } from './chrome.mjs';
 
 const [shots, match = ''] = process.argv.slice(2);
 if (shots) fs.mkdirSync(shots, { recursive: true });
-const PLAY = { dub: 'its-frog', rewind: 'its-duck', rocket: 'its-rocket', torch: 'its-frog', order: 'want-pizza', story: 'its-moon', copycat: 'ask-jump', train: 'its-bear', lift: 'said-cow', mirror: 'its-cat' };
+const PLAY = { splash: '', dub: 'its-frog', rewind: 'its-duck', rocket: 'its-rocket', torch: 'its-frog', order: 'want-pizza', story: 'its-moon', copycat: 'ask-jump', train: 'its-bear', lift: 'said-cow', mirror: 'its-cat' };
 const TV = [1280, 720], PHONE = [390, 844], WIDE = [844, 390];
-const CASES = Object.entries(PLAY).flatMap(([id, line]) => [[id, line, TV, 'good'], [id, line, PHONE, 'quiet'], [id, line, WIDE, 'none']]).filter(([id]) => id.startsWith(match));
+const CASES = Object.entries(PLAY).flatMap(([id, line]) => [[id, line, TV, 'good'], [id, line, PHONE, 'quiet'], [id, line, WIDE, 'none']]).filter(([id, , size]) => id.startsWith(match) && (id !== 'splash' || size === TV)); // 놀이 하나를 통째로 보는 것은 큰 화면에서만 (다른 화면은 session.mjs)
 
 function pretend(how) {
   localStorage.setItem('momo-english-1', JSON.stringify({ metName: true, kids: [{ name: '하나', pal: 'rabbit', level: 'grow', met: true, words: {} }, { name: '두리', pal: 'lion', level: 'grow', met: true, words: {} }], set: { auto: true, music: false } }));
@@ -19,7 +19,7 @@ function pretend(how) {
   const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
   navigator.mediaDevices.getUserMedia = async (c) => { if (how === 'none' && c.audio) throw new DOMException('no mic', 'NotFoundError'); return real(c); };
   globalThis.SpeechRecognition = globalThis.webkitSpeechRecognition = class {
-    start() { this.t = setTimeout(() => { if (how === 'quiet') { this.onerror?.({ error: 'no-speech' }); this.onend?.(); return; } this.onspeechstart?.(); this.onresult?.({ results: [Object.assign([{ transcript: globalThis.__line, confidence: 0.9 }], { isFinal: true })] }); this.onend?.(); }, how === 'quiet' ? 2500 : 1100); }
+    start() { this.t = setTimeout(() => { if (how === 'quiet') { this.onerror?.({ error: 'no-speech' }); this.onend?.(); return; } this.onspeechstart?.(); this.onresult?.({ results: [Object.assign([{ transcript: document.querySelector('.tank .order .line')?.textContent || globalThis.__line, confidence: 0.9 }], { isFinal: true })] }); this.onend?.(); }, how === 'quiet' ? 2500 : 1100); }
     stop() { clearTimeout(this.t); this.onend?.(); }
     abort() { clearTimeout(this.t); }
   };
@@ -31,13 +31,22 @@ async function show(id, line) { // 페이지 안에서 무대 하나만 엽니�
   await unlock();
   await askMic();
   await askCamera();
-  const ac = new AbortController(), root = h('section', { class: 'room say', 'data-room': 'say' }), s = sentence(line);
-  globalThis.__line = s.en;
+  const game = id === 'splash', ac = new AbortController(), root = h('section', { class: `room ${game ? id : 'say'}`, 'data-room': game ? id : 'say' }), s = sentence(line);
+  globalThis.__line = s?.en;
   document.getElementById('stage').replaceChildren(root);
-  const crew = createCrew(root, ac.signal, 0), t = performance.now();
-  root.prepend(h('header', { class: 'top' }, crew.el));
+  const t = performance.now();
   globalThis.__done = null;
-  encore(root, s, { signal: ac.signal, crew, only: id }).then(() => { globalThis.__done = { ms: Math.round(performance.now() - t), left: document.querySelectorAll('.gadget').length }; }, (e) => { globalThis.__done = { error: e.stack }; }).finally(() => ac.abort());
+  const start = async () => {
+    if (game) { // 놀이 하나를 통째로
+      root.append((await m('js/scenery.js')).scenery(id));
+      await new Promise((finish, no) => { m('js/games/splash.js').then((g) => g.play(root, { signal: ac.signal, home() {}, finish })).catch(no); });
+      return;
+    }
+    const crew = createCrew(root, ac.signal, 0);
+    root.prepend(h('header', { class: 'top' }, crew.el));
+    await encore(root, s, { signal: ac.signal, crew, only: id });
+  };
+  start().then(() => { globalThis.__done = { ms: Math.round(performance.now() - t), left: document.querySelectorAll('.gadget').length }; }, (e) => { globalThis.__done = { error: e.stack }; }).finally(() => ac.abort());
 }
 
 const chrome = await openChrome(['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']);
@@ -50,14 +59,14 @@ await Promise.all(Array.from({ length: 6 }, async () => {
     for (let i = 0; i < 50 && !await page.ask("!!document.getElementById('stage')"); i++) await wait(100);
     await page.ask(`(${show})('${id}', '${line}')`);
     let done, n = 0, hearing = false;
-    for (const t0 = Date.now(); !done && Date.now() - t0 < 60000;) {
+    for (const t0 = Date.now(); !done && Date.now() - t0 < (id === 'splash' ? 170000 : 60000);) {
       const now = await page.ask("({ hearing: document.body.classList.contains('hearing'), done: globalThis.__done })");
       done = now.done;
       if (shots && !done && now.hearing !== hearing) { // 말할 차례마다, 그리고 말한 뒤 한 장씩
         hearing = now.hearing;
         if (!hearing) await wait(1100);
         await page.shot(path.join(shots, `${name}-${n++}${hearing ? '말할차례' : '움직임'}.jpg`));
-        if (!hearing && n >= (how === 'quiet' ? 4 : 6)) { await wait(700); await page.shot(path.join(shots, `${name}-${n++}끝.jpg`)); }
+        if (id !== 'splash' && !hearing && n >= (how === 'quiet' ? 4 : 6)) { await wait(700); await page.shot(path.join(shots, `${name}-${n++}끝.jpg`)); }
       }
       await wait(60);
     }

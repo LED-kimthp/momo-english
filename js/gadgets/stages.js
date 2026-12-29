@@ -31,7 +31,7 @@ const dub = {
           for (const x of [a, b, show]) bump(x, 'hop');
           party();
           fx('tada');
-          await momo.act('dance');
+          await momo.act('laugh');
         } else await wait(250);
       },
     };
@@ -97,7 +97,7 @@ const rocket = {
           fx('tada');
           moon.classList.add('open');
           party();
-          await momo.act('dance');
+          await momo.act('cheer');
         } else { ship.classList.remove('burning'); await wait(200); }
       },
     };
@@ -136,6 +136,7 @@ const torch = {
         twinkle.hidden = true;
         hid.classList.add('seen');
         bump(hid.firstElementChild, 'hop');
+        momo.act('surprise').catch(() => {});
         fx('star');
       },
       async step(i, { last }) {

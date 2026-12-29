@@ -47,12 +47,13 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 #stage, .room { position: fixed; inset: 0; }
 #wipe { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 50; }
 .room { display: flex; flex-direction: column; overflow: hidden; padding: calc(12px + var(--safe-t)) 16px calc(12px + var(--safe-b)); }
-.room.home { background: #7FD4F2; }
-.room.say { background: linear-gradient(#58B4F5 0 72%, #2E8FD8 72%); }
-.room.talk, .room.pals { background: linear-gradient(#3CC9A7 0 62%, #23A587 62%); }
-.room.feed { background: linear-gradient(#FFB3CF 0 66%, #E8759F 66%); }
-.room.pop { background: linear-gradient(#BFE9FF, #E9F8FF); }
-.room.stickers { background: linear-gradient(#A5E3F7 0 40%, #6FD693 40% 64%, #43BF77 64%); }
+.room.home { background: #8EDBF5; }
+.room.say { background: #C4E8FF; }
+.room.talk, .room.pals { background: #5FD6BA; }
+.room.feed { background: #FFC9DB; }
+.room.pop { background: #A9E3FB; }
+.room.stickers { background: #93DDF6; }
+.room.splash { background: #C9F3FA; }
 
 /* 위쪽 줄 ------------------------------------------------------------ */
 .top { display: flex; align-items: center; gap: 14px; position: relative; z-index: 5; min-height: 64px; }
@@ -68,93 +69,495 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .scene { flex: 1; min-height: 0; position: relative; }
 
 /* 모모 ---------------------------------------------------------------- */
-.momo { --mouth: 0; --lx: 0px; --ly: 0px; aspect-ratio: 300 / 320; position: relative; }
+/* 종이 인형입니다. .m-act 몸짓, .m-all 숨쉬기와 기울임, .m-face 얼굴.
+   각도: 귀는 0이 똑바로 위, 빼기가 바깥쪽. 팔은 0이 아래, 90이 바깥쪽, 180이 위, 빼기가 안쪽. 오른쪽은 뒤집혀 있어서 왼쪽과 같은 값을 씁니다 */
+.momo { --mouth: 0; --lx: 0px; --ly: 0px; --pop: cubic-bezier(.3, 1.6, .5, 1); aspect-ratio: 300 / 320; position: relative; }
 .momo-svg { width: 100%; height: 100%; overflow: visible; display: block; }
 .momo-svg g, .momo-svg path { transform-box: view-box; }
-.m-all { transform-origin: 150px 300px; animation: breathe 2.8s ease-in-out infinite; }
-.m-ear-l, .m-ear-r { transform-origin: 126px 106px; transform: rotate(-14deg); transition: transform .35s cubic-bezier(.3, 1.7, .5, 1); }
-.m-eye { transform-origin: 150px 154px; animation: blink 4.6s infinite; }
-.m-pupil { transform: translate(var(--lx), var(--ly)); transition: transform .12s; }
-.m-happy { opacity: 0; }
-.m-mouth { transform-origin: 150px 202px; transform: scaleY(calc(.12 + var(--mouth) * .88)); opacity: 0; }
-.momo.open .m-mouth { opacity: 1; }
-.momo.open .m-smile { opacity: 0; }
-.momo.happy .m-eye { opacity: 0; }
-.momo.happy .m-happy { opacity: 1; }
-.m-arm-l { transform-origin: 58px 214px; }
-.m-arm-r { transform-origin: 242px 214px; }
-/* 귀를 쫑긋: 듣고 있다는 뜻 */
-.momo.listening .m-ear-l, .momo.listening .m-ear-r { transform: rotate(16deg) scale(1.22); }
-.momo.listening .m-all { animation: lean 1.1s ease-in-out infinite; }
-.momo.listening .m-arm-r { transform: rotate(-118deg); transition: transform .3s; }
+.m-act, .m-all { transform-origin: 150px 300px; }
+/* 자세는 transform으로 부드럽게 바뀌고, 되풀이하는 움직임은 translate, rotate, scale로 따로 얹습니다 (한 속성에 겹치면 자세가 툭 바뀝니다) */
+.m-all { transform: translate(0, 0) rotate(0deg) scale(1); transition: transform .45s var(--pop); animation: mo-breathe 3.4s ease-in-out infinite; }
+.m-shadow { transform-origin: 154px 307px; }
+.m-ear-l, .m-ear-r, .m-arm-l, .m-arm-r, .m-arm-c, .m-foot-l, .m-foot-r, .m-brow-l, .m-brow-r { transform-origin: 0 0; }
+.m-ear-l, .m-ear-r { transform: rotate(-50deg); transition: transform .45s var(--pop); }
+.m-tip-l, .m-tip-r { transform-origin: 0 -58px; transform: rotate(-13deg); transition: transform .5s var(--pop); }
+.m-tip-l { animation: mo-flick 9.1s ease-in-out infinite; }
+.m-tip-r { animation: mo-flick 13.7s ease-in-out -5s infinite; }
+.m-arm-l, .m-arm-r, .m-arm-c { transform: translate(0, 0) rotate(20deg); transition: transform .4s var(--pop); }
+.m-hand-l, .m-hand-r, .m-hand-c { transform-origin: 0 46px; transform: scale(1, 1) rotate(0deg) scale(1); transition: transform .14s ease-out; } /* 손은 얼른 뒤집어서 옆날이 보이지 않게 */
+.m-tuft { transform-origin: 148px 96px; transition: transform .5s var(--pop); }
+.m-face { transform-origin: 150px 200px; transform: translate(calc(var(--lx, 0px) * .4), calc(var(--ly, 0px) * .35 - var(--mouth, 0) * 3px)); transition: transform .12s; }
+.m-eyes { transform-origin: 150px 156px; transition: transform .25s var(--pop); animation: mo-glance 11.3s ease-in-out infinite; }
+.m-eye { transform-origin: 150px 162px; animation: mo-blink 5.2s infinite; }
+.momo-svg .m-pupil { transform-box: fill-box; transform-origin: 50% 50%; transform: translate(var(--lx, 0px), var(--ly, 0px)); transition: transform .16s; }
+.m-lash { animation: mo-lash 5.2s infinite; }
+.m-lid { transform-origin: 150px 124px; transform: scaleY(0); transition: transform .3s; }
+.m-brow-l, .m-brow-r { transform: translate(0, calc(var(--mouth, 0) * -5px)) rotate(0deg); transition: transform .2s; }
+.m-cheek-l, .m-cheek-r { transform-origin: 74px 197px; transition: transform .3s var(--pop); }
+.m-mouth { transform-origin: 150px 203px; transform: scale(calc(.84 + var(--mouth, 0) * .18), calc(.2 + var(--mouth, 0) * .8)); }
+.m-o { transform-origin: 150px 220px; }
+.m-grin { transform-origin: 150px 200px; }
+.m-cup, .m-lash, .m-star, .m-happy, .m-squeeze, .m-closed, .m-grin, .m-o, .m-wavy, .m-mouth, .m-tooth, .m-palm, .m-point, .m-heart, .m-spark, .m-waves, .m-dots { opacity: 0; }
+/* 표정 (momo.js의 FACE) */
+.momo.happy .m-eyes, .momo[data-face~=glad] .m-eyes, .momo[data-face~=squeeze] .m-eyes, .momo[data-face~=shut] .m-eyes { opacity: 0; }
+.momo.happy .m-happy, .momo[data-face~=glad] .m-happy, .momo[data-face~=squeeze] .m-squeeze, .momo[data-face~=shut] .m-closed { opacity: 1; }
+.momo.happy .m-smile, .momo.gape .m-smile, .momo[data-face~=grin] .m-smile, .momo[data-face~=o] .m-smile, .momo[data-face~=wavy] .m-smile { opacity: 0; }
+.momo.happy .m-grin, .momo[data-face~=grin] .m-grin, .momo[data-face~=o] .m-o, .momo[data-face~=wavy] .m-wavy { opacity: 1; }
+.momo[data-face~=wide] .m-eyes { transform: scale(1.13); }
+.momo[data-face~=half] .m-lid { transform: scaleY(.95); }
+.momo[data-face~=star] .m-star { opacity: 1; }
+.momo[data-face~=star] .m-glint { opacity: 0; }
+.momo[data-face~=up] .m-brow-l, .momo[data-face~=up] .m-brow-r { transform: translate(0, -11px) rotate(-7deg); }
+.momo[data-face~=worry] .m-brow-l, .momo[data-face~=worry] .m-brow-r { transform: translate(2px, -5px) rotate(-22deg); }
+.momo[data-face~=firm] .m-brow-l, .momo[data-face~=firm] .m-brow-r { transform: translate(4px, 7px) rotate(17deg); }
+.momo.happy .m-cheek-l, .momo.happy .m-cheek-r, .momo[data-face~=glad] .m-cheek-l, .momo[data-face~=glad] .m-cheek-r, .momo[data-face~=squeeze] .m-cheek-l, .momo[data-face~=squeeze] .m-cheek-r { transform: translate(2px, -5px) scale(1.16); }
+.momo.open .m-smile, .momo.open .m-grin, .momo.open .m-o, .momo.open .m-wavy { opacity: 0; }
+.momo.open .m-mouth, .momo.open .m-tooth { opacity: 1; }
 
-.act-jump { animation: jump .55s ease-in-out 2; }
-.act-dance { animation: dance .65s ease-in-out 4; }
-.act-dance .m-arm-l, .act-wave .m-arm-l { animation: armL .32s ease-in-out infinite alternate; }
-.act-dance .m-arm-r, .act-wave .m-arm-r { animation: armR .32s ease-in-out infinite alternate; }
-.act-wave { animation: tiltin 1.3s ease-in-out; }
-.act-fly { animation: fly 2.6s ease-in-out; }
-.act-fly .m-ear-l, .act-fly .m-ear-r { animation: flap .16s ease-in-out 9 alternate; }
-.act-fly .m-shadow { animation: fade 2.6s; }
-.act-jump1 { animation: jump .75s ease-in-out; }
-.act-dance1 { animation: dance .85s ease-in-out; }
-.act-fly1 { animation: fly 1.25s ease-in-out; }
-.act-fly1 .m-ear-l, .act-fly1 .m-ear-r { animation: flap .14s ease-in-out 6 alternate; }
-.act-hide { animation: hide 2.4s ease-in-out; }
-.act-hug { animation: hug 1.7s ease-in-out; }
-.act-hug .m-arm-l { transform: rotate(-70deg); }
-.act-hug .m-arm-r { transform: rotate(70deg); }
-.act-munch { animation: munch .3s ease-in-out 4; }
-.act-no { animation: nono .3s ease-in-out 4; }
-.act-stretch { animation: stretch 2.2s ease-in-out; }
-.act-stretch .m-arm-l { transform: rotate(150deg); }
-.act-stretch .m-arm-r { transform: rotate(-150deg); }
+/* 말할 때: 한 손을 내밀며 몸을 살랑살랑. 몸짓을 하며 말할 때(data-face)는 몸짓이 먼저입니다 */
+.momo.talking:not([data-face]) .m-all { animation: mo-chat 1.3s ease-in-out infinite; }
+.momo.talking:not([data-face]) .m-ear-l, .momo.talking:not([data-face]) .m-ear-r { transform: rotate(-40deg); }
+.momo.talking:not([data-face]) .m-arm-r { transform: translate(0, 0) rotate(66deg); animation: mo-tell 1.3s ease-in-out infinite; }
+.momo.talking:not([data-face]) .m-hand-r { transform: scale(1, 1) rotate(34deg) scale(-1.15, 1.15); }
+.momo.talking:not([data-face]) .m-arm-r .m-palm { opacity: 1; }
 
-/* 첫 화면 -------------------------------------------------------------- */
+/* 듣고 있어요: 몸을 숙이고, 귀를 활짝 세워 손을 대고, 눈을 동그랗게 */
+.momo.listening .m-all { transform: translate(-8px, 0) rotate(6deg) scale(1.05); animation: mo-lean 2.2s ease-in-out infinite; }
+.momo.listening .m-ear-l { transform: rotate(-16deg) scale(1.06); }
+.momo.listening .m-ear-r { transform: rotate(-28deg) scale(1.26); }
+.momo.listening .m-tip-l { transform: rotate(-6deg); animation: none; }
+.momo.listening .m-tip-r { transform: rotate(4deg); animation: none; }
+.momo.listening .m-arm-r, .momo.listening .m-arm-c { transform: translate(4px, -42px) rotate(188deg) scale(1, 1.4); }
+.momo.listening .m-hand-r, .momo.listening .m-hand-c { transform: scale(1, .71) rotate(-46deg) scale(1.6); }
+.momo.listening .m-arm-r { opacity: 0; } /* 손은 귀 뒤에 있어야 해서 뒤쪽 팔로 바꿔 보입니다 */
+.momo.listening .m-cup { opacity: 1; }
+.momo.listening .m-eyes { transform: scale(1.15); animation: none; }
+.momo.listening .m-brow-l, .momo.listening .m-brow-r { transform: translate(0, -15px) rotate(-8deg); }
+.momo.listening .m-waves { opacity: .9; }
+.momo.listening .m-waves path { animation: mo-wave-in 1.8s ease-in-out infinite; }
+.momo.listening .m-waves path:nth-child(2) { animation-delay: -.3s; }
+.momo.listening .m-waves path:nth-child(3) { animation-delay: -.6s; }
+
+/* 음… 무슨 말일까: 눈은 위로, 손가락은 볼에, 한쪽 귀는 접히고 생각 방울이 퐁퐁 */
+.momo.thinking .m-all { transform: rotate(-5deg); animation: mo-ponder 1.8s ease-in-out infinite; }
+.momo.thinking .m-ear-l { transform: rotate(-24deg); }
+.momo.thinking .m-ear-r { transform: rotate(-78deg); }
+.momo.thinking .m-tip-r { transform: rotate(-46deg); }
+.momo.thinking .m-pupil { transform: translate(7px, -9px); }
+.momo.thinking .m-eyes { animation: none; }
+.momo.thinking .m-brow-l { transform: translate(0, -2px) rotate(8deg); }
+.momo.thinking .m-brow-r { transform: translate(0, -16px) rotate(-10deg); }
+.momo.thinking .m-smile { opacity: 0; }
+.momo.thinking .m-wavy { opacity: 1; transform: translate(-6px, 0) scale(.9); transform-origin: 150px 214px; }
+.momo.thinking .m-arm-r { transform: translate(14px, 54px) rotate(-100deg) scale(1, .95); }
+.momo.thinking .m-hand-r { transform: scale(1, 1) rotate(-76deg) scale(1); }
+.momo.thinking .m-arm-r .m-point { opacity: 1; }
+.momo.thinking .m-arm-r .m-open { opacity: 0; }
+.momo.thinking .m-dots { opacity: 1; }
+.momo.thinking .m-dots circle { transform-box: fill-box; transform-origin: 50% 50%; animation: mo-dot 1.5s ease-in-out infinite; }
+.momo.thinking .m-dots circle:nth-child(2) { animation-delay: .2s; }
+.momo.thinking .m-dots circle:nth-child(3) { animation-delay: .4s; }
+
+/* 아 하고 기다릴 때 */
+.momo.gape .m-eyes { transform: scale(1.12); }
+.momo.gape .m-brow-l, .momo.gape .m-brow-r { transform: translate(0, -12px) rotate(-8deg); }
+.momo.gape .m-arm-l, .momo.gape .m-arm-r { transform: translate(0, 0) rotate(66deg); }
+.momo.gape .m-ear-l, .momo.gape .m-ear-r { transform: rotate(-30deg); }
+
+/* 몸짓: 웅크렸다가(준비) 크게 움직이고 출렁이며 멈춥니다. 시간은 momo.js의 TIME과 같습니다 */
+.act-jump { --t: 1.08s; } .act-jump1 { --t: .76s; } .act-dance { --t: 2.58s; } .act-dance1 { --t: .88s; } .act-fly { --t: 2.58s; } .act-fly1 { --t: 1.28s; }
+.act-wave { --t: 1.28s; } .act-hide { --t: 2.38s; } .act-hug { --t: 1.68s; } .act-munch { --t: 1.18s; } .act-no { --t: 1.18s; } .act-stretch { --t: 2.18s; }
+.act-laugh { --t: 1.88s; } .act-proud { --t: 2.08s; } .act-shh { --t: 1.88s; } .act-highfive { --t: 1.98s; } .act-peek { --t: 2.28s; } .act-cheer { --t: 1.88s; } .act-surprise { --t: 1.38s; } .act-sleepy { --t: 2.78s; }
+
+@keyframes mo-show-late { 0%, 86% { opacity: 0; } 51% { opacity: 1; } }
+@keyframes mo-unshow { 0%, 88% { opacity: 1; } 14% { opacity: 0; } }
+@keyframes mo-show { 0%, 88% { opacity: 0; } 14% { opacity: 1; } }
+.act-jump .m-act { animation: mo-jump var(--t) ease-in-out; }
+.act-jump .m-shadow { animation: mo-jump-shade var(--t) ease-in-out; }
+.act-jump .m-ear-l, .act-jump .m-ear-r { animation: mo-jump-ear var(--t) ease-in-out; }
+.act-jump .m-arm-l, .act-jump .m-arm-r { animation: mo-jump-arm var(--t) ease-in-out; }
+@keyframes mo-jump {
+  9% { transform: translate(0, 0) rotate(0deg) scale(1.1, .85); animation-timing-function: ease-out; }
+  17% { transform: translate(0, -30px) rotate(-2deg) scale(.93, 1.1); }
+  27% { transform: translate(0, -70px) rotate(-4deg) scale(1, 1); animation-timing-function: ease-in; }
+  39% { transform: translate(0, 0) rotate(0deg) scale(.95, 1.06); }
+  46% { transform: translate(0, 0) rotate(0deg) scale(1.14, .82); animation-timing-function: ease-out; }
+  54% { transform: translate(0, -38px) rotate(3deg) scale(.92, 1.12); }
+  65% { transform: translate(0, -88px) rotate(5deg) scale(1, 1); animation-timing-function: ease-in; }
+  78% { transform: translate(0, 0) rotate(0deg) scale(.95, 1.06); }
+  85% { transform: translate(0, 0) rotate(0deg) scale(1.13, .84); }
+  93% { transform: translate(0, 0) rotate(0deg) scale(.98, 1.03); }
+}
+@keyframes mo-jump-shade { 9%, 39%, 46%, 78%, 85% { transform: scale(1.06); opacity: .22; } 27% { transform: scale(.72); opacity: .12; } 65% { transform: scale(.64); opacity: .1; } }
+@keyframes mo-jump-ear { 9% { transform: rotate(-34deg); } 18% { transform: rotate(-84deg); } 30% { transform: rotate(-40deg); } 39% { transform: rotate(-12deg); } 47% { transform: rotate(-78deg); } 55% { transform: rotate(-90deg); } 67% { transform: rotate(-36deg); } 78% { transform: rotate(-8deg); } 87% { transform: rotate(-76deg); } 94% { transform: rotate(-42deg); } }
+@keyframes mo-jump-arm { 9% { transform: translate(0, 0) rotate(-4deg); } 19%, 30% { transform: translate(0, -4px) rotate(146deg); } 44% { transform: translate(0, 0) rotate(8deg); } 56%, 68% { transform: translate(0, -4px) rotate(156deg); } 84% { transform: translate(0, 0) rotate(6deg); } 93% { transform: translate(0, 0) rotate(28deg); } }
+
+.act-jump1 .m-act { animation: mo-hop var(--t) ease-in-out; }
+.act-jump1 .m-shadow { animation: mo-hop-shade var(--t) ease-in-out; }
+.act-jump1 .m-ear-l, .act-jump1 .m-ear-r { animation: mo-hop-ear var(--t) ease-in-out; }
+.act-jump1 .m-arm-l, .act-jump1 .m-arm-r { animation: mo-hop-arm var(--t) ease-in-out; }
+@keyframes mo-hop {
+  16% { transform: translate(0, 0) scale(1.12, .83); animation-timing-function: ease-out; }
+  30% { transform: translate(0, -40px) scale(.92, 1.12); }
+  46% { transform: translate(0, -84px) scale(1, 1); animation-timing-function: ease-in; }
+  66% { transform: translate(0, 0) scale(.95, 1.06); }
+  77% { transform: translate(0, 0) scale(1.13, .84); }
+  89% { transform: translate(0, 0) scale(.98, 1.03); }
+}
+@keyframes mo-hop-shade { 16%, 66%, 77% { transform: scale(1.06); opacity: .22; } 46% { transform: scale(.66); opacity: .1; } }
+@keyframes mo-hop-ear { 16% { transform: rotate(-32deg); } 32% { transform: rotate(-88deg); } 50% { transform: rotate(-36deg); } 66% { transform: rotate(-10deg); } 80% { transform: rotate(-76deg); } }
+@keyframes mo-hop-arm { 16% { transform: translate(0, 0) rotate(-4deg); } 34%, 50% { transform: translate(0, -4px) rotate(152deg); } 76% { transform: translate(0, 0) rotate(6deg); } }
+
+/* 춤: 네 박자. 발을 번갈아 들고 팔도 번갈아 올립니다 */
+.act-dance .m-act { animation: mo-dance calc(var(--t) / 2) ease-in-out 2; }
+.act-dance .m-ear-l, .act-dance .m-ear-r { animation: mo-dance-ear calc(var(--t) / 4) ease-in-out 4; }
+.act-dance .m-arm-l { animation: mo-dance-arm calc(var(--t) / 2) ease-in-out 2; }
+.act-dance .m-arm-r { animation: mo-dance-arm2 calc(var(--t) / 2) ease-in-out 2; }
+.act-dance .m-foot-l { animation: mo-dance-foot calc(var(--t) / 2) ease-in-out 2; }
+.act-dance .m-foot-r { animation: mo-dance-foot2 calc(var(--t) / 2) ease-in-out 2; }
+.act-dance1 .m-act { animation: mo-dance var(--t) ease-in-out; }
+.act-dance1 .m-ear-l, .act-dance1 .m-ear-r { animation: mo-dance-ear calc(var(--t) / 2) ease-in-out 2; }
+.act-dance1 .m-arm-l { animation: mo-dance-arm var(--t) ease-in-out; }
+.act-dance1 .m-arm-r { animation: mo-dance-arm2 var(--t) ease-in-out; }
+.act-dance1 .m-foot-l { animation: mo-dance-foot var(--t) ease-in-out; }
+.act-dance1 .m-foot-r { animation: mo-dance-foot2 var(--t) ease-in-out; }
+@keyframes mo-dance {
+  7%, 50% { transform: translate(0, 0) rotate(0deg) scale(1.06, .92); }
+  24% { transform: translate(-20px, -14px) rotate(-10deg) scale(.98, 1.04); }
+  36% { transform: translate(-20px, 0) rotate(-9deg) scale(1.03, .97); }
+  72% { transform: translate(20px, -14px) rotate(10deg) scale(.98, 1.04); }
+  84% { transform: translate(20px, 0) rotate(9deg) scale(1.03, .97); }
+}
+@keyframes mo-dance-ear { 20% { transform: rotate(-26deg); } 55% { transform: rotate(-72deg); } }
+@keyframes mo-dance-arm { 24%, 36% { transform: translate(0, -4px) rotate(150deg) scale(1, 1.1); } 50% { transform: translate(0, 0) rotate(50deg) scale(1, 1); } 72%, 84% { transform: translate(10px, 26px) rotate(-62deg) scale(1, 1); } }
+@keyframes mo-dance-arm2 { 24%, 36% { transform: translate(10px, 26px) rotate(-62deg) scale(1, 1); } 50% { transform: translate(0, 0) rotate(50deg) scale(1, 1); } 72%, 84% { transform: translate(0, -4px) rotate(150deg) scale(1, 1.1); } }
+@keyframes mo-dance-foot { 7%, 50% { transform: none; } 24% { transform: none; } 72% { transform: translate(-6px, -16px) rotate(-16deg); } 84% { transform: none; } }
+@keyframes mo-dance-foot2 { 7%, 50% { transform: none; } 24% { transform: translate(-6px, -16px) rotate(-16deg); } 36% { transform: none; } }
+
+/* 날기: 귀가 날개입니다. 신나게 오르다가 어어, 쿵! */
+.act-fly .m-act { animation: mo-fly var(--t) ease-in-out; }
+.act-fly .m-shadow { animation: mo-fly-shade var(--t) ease-in-out; }
+.act-fly .m-ear-l, .act-fly .m-ear-r { animation: mo-flap .17s ease-in-out .3s 8 alternate, mo-fly-ear var(--t) ease-in-out; }
+.act-fly .m-arm-l, .act-fly .m-arm-r { animation: mo-fly-arm var(--t) ease-in-out; }
+.act-fly .m-foot-l, .act-fly .m-foot-r { animation: mo-fly-foot var(--t) ease-in-out; }
+@keyframes mo-fly {
+  9% { transform: translate(0, 0) rotate(0deg) scale(1.13, .82); animation-timing-function: ease-out; }
+  22% { transform: translate(-6px, -78px) rotate(-6deg) scale(.95, 1.07); }
+  36% { transform: translate(8px, -138px) rotate(6deg) scale(1, 1); }
+  50% { transform: translate(-4px, -148px) rotate(-5deg) scale(1, 1); }
+  57% { transform: translate(0, -146px) rotate(7deg) scale(1.02, .98); animation-timing-function: ease-in; }
+  69% { transform: translate(0, 0) rotate(0deg) scale(.92, 1.1); }
+  74% { transform: translate(0, 4px) rotate(0deg) scale(1.24, .68); }
+  82% { transform: translate(0, -10px) rotate(-3deg) scale(.95, 1.07); }
+  89% { transform: translate(0, 0) rotate(2deg) scale(1.05, .95); }
+}
+@keyframes mo-fly-shade { 9%, 69%, 74% { transform: scale(1.1); opacity: .24; } 36%, 57% { transform: scale(.5); opacity: .07; } }
+@keyframes mo-fly-ear { 9% { transform: rotate(-24deg); } 56% { transform: rotate(-60deg); } 66% { transform: rotate(-4deg); } 75% { transform: rotate(-96deg); } 86% { transform: rotate(-36deg); } }
+@keyframes mo-flap { from { transform: rotate(-22deg) scale(1.1); } to { transform: rotate(-92deg) scale(1.1); } }
+@keyframes mo-fly-arm { 9% { transform: translate(0, 0) rotate(-8deg); } 22%, 50% { transform: translate(0, 0) rotate(98deg); } 58% { transform: translate(0, 0) rotate(146deg); } 66% { transform: translate(0, 0) rotate(166deg); } 74% { transform: translate(0, 0) rotate(80deg); } 86% { transform: translate(0, 0) rotate(12deg); } }
+@keyframes mo-fly-foot { 9% { transform: none; } 24%, 56% { transform: translate(0, 8px) rotate(-18deg); } 69% { transform: none; } }
+
+.act-fly1 .m-act { animation: mo-soar var(--t) ease-in-out; }
+.act-fly1 .m-shadow { animation: mo-soar-shade var(--t) ease-in-out; }
+.act-fly1 .m-ear-l, .act-fly1 .m-ear-r { animation: mo-flap .15s ease-in-out .14s 6 alternate; }
+.act-fly1 .m-arm-l, .act-fly1 .m-arm-r { animation: mo-soar-arm var(--t) ease-in-out; }
+@keyframes mo-soar { 11% { transform: translate(0, 0) rotate(0deg) scale(1.12, .84); animation-timing-function: ease-out; } 45% { transform: translate(0, -108px) rotate(-4deg) scale(.98, 1.03); } 60% { transform: translate(0, -104px) rotate(4deg) scale(1, 1); animation-timing-function: ease-in; } 80% { transform: translate(0, 0) rotate(0deg) scale(1.1, .87); } 90% { transform: translate(0, 0) rotate(0deg) scale(.98, 1.03); } }
+@keyframes mo-soar-shade { 11%, 80% { transform: scale(1.06); opacity: .22; } 45%, 60% { transform: scale(.58); opacity: .08; } }
+@keyframes mo-soar-arm { 11% { transform: translate(0, 0) rotate(-4deg); } 30%, 62% { transform: translate(0, 0) rotate(98deg); } 82% { transform: translate(0, 0) rotate(10deg); } }
+
+/* 손 흔들기 */
+.act-wave .m-act { animation: mo-wave var(--t) ease-in-out; }
+.act-wave .m-arm-r { animation: mo-wave-arm var(--t) ease-in-out; }
+.act-wave .m-hand-r { animation: mo-wave-hand var(--t) ease-in-out; }
+.act-wave .m-arm-r .m-palm { animation: mo-show var(--t) step-end; }
+.act-wave .m-ear-l { animation: mo-wave-ear var(--t) ease-in-out; }
+@keyframes mo-wave { 12% { transform: rotate(2deg) scale(1.03, .97); } 30%, 78% { transform: rotate(-5deg) scale(1); } 54% { transform: rotate(-3deg) scale(1.01); } }
+@keyframes mo-wave-arm { 10% { transform: translate(0, 0) rotate(4deg) scale(1, 1); } 26% { transform: translate(0, -8px) rotate(166deg) scale(1, 1.2); } 38% { transform: translate(0, -8px) rotate(128deg) scale(1, 1.2); } 50% { transform: translate(0, -8px) rotate(168deg) scale(1, 1.2); } 62% { transform: translate(0, -8px) rotate(128deg) scale(1, 1.2); } 74% { transform: translate(0, -8px) rotate(164deg) scale(1, 1.2); } 90% { transform: translate(0, 0) rotate(12deg) scale(1, 1); } }
+@keyframes mo-wave-hand { 9% { transform: scale(1, 1) rotate(0deg) scale(1, 1); } 16% { transform: scale(1, .9) rotate(10deg) scale(-1.3, 1.3); } 26%, 50%, 74% { transform: scale(1, .84) rotate(18deg) scale(-1.4, 1.4); } 38%, 62% { transform: scale(1, .84) rotate(-20deg) scale(-1.4, 1.4); } 84% { transform: scale(1, 1) rotate(0deg) scale(-1.1, 1.1); } 91% { transform: scale(1, 1) rotate(0deg) scale(1, 1); } }
+@keyframes mo-wave-ear { 30%, 74% { transform: rotate(-26deg); } }
+
+/* 숨기: 종이처럼 옆으로 뒤집혀 사라졌다가 짠! */
+.act-hide .m-act { animation: mo-hide var(--t) ease-in-out; }
+.act-hide .m-shadow { animation: mo-hide-shade var(--t) ease-in-out; }
+.act-hide .m-ear-l, .act-hide .m-ear-r { animation: mo-hide-ear var(--t) ease-in-out; }
+.act-hide .m-arm-l, .act-hide .m-arm-r { animation: mo-hide-arm var(--t) ease-in-out; }
+.act-hide .m-hand-l, .act-hide .m-hand-r { animation: mo-open-hand var(--t) ease-in-out; }
+.act-hide .m-palm { animation: mo-show var(--t) step-end; }
+@keyframes mo-hide {
+  7% { transform: translate(0, 0) rotate(0deg) scale(1.1, .88); opacity: 1; }
+  13% { transform: translate(0, -8px) rotate(0deg) scale(.6, 1.05); opacity: 1; }
+  18% { transform: translate(0, 0) rotate(0deg) scale(.03, 1); opacity: 1; animation-timing-function: step-end; }
+  19%, 44% { transform: translate(0, 0) rotate(0deg) scale(.5, .06); opacity: 0; }
+  45% { transform: translate(0, 0) rotate(0deg) scale(1.3, .06); opacity: 1; animation-timing-function: ease-out; }
+  55% { transform: translate(0, -46px) rotate(0deg) scale(.9, 1.2); opacity: 1; }
+  64% { transform: translate(0, 0) rotate(0deg) scale(1.16, .88); opacity: 1; }
+  72% { transform: translate(0, 0) rotate(0deg) scale(.98, 1.05); opacity: 1; }
+  80% { transform: translate(0, 0) rotate(0deg) scale(1.02, .99); opacity: 1; }
+}
+@keyframes mo-hide-shade { 7% { transform: scale(1.06); } 18%, 44% { transform: scale(.1, .6); opacity: .1; } 58% { transform: scale(.8); opacity: .15; } 66% { transform: scale(1.1); opacity: .22; } }
+@keyframes mo-hide-ear { 48% { transform: rotate(-88deg); } 58% { transform: rotate(-8deg); } 68% { transform: rotate(-60deg); } 80% { transform: rotate(-26deg); } 90% { transform: rotate(-30deg); } }
+@keyframes mo-hide-arm { 48% { transform: translate(0, 0) rotate(0deg) scale(1, 1); } 60%, 88% { transform: translate(0, -4px) rotate(128deg) scale(1, 1.1); } 70% { transform: translate(0, -4px) rotate(112deg) scale(1, 1.1); } }
+
+/* 안아 주기: 팔을 활짝 벌리고 다가와 꼬옥 */
+.act-hug .m-act { animation: mo-hug var(--t) ease-in-out; }
+.act-hug .m-arm-l, .act-hug .m-arm-r { animation: mo-hug-arm var(--t) ease-in-out; }
+.act-hug .m-ear-l, .act-hug .m-ear-r { animation: mo-hug-ear var(--t) ease-in-out; }
+.act-hug .m-heart { animation: mo-heart var(--t) ease-in-out; }
+@keyframes mo-hug { 10% { transform: rotate(0deg) scale(.97, 1.03); } 26% { transform: rotate(0deg) scale(1.1, 1.08); } 42% { transform: rotate(-3deg) scale(1.2, 1.1); } 58% { transform: rotate(3deg) scale(1.18, 1.14); } 74% { transform: rotate(-2deg) scale(1.2, 1.12); } 90% { transform: rotate(0deg) scale(.99, 1.01); } }
+@keyframes mo-hug-arm { 24% { transform: translate(0, -6px) rotate(112deg) scale(1, 1.3); } 42%, 76% { transform: translate(12px, 46px) rotate(-84deg) scale(1, 1.42); } 58% { transform: translate(12px, 42px) rotate(-90deg) scale(1, 1.42); } }
+@keyframes mo-hug-ear { 24% { transform: rotate(-24deg); } 46%, 78% { transform: rotate(-82deg); } }
+@keyframes mo-heart { 0%, 34% { transform: translate(0, 12px) scale(.2); opacity: 0; } 46% { transform: translate(0, 6px) scale(1.25); opacity: 1; } 56% { transform: translate(0, 7px) scale(1.02); opacity: 1; } 66% { transform: translate(0, 6px) scale(1.25); opacity: 1; } 76% { transform: translate(0, 7px) scale(1.05); opacity: 1; } 90%, 100% { transform: translate(0, -36px) scale(.8); opacity: 0; } }
+
+/* 냠냠 */
+.act-munch .m-act { animation: mo-munch var(--t) ease-in-out; }
+.act-munch .m-cheek-l { animation: mo-chew var(--t) ease-in-out; }
+.act-munch .m-cheek-r { animation: mo-chew2 var(--t) ease-in-out; }
+.act-munch .m-smile { transform-origin: 150px 212px; animation: mo-chew-lip calc(var(--t) / 5) ease-in-out 4; }
+.act-munch .m-arm-l, .act-munch .m-arm-r { animation: mo-munch-arm var(--t) ease-in-out; }
+.act-munch .m-ear-l, .act-munch .m-ear-r { animation: mo-munch-ear calc(var(--t) / 5) ease-in-out 4; }
+@keyframes mo-munch { 10%, 30%, 50%, 70% { transform: scale(1.05, .95); } 20%, 40%, 60% { transform: scale(.99, 1.02); } 84% { transform: scale(.94, 1.09); } 93% { transform: scale(1.04, .97); } }
+@keyframes mo-chew { 10%, 50% { transform: translate(-4px, 0) scale(1.7, 1.8); } 30%, 70% { transform: translate(0, 0) scale(1.1); } 82% { transform: scale(1); } }
+@keyframes mo-chew2 { 10%, 50% { transform: translate(0, 0) scale(1.1); } 30%, 70% { transform: translate(-4px, 0) scale(1.7, 1.8); } 82% { transform: scale(1); } }
+@keyframes mo-chew-lip { 50% { transform: translate(0, 5px) scale(.62, .7); } }
+@keyframes mo-munch-arm { 14%, 78% { transform: translate(14px, 34px) rotate(-74deg) scale(1, 1); } }
+@keyframes mo-munch-ear { 50% { transform: rotate(-60deg); } }
+
+/* 싫어요: 고개를 도리도리, 손바닥도 흔들흔들 */
+.act-no .m-act { animation: mo-no-body var(--t) ease-in-out; }
+.act-no .m-face { animation: mo-no var(--t) ease-in-out; }
+.act-no .m-arm-l, .act-no .m-arm-r { animation: mo-no-arm var(--t) ease-in-out; }
+.act-no .m-hand-l, .act-no .m-hand-r { animation: mo-open-hand var(--t) ease-in-out; }
+.act-no .m-palm { animation: mo-show var(--t) step-end; }
+.act-no .m-ear-l { animation: mo-no-ear var(--t) ease-in-out; }
+.act-no .m-ear-r { animation: mo-no-ear2 var(--t) ease-in-out; }
+@keyframes mo-no { 10% { transform: translate(0, 3px); } 24%, 56% { transform: translate(-20px, 0); } 40%, 72% { transform: translate(20px, 0); } 86% { transform: translate(-6px, 0); } }
+@keyframes mo-no-body { 24%, 56% { transform: rotate(-4deg); } 40%, 72% { transform: rotate(4deg); } }
+@keyframes mo-no-ear { 26%, 58% { transform: rotate(-28deg); } 42%, 74% { transform: rotate(-82deg); } }
+@keyframes mo-no-ear2 { 26%, 58% { transform: rotate(-82deg); } 42%, 74% { transform: rotate(-28deg); } }
+@keyframes mo-no-arm { 16%, 48%, 80% { transform: translate(0, 4px) rotate(132deg) scale(1, 1.1); } 32%, 64% { transform: translate(0, 4px) rotate(168deg) scale(1, 1.1); } }
+
+/* 하품하고 쭈욱 기지개 */
+.act-stretch .m-act { animation: mo-stretch var(--t) ease-in-out; }
+.act-stretch .m-arm-l, .act-stretch .m-arm-r { animation: mo-stretch-arm var(--t) ease-in-out; }
+.act-stretch .m-ear-l, .act-stretch .m-ear-r { animation: mo-stretch-ear var(--t) ease-in-out; }
+.act-stretch .m-o { animation: mo-yawn var(--t) ease-in-out; }
+@keyframes mo-stretch { 14% { transform: scale(1.07, .9); } 24% { transform: scale(1.08, .88); } 40% { transform: scale(.93, 1.14); } 48% { transform: scale(.95, 1.1); } 58% { transform: scale(.91, 1.19); } 72% { transform: scale(.9, 1.2); } 82% { transform: scale(1.08, .9); } 91% { transform: scale(.98, 1.03); } }
+@keyframes mo-stretch-arm { 22% { transform: translate(0, 0) rotate(2deg) scale(1, 1); } 40% { transform: translate(0, -6px) rotate(158deg) scale(1, 1.2); } 48% { transform: translate(0, -6px) rotate(150deg) scale(1, 1.15); } 58%, 72% { transform: translate(0, -8px) rotate(172deg) scale(1, 1.4); } 84% { transform: translate(0, 0) rotate(52deg) scale(1, 1); } }
+@keyframes mo-stretch-ear { 22% { transform: rotate(-86deg); } 42% { transform: rotate(-30deg); } 58%, 72% { transform: rotate(-14deg) scale(1.08); } 84% { transform: rotate(-72deg); } }
+@keyframes mo-yawn { 24% { transform: scale(.7, .5); } 44%, 70% { transform: scale(1.7, 1.75); } 80% { transform: scale(.8); } }
+
+/* 깔깔: 배를 잡고 들썩들썩 */
+.act-laugh .m-act { animation: mo-laugh var(--t) ease-in-out; }
+.act-laugh .m-arm-l, .act-laugh .m-arm-r { animation: mo-laugh-arm var(--t) ease-in-out; }
+.act-laugh .m-ear-l, .act-laugh .m-ear-r { animation: mo-laugh-ear var(--t) ease-in-out; }
+.act-laugh .m-foot-l { animation: mo-laugh-foot calc(var(--t) / 5) ease-in-out calc(var(--t) / 5) 3; }
+.act-laugh .m-foot-r { animation: mo-laugh-foot calc(var(--t) / 5) ease-in-out calc(var(--t) * .3) 3; }
+.act-laugh .m-grin { animation: mo-laugh-lip calc(var(--t) / 10) ease-in-out 9; }
+@keyframes mo-laugh {
+  8% { transform: translate(0, 0) rotate(0deg) scale(.95, 1.08); }
+  17% { transform: translate(0, 0) rotate(-9deg) scale(1.08, .9); } 24% { transform: translate(0, -6px) rotate(-10deg) scale(1, 1.03); } 31% { transform: translate(0, 0) rotate(-8deg) scale(1.07, .92); } 38% { transform: translate(0, -6px) rotate(-4deg) scale(1, 1.03); }
+  46% { transform: translate(0, 0) rotate(7deg) scale(1.08, .9); } 53% { transform: translate(0, -7px) rotate(10deg) scale(1, 1.03); } 60% { transform: translate(0, 0) rotate(9deg) scale(1.08, .91); } 67% { transform: translate(0, -5px) rotate(3deg) scale(1, 1.03); }
+  75% { transform: translate(0, 0) rotate(-4deg) scale(1.06, .93); } 84% { transform: translate(0, -3px) rotate(-2deg) scale(.99, 1.03); } 92% { transform: translate(0, 0) rotate(0deg) scale(1.02, .98); }
+}
+@keyframes mo-laugh-arm { 8% { transform: translate(0, 0) rotate(56deg) scale(1, 1); } 18%, 82% { transform: translate(12px, 58px) rotate(-72deg) scale(1, 1); } 50% { transform: translate(14px, 53px) rotate(-78deg) scale(1, 1); } }
+@keyframes mo-laugh-ear { 8% { transform: rotate(-20deg); } 20%, 34%, 48%, 62%, 76% { transform: rotate(-76deg); } 27%, 41%, 55%, 69% { transform: rotate(-54deg); } 88% { transform: rotate(-40deg); } }
+@keyframes mo-laugh-foot { 50% { transform: translate(-4px, -14px) rotate(-14deg); } }
+@keyframes mo-laugh-lip { 50% { transform: scale(1.04, 1.16); } }
+
+/* 네가 자랑스러워: 두 손을 가슴에 모았다가 하트를 너에게 */
+.act-proud .m-act { animation: mo-proud var(--t) ease-in-out; }
+.act-proud .m-arm-l, .act-proud .m-arm-r { animation: mo-proud-arm var(--t) ease-in-out; }
+.act-proud .m-hand-l, .act-proud .m-hand-r { animation: mo-proud-hand var(--t) ease-in-out; }
+.act-proud .m-ear-l, .act-proud .m-ear-r { animation: mo-proud-ear var(--t) ease-in-out; }
+.act-proud .m-heart { animation: mo-give var(--t) ease-in-out; }
+.act-proud .m-star { animation: mo-twinkle calc(var(--t) / 4) ease-in-out 4; }
+.act-proud .m-palm { animation: mo-show-late var(--t) step-end; }
+@keyframes mo-proud { 10% { transform: translate(0, 0) rotate(0deg) scale(1.05, .93); } 24% { transform: translate(0, 0) rotate(0deg) scale(.97, 1.08); } 36% { transform: translate(0, 0) rotate(-3deg) scale(1.02, 1.04); } 48% { transform: translate(0, 0) rotate(0deg) scale(1.05, .95); } 60% { transform: translate(0, 0) rotate(3deg) scale(1.05, 1.05); } 76% { transform: translate(0, 0) rotate(0deg) scale(1.07, 1.05); } 90% { transform: translate(0, 0) rotate(0deg) scale(.99, 1.01); } }
+@keyframes mo-proud-arm { 18%, 46% { transform: translate(12px, 58px) rotate(-100deg) scale(1, 1.22); } 32% { transform: translate(12px, 54px) rotate(-104deg) scale(1, 1.22); } 64%, 84% { transform: translate(0, 0) rotate(92deg) scale(1, 1.1); } 74% { transform: translate(0, 0) rotate(102deg) scale(1, 1.1); } }
+@keyframes mo-proud-hand { 18%, 48% { transform: scale(1, .82) rotate(-26deg) scale(1.1, 1.1); } 55% { transform: scale(1, .9) rotate(0deg) scale(-1.1, 1.1); } 64%, 82% { transform: scale(1, .9) rotate(26deg) scale(-1.2, 1.2); } 90% { transform: scale(1, 1) rotate(0deg) scale(1, 1); } }
+@keyframes mo-proud-ear { 12% { transform: rotate(-64deg); } 26%, 80% { transform: rotate(-26deg); } 48% { transform: rotate(-36deg); } }
+@keyframes mo-give { 0%, 38% { transform: translate(0, 10px) scale(.2); opacity: 0; } 50% { transform: translate(0, 8px) scale(1.15); opacity: 1; } 62% { transform: translate(0, 14px) scale(1.55); opacity: 1; } 70% { transform: translate(0, 13px) scale(1.4); opacity: 1; } 79% { transform: translate(0, 14px) scale(1.6); opacity: 1; } 93%, 100% { transform: translate(0, 6px) scale(2.5); opacity: 0; } }
+@keyframes mo-twinkle { 50% { transform: rotate(18deg) scale(.62); } }
+
+/* 쉿 */
+.act-shh .m-act { animation: mo-shh var(--t) ease-in-out; }
+.act-shh .m-arm-r { animation: mo-shh-arm var(--t) ease-in-out; }
+.act-shh .m-hand-r { animation: mo-shh-hand var(--t) ease-in-out; }
+.act-shh .m-arm-r .m-point { animation: mo-show var(--t) step-end; }
+.act-shh .m-arm-r .m-open { animation: mo-unshow var(--t) step-end; }
+.act-shh .m-ear-l, .act-shh .m-ear-r { animation: mo-shh-ear var(--t) ease-in-out; }
+.act-shh .m-o { animation: mo-shh-o var(--t) ease-in-out; }
+@keyframes mo-shh-o { 24%, 84% { transform: translate(0, -3px) scale(1.25, .9); } }
+@keyframes mo-shh { 14% { transform: scale(.98, 1.03); } 30% { transform: rotate(3deg) scale(1.1, 1.02); } 56% { transform: rotate(-2deg) scale(1.12, 1.03); } 80% { transform: rotate(2deg) scale(1.1, 1.02); } }
+@keyframes mo-shh-arm { 26%, 84% { transform: translate(44px, 72px) rotate(-95deg) scale(1, 1.6); } 40%, 66% { transform: translate(44px, 68px) rotate(-95deg) scale(1, 1.6); } 54% { transform: translate(44px, 73px) rotate(-95deg) scale(1, 1.6); } }
+@keyframes mo-shh-hand { 26%, 84% { transform: scale(1, .625) rotate(-82deg) scale(1.15); } }
+@keyframes mo-shh-ear { 26%, 80% { transform: rotate(-84deg); } }
+
+/* 하이파이브: 손바닥을 크게 내밀고 기다렸다가 짝! */
+.act-highfive .m-act { animation: mo-five var(--t) ease-in-out; }
+.act-highfive .m-arm-r { animation: mo-five-arm var(--t) ease-in-out; }
+.act-highfive .m-hand-r { animation: mo-five-hand var(--t) ease-in-out; }
+.act-highfive .m-arm-r .m-palm { animation: mo-show var(--t) step-end; }
+.act-highfive .m-ear-l, .act-highfive .m-ear-r { animation: mo-five-ear var(--t) ease-in-out; }
+.act-highfive .m-spark { animation: mo-spark var(--t) linear; }
+@keyframes mo-five { 9% { transform: translate(0, 0) rotate(-7deg) scale(1.03, .95); } 22% { transform: translate(4px, 0) rotate(4deg) scale(1.04, 1.04); } 46% { transform: translate(4px, 0) rotate(3deg) scale(1.03, 1.02); animation-timing-function: ease-in; } 54% { transform: translate(8px, 0) rotate(7deg) scale(1.1, 1.06); } 62% { transform: translate(-6px, 0) rotate(-7deg) scale(1.02, .95); } 72% { transform: translate(0, -10px) rotate(-2deg) scale(.98, 1.05); } 82% { transform: translate(0, 0) rotate(0deg) scale(1.05, .95); } 92% { transform: translate(0, 0) rotate(0deg) scale(.99, 1.01); } }
+@keyframes mo-five-arm { 9% { transform: translate(0, 0) rotate(52deg) scale(1, 1); } 22% { transform: translate(-6px, -14px) rotate(168deg) scale(1, 1.2); } 34% { transform: translate(-6px, -14px) rotate(162deg) scale(1, 1.2); } 46% { transform: translate(-4px, -12px) rotate(150deg) scale(1, 1.1); animation-timing-function: ease-in; } 54% { transform: translate(-10px, -14px) rotate(174deg) scale(1, 1.25); } 62% { transform: translate(0, -10px) rotate(138deg) scale(1, 1.1); } 76% { transform: translate(0, 0) rotate(112deg) scale(1, 1); } 90% { transform: translate(0, 0) rotate(12deg) scale(1, 1); } }
+@keyframes mo-five-hand { 9% { transform: scale(1, 1) rotate(0deg) scale(1, 1); } 15% { transform: scale(1, .9) rotate(0deg) scale(-1.4, 1.4); } 23% { transform: scale(1, .84) rotate(0deg) scale(-2, 2); } 30% { transform: scale(1, .84) rotate(6deg) scale(-1.8, 1.8); } 38% { transform: scale(1, .84) rotate(4deg) scale(-1.95, 1.95); } 46% { transform: scale(1, .9) rotate(12deg) scale(-1.8, 1.8); } 54% { transform: scale(1, .8) rotate(-4deg) scale(-2.4, 2.4); } 62% { transform: scale(1, .9) rotate(14deg) scale(-1.7, 1.7); } 82% { transform: scale(1, 1) rotate(0deg) scale(-1.1, 1.1); } 89% { transform: scale(1, 1) rotate(0deg) scale(1, 1); } }
+@keyframes mo-five-ear { 9% { transform: rotate(-62deg); } 22%, 46% { transform: rotate(-24deg); } 56% { transform: rotate(-86deg); } 68% { transform: rotate(-20deg); } 80% { transform: rotate(-62deg); } }
+@keyframes mo-spark { 0%, 53% { transform: rotate(-12deg) scale(.4); opacity: 0; } 54% { transform: rotate(-8deg) scale(1); opacity: 1; } 58% { transform: rotate(0deg) scale(1.45); opacity: 1; } 66%, 100% { transform: rotate(10deg) scale(1.65); opacity: 0; } }
+
+/* 까꿍 */
+.act-peek .m-act { animation: mo-peek var(--t) ease-in-out; }
+.act-peek .m-arm-l, .act-peek .m-arm-r { animation: mo-peek-arm var(--t) ease-in-out; }
+.act-peek .m-hand-l, .act-peek .m-hand-r { animation: mo-peek-hand var(--t) ease-in-out; }
+.act-peek .m-ear-l, .act-peek .m-ear-r { animation: mo-peek-ear var(--t) ease-in-out; }
+.act-peek .m-palm { animation: mo-peek-palm var(--t) step-end; }
+@keyframes mo-peek { 14% { transform: translate(0, 0) scale(1.05, .92); } 24% { transform: translate(0, 0) rotate(-3deg) scale(1.03, .95); } 38% { transform: translate(0, 0) rotate(3deg) scale(1.03, .95); } 50% { transform: translate(0, 0) rotate(0deg) scale(1.1, .86); animation-timing-function: ease-out; } 60% { transform: translate(0, -26px) rotate(0deg) scale(.97, 1.13); } 68% { transform: translate(0, 0) rotate(0deg) scale(1.1, .92); } 77% { transform: translate(0, 0) rotate(0deg) scale(1, 1.04); } 86% { transform: translate(0, 0) rotate(0deg) scale(1.02, .99); } }
+@keyframes mo-peek-arm { 14%, 50% { transform: translate(14px, 6px) rotate(-136deg) scale(1, 1.2); } 32% { transform: translate(14px, 6px) rotate(-133deg) scale(1, 1.2); } 60% { transform: translate(0, -4px) rotate(-216deg) scale(1, 1.2); } 70% { transform: translate(0, -4px) rotate(-234deg) scale(1, 1.15); } 84% { transform: translate(0, -4px) rotate(-226deg) scale(1, 1.15); } 100% { transform: translate(0, 0) rotate(-340deg) scale(1, 1); } }
+@keyframes mo-peek-hand { 14%, 50% { transform: scale(1, .84) rotate(-12deg) scale(1.75, 1.75); } 56%, 84% { transform: scale(1, .86) rotate(-10deg) scale(-1.45, 1.45); } 90% { transform: scale(1, 1) rotate(0deg) scale(-1.1, 1.1); } 96% { transform: scale(1, 1) rotate(0deg) scale(1, 1); } }
+@keyframes mo-peek-ear { 16%, 50% { transform: rotate(-88deg); } 60% { transform: rotate(-6deg); } 70% { transform: rotate(-46deg); } 80% { transform: rotate(-22deg); } }
+@keyframes mo-peek-palm { 0% { opacity: 0; } 54%, 90% { opacity: 1; } }
+
+/* 야호! 응원 */
+.act-cheer .m-act { animation: mo-cheer calc(var(--t) / 3) ease-in-out 3; }
+.act-cheer .m-shadow { animation: mo-cheer-shade calc(var(--t) / 3) ease-in-out 3; }
+.act-cheer .m-arm-l, .act-cheer .m-arm-r { animation: mo-cheer-arm calc(var(--t) / 3) ease-in-out 3; }
+.act-cheer .m-ear-l, .act-cheer .m-ear-r { animation: mo-cheer-ear calc(var(--t) / 3) ease-in-out 3; }
+@keyframes mo-cheer { 20% { transform: translate(0, 0) scale(1.09, .87); animation-timing-function: ease-out; } 52% { transform: translate(0, -34px) scale(.96, 1.09); animation-timing-function: ease-in; } 80% { transform: translate(0, 0) scale(1.05, .94); } }
+@keyframes mo-cheer-shade { 20%, 80% { transform: scale(1.05); } 52% { transform: scale(.82); opacity: .13; } }
+@keyframes mo-cheer-arm { 20% { transform: translate(0, 0) rotate(96deg) scale(1, 1); } 48%, 58% { transform: translate(0, -6px) rotate(154deg) scale(1, 1.3); } }
+@keyframes mo-cheer-ear { 20% { transform: rotate(-30deg); } 44% { transform: rotate(-78deg); } 76% { transform: rotate(-14deg); } }
+
+/* 깜짝! */
+.act-surprise .m-act { animation: mo-surprise var(--t) ease-in-out; }
+.act-surprise .m-shadow { animation: mo-surprise-shade var(--t) ease-in-out; }
+.act-surprise .m-arm-l, .act-surprise .m-arm-r { animation: mo-surprise-arm var(--t) ease-in-out; }
+.act-surprise .m-hand-l, .act-surprise .m-hand-r { animation: mo-surprise-hand var(--t) ease-in-out; }
+.act-surprise .m-ear-l, .act-surprise .m-ear-r { animation: mo-surprise-ear var(--t) ease-in-out; }
+.act-surprise .m-tip-l, .act-surprise .m-tip-r { animation: mo-straight var(--t) ease-in-out; }
+.act-surprise .m-o { animation: mo-surprise-o var(--t) ease-in-out; }
+@keyframes mo-surprise { 8% { transform: translate(0, 0) scale(1.12, .82); animation-timing-function: ease-out; } 20% { transform: translate(0, -44px) scale(.92, 1.16); } 32% { transform: translate(0, 0) scale(1.06, .93); } 40%, 78% { transform: translate(0, 0) scale(.97, 1.06); } }
+@keyframes mo-surprise-shade { 8%, 32% { transform: scale(1.05); } 20% { transform: scale(.76); opacity: .12; } }
+@keyframes mo-surprise-arm { 8% { transform: translate(0, 0) rotate(-6deg); } 20% { transform: translate(0, 0) rotate(130deg); } 36%, 80% { transform: translate(18px, 48px) rotate(184deg); } }
+@keyframes mo-surprise-hand { 36%, 80% { transform: scale(1, 1) rotate(14deg) scale(1.1); } }
+@keyframes mo-surprise-ear { 8% { transform: rotate(-86deg); } 20% { transform: rotate(-4deg) scale(1.2); } 30% { transform: rotate(-16deg) scale(1.12); } 40%, 78% { transform: rotate(-10deg) scale(1.14); } }
+@keyframes mo-straight { 16%, 80% { transform: rotate(0deg); } }
+@keyframes mo-surprise-o { 12% { transform: scale(.4); } 24% { transform: scale(1.7); } 36%, 80% { transform: scale(1.4); } }
+
+/* 졸려요: 크게 하품하고 꾸벅꾸벅 */
+.act-sleepy .m-act { animation: mo-sleepy var(--t) ease-in-out; }
+.act-sleepy .m-ear-l, .act-sleepy .m-ear-r { animation: mo-sleepy-ear var(--t) ease-in-out; }
+.act-sleepy .m-tip-l, .act-sleepy .m-tip-r { animation: mo-sleepy-tip var(--t) ease-in-out; }
+.act-sleepy .m-arm-r { animation: mo-sleepy-arm var(--t) ease-in-out; }
+.act-sleepy .m-o { animation: mo-sleepy-o var(--t) ease-in-out; }
+@keyframes mo-sleepy { 12% { transform: rotate(0deg) scale(1.03, .95); } 34% { transform: rotate(-3deg) scale(.96, 1.09); } 50% { transform: rotate(-3deg) scale(.97, 1.07); } 60% { transform: rotate(0deg) scale(1.05, .93); } 76% { transform: rotate(7deg) scale(1.04, .92); } 80% { transform: rotate(9deg) scale(1.05, .9); } 85% { transform: rotate(-2deg) scale(.98, 1.03); } 93% { transform: rotate(1deg) scale(1.01, .98); } }
+@keyframes mo-sleepy-ear { 14%, 80% { transform: rotate(-92deg); } 36%, 50% { transform: rotate(-66deg); } 86% { transform: rotate(-34deg); } }
+@keyframes mo-sleepy-tip { 14%, 80% { transform: rotate(-52deg); } }
+@keyframes mo-sleepy-arm { 26%, 54% { transform: translate(14px, 44px) rotate(-112deg) scale(1, 1.1); } 40% { transform: translate(14px, 40px) rotate(-116deg) scale(1, 1.1); } 66% { transform: translate(0, 0) rotate(14deg) scale(1, 1); } }
+@keyframes mo-sleepy-o { 18% { transform: scale(.6); } 34%, 48% { transform: scale(1.8, 1.9); } 54% { transform: scale(.7); } }
+
+@keyframes mo-open-hand { 6% { transform: scale(1, 1) rotate(0deg) scale(1, 1); } 13%, 84% { transform: scale(1, .9) rotate(0deg) scale(-1.2, 1.2); } 91% { transform: scale(1, 1) rotate(0deg) scale(1, 1); } }
+
+/* 가만히 있을 때: 숨쉬기, 눈 깜박, 힐끔, 귀 까딱 */
+@keyframes mo-breathe { 50% { scale: 1.012 .984; } }
+@keyframes mo-blink { 0%, 60%, 64.500%, 95%, 99.500%, 100% { transform: scaleY(1); opacity: 1; } 61.500%, 63.200%, 96.500%, 98.200% { transform: scaleY(.12); opacity: 1; } 61.600%, 63.100%, 96.600%, 98.100% { transform: scaleY(.12); opacity: 0; } }
+@keyframes mo-lash { 0%, 61.500%, 63.200%, 96.500%, 98.200%, 100% { opacity: 0; } 61.600%, 63.100%, 96.600%, 98.100% { opacity: 1; } }
+@keyframes mo-glance { 0%, 38%, 47%, 76%, 84%, 100% { translate: 0 0; } 40%, 45% { translate: -4px 0; } 78%, 82% { translate: 4px -2px; } }
+@keyframes mo-flick { 0%, 90%, 100% { rotate: 0deg; } 92% { rotate: 25deg; } 94% { rotate: -21deg; } 96% { rotate: 9deg; } 98% { rotate: -11deg; } }
+@keyframes mo-chat { 25% { rotate: -1.500deg; scale: 1.01 .99; } 75% { rotate: 2deg; scale: .99 1.012; } }
+@keyframes mo-tell { 50% { translate: 0 -2px; rotate: 20deg; } }
+@keyframes mo-lean { 50% { translate: 2px 0; rotate: 2deg; scale: 1.014; } }
+@keyframes mo-wave-in { 0%, 100% { opacity: .25; transform: translate(4px, 0); } 45% { opacity: 1; transform: translate(-3px, 0); } }
+@keyframes mo-ponder { 50% { translate: 0 -2px; rotate: 4deg; } }
+@keyframes mo-dot { 0%, 70%, 100% { transform: scale(1); opacity: 1; } 25% { transform: scale(.55); opacity: .4; } }
+
+/* 첫 화면: 종이 극장 마을 ------------------------------------------------------- */
 .back { position: absolute; inset: 0; }
-.hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 62%; }
-.clouds { position: absolute; top: 3%; left: -4%; width: min(108%, 980px); }
-.title { position: relative; text-align: center; font-weight: 400; font-size: clamp(40px, calc(var(--u) * 7.5), 84px); line-height: 1.05; margin-top: 8px; color: var(--paper); paint-order: stroke fill; -webkit-text-stroke: 10px var(--ink); stroke-linejoin: round; }
-.title span { display: inline-block; }
-.title span:first-child { color: var(--sun); rotate: -4deg; }
-.title span:last-child { rotate: 2deg; }
+/* 제목: 줄에 매단 글자 깃발 */
+.title { --t: clamp(40px, calc(var(--u) * 6.4), 74px); position: relative; display: flex; flex-wrap: wrap; justify-content: center; column-gap: calc(var(--t) * .5); row-gap: calc(var(--t) * .34); flex: none; font-weight: 400; font-size: var(--t); line-height: 1; margin-top: 8px; color: #fff; }
+.title > span { position: relative; display: flex; gap: .1em; }
+.string { position: absolute; left: -.25em; right: -.25em; top: 0; width: calc(100% + .5em); height: .62em; overflow: visible; }
+.string path { fill: none; stroke: #fff; stroke-width: calc(var(--u) * .3); filter: drop-shadow(0 .3vmin .2vmin rgb(50 27 65 / .25)); }
+.title b { font-weight: 400; margin-top: calc(var(--sag) * .44em); rotate: var(--lean); transform-origin: 50% 0; animation: sway 5s ease-in-out infinite alternate; }
+.title b:nth-of-type(even) { animation-duration: 6.4s; animation-direction: alternate-reverse; }
+.title i { position: relative; display: grid; place-items: center; width: 1.22em; height: 1.56em; padding-bottom: .24em; font-style: normal; filter: drop-shadow(.2vmin .4vmin .2vmin rgb(50 27 65 / .2)) drop-shadow(.5vmin 1.1vmin 1.2vmin rgb(50 27 65 / .26)); }
+.title i::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(255 255 255 / .2) 50%, transparent 0) var(--c); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); }
+.title b:nth-of-type(3n + 2) i::before { clip-path: polygon(0 0, 100% 0, 100% 84%, 50% 100%, 0 84%); }
+.title span:first-child b:nth-of-type(1) { --c: #F0641A; }
+.title span:first-child b:nth-of-type(2) { --c: var(--sun); color: var(--ink); }
+.title span:first-child b:nth-of-type(3) { --c: #EE4F86; }
+.title span:last-child b:nth-of-type(1) { --c: #1B84DC; }
+.title span:last-child b:nth-of-type(2) { --c: #13976F; }
+.title span:last-child b:nth-of-type(3) { --c: #8D65C5; }
+.title span:last-child b:nth-of-type(4) { --c: #E8352E; }
+@keyframes sway { from { transform: rotate(-2.4deg); } to { transform: rotate(2.4deg); } }
+
 .yard { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u) * 1.5); }
-.doors { display: flex; justify-content: center; align-items: flex-end; gap: calc(var(--u) * 3); }
-.door { display: flex; flex-direction: column; align-items: center; width: calc(var(--u) * 19); }
-.door.feed, .door.pop { width: calc(var(--u) * 15.5); }
-.arch { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1.16; border-radius: 999px 999px 18px 18px; background: var(--room); border: calc(var(--u) * .9) solid var(--ink); overflow: hidden; }
-.door.say { --room: #58B4F5; --leaf: #F8312F; }
+.doors { --n: 4; --d: calc(var(--u) * 16); --gap: calc(var(--u) * 1.6); display: flex; justify-content: center; align-items: flex-end; gap: var(--gap); }
+.doors:has(.door:nth-child(5)) { --n: 5; }
+.door { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; width: var(--d); transform-origin: 50% 100%; }
+.arch { position: relative; display: block; width: 100%; aspect-ratio: 200 / 300; transition: scale .2s; }
+.door:active .arch { scale: .97; }
+.door.say { --room: #58B4F5; --leaf: #F8443F; }
 .door.talk { --room: #3CC9A7; --leaf: #8D65C5; }
 .door.feed { --room: #FFB3CF; --leaf: #1E9BF0; }
 .door.pop { --room: #BFE9FF; --leaf: #FF87B7; }
-.inside { position: absolute; inset: 14% 5% 4% 28%; display: grid; place-items: center; }
-.inside > .art { width: 88%; height: auto; }
-.inside > .mini { position: absolute; width: 38%; right: 4%; top: 0; }
-.leaf { position: absolute; inset: 0; right: auto; width: 24%; background: var(--leaf); transform-origin: left; border-right: calc(var(--u) * .7) solid var(--ink); transition: width .35s; }
-.leaf i { position: absolute; right: 16%; top: 58%; width: calc(var(--u) * 1.3); aspect-ratio: 1; border-radius: 50%; background: var(--sun); }
-.door.opened .leaf { width: 0; border-right-width: 0; }
-.door:active .arch { scale: .97; }
-.sign { display: block; margin-top: calc(var(--u) * .7); position: relative; background: var(--paper); border-radius: 14px; border: calc(var(--u) * .6) solid var(--ink); padding: .22em .6em .26em; font-size: clamp(17px, calc(var(--u) * 2.7), 64px); line-height: 1.1; white-space: nowrap; }
-.qa { font-size: calc(var(--u) * 9); line-height: 1; display: flex; gap: .1em; }
-.qa b:first-child { color: var(--sun); rotate: -10deg; -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; }
-.qa b:last-child { color: var(--paper); rotate: 8deg; -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; }
+.door.splash { --room: #BDEFF8; --leaf: #FCC72F; }
+.face, .set { position: absolute; inset: 0; pointer-events: none; }
+.face svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(.3vmin .5vmin .3vmin rgb(50 27 65 / .2)) drop-shadow(.8vmin 1.6vmin 1.8vmin rgb(50 27 65 / .32)); }
+.set svg { display: block; width: 100%; height: 100%; }
+/* 안쪽 무대. 인형은 그림자를 드리우며 서 있고, 막은 옆으로 걷힙니다 */
+.well { position: absolute; left: 12%; right: 12%; top: 21.5%; bottom: 7%; border-radius: 999px 999px 0 0; overflow: hidden; background: var(--room); }
+.inside { position: absolute; inset: 24% 10% 8%; display: grid; place-items: end center; filter: drop-shadow(.5vmin .9vmin .7vmin rgb(50 27 65 / .34)); }
+.inside > .art { width: 100%; height: auto; }
+.inside > .mini { position: absolute; width: 40%; right: 2%; top: -3%; }
+.door.pop .inside { inset: 20% 14% 18%; place-items: center; }
+.door.splash .inside { inset: 34% 14% 22%; place-items: center; }
+.leaf { position: absolute; inset: 0 auto 0 0; width: 54%; background: repeating-linear-gradient(90deg, rgb(255 255 255 / .22) 0 9%, transparent 9% 18%) var(--leaf); box-shadow: .3vmin 0 .9vmin rgb(50 27 65 / .35); transform: translateX(-76%); transition: transform .5s cubic-bezier(.4, 0, .3, 1); }
+.leaf.two { left: auto; right: 0; transform: translateX(76%); }
+.leaf i { position: absolute; left: 0; right: 0; bottom: 0; height: 5%; background: repeating-linear-gradient(90deg, #FFE99A 0 9%, var(--sun) 9% 18%); }
+.door.opened .leaf { transform: translateX(-104%); }
+.door.opened .leaf.two { transform: translateX(104%); }
+.sign { display: block; position: relative; margin-top: calc(var(--u) * -.5); background: var(--paper); border-radius: calc(var(--u) * .7); box-shadow: var(--lift-2), var(--edge); padding: .3em .62em .34em; font-size: clamp(16px, calc(var(--u) * 2.5), 64px); line-height: 1.1; white-space: nowrap; }
+.door:nth-child(odd) .sign { rotate: -1.4deg; }
+.door:nth-child(even) .sign { rotate: 1.2deg; }
+.qa { font: 400 calc(var(--d) * .62) / 1 var(--kr); display: flex; gap: 0; align-self: center; }
+.qa b { font-weight: 400; }
+.qa b:first-child { color: #F0641A; rotate: -8deg; }
+.qa b:last-child { color: #8D65C5; rotate: 7deg; }
 .front { display: flex; justify-content: center; align-items: flex-end; gap: calc(var(--u) * 6); }
 .front .momo { width: calc(var(--u) * 25); cursor: pointer; }
-.book { display: flex; flex-direction: column; align-items: center; margin-bottom: calc(var(--u) * 2); }
-.fan { display: flex; justify-content: center; }
-.fan .art { width: calc(var(--u) * 11); height: auto; filter: drop-shadow(0 0 0 #fff) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff); }
-.fan .art + .art { margin-left: calc(var(--u) * -4.5); rotate: 9deg; }
-.fan .art:first-child:not(:last-child) { rotate: -9deg; }
-.book .sign { margin-top: 4px; }
-.gear { position: absolute; z-index: 6; right: 14px; top: calc(14px + var(--safe-t)); padding: 10px 16px; border-radius: 99px; background: rgb(255 255 255 / .75); font-size: 16px; overflow: hidden; touch-action: none; }
+/* 스티커 나라: 펼친 책에서 스티커가 일어섭니다 */
+.book::after { content: ""; position: absolute; z-index: -1; left: 50%; top: 60%; width: calc(var(--u) * 1.5); height: calc(var(--u) * 24); margin-left: calc(var(--u) * -.75); background: linear-gradient(90deg, #C07A4C 50%, #A4623A 0); }
+.book { position: relative; display: flex; flex-direction: column; align-items: center; margin-bottom: calc(var(--u) * 2); }
+.fan { position: relative; display: flex; justify-content: center; align-items: flex-end; width: calc(var(--u) * 19); padding-bottom: calc(var(--u) * 2.8); }
+.fan .pages { position: absolute; left: 0; bottom: 0; width: 100%; overflow: visible; filter: drop-shadow(.5vmin 1vmin 1vmin rgb(50 27 65 / .3)); }
+.fan .art { position: relative; width: calc(var(--u) * 7.6); height: auto; filter: drop-shadow(.4vmin .7vmin .5vmin rgb(50 27 65 / .3)); }
+.fan .art + .art { margin-left: calc(var(--u) * -1.7); rotate: 7deg; }
+.fan .art:nth-of-type(1):not(:last-child) { rotate: -7deg; }
+.fan .art:nth-of-type(2):not(:last-child) { rotate: 0deg; translate: 0 -12%; }
+.book .sign { margin-top: calc(var(--u) * .4); }
+.gear { position: absolute; z-index: 6; right: 14px; top: calc(14px + var(--safe-t)); padding: 10px 16px; border-radius: 99px; background: rgb(255 255 255 / .86); box-shadow: var(--lift-1); font-size: 16px; overflow: hidden; touch-action: none; }
 .gear .fill { position: absolute; inset: 0; background: var(--sun); transform: scaleX(0); transform-origin: left; z-index: -1; }
 .gear.holding .fill { transform: scaleX(1); transition: transform 1.2s linear; }
+/* 시작하기 전에는 빈 언덕입니다. 시작하면 책을 펼친 듯 극장들이 차례로 일어섭니다 */
+.door { transition: scale .6s cubic-bezier(.3, 1.5, .5, 1); }
+.door:nth-child(2) { transition-delay: .1s; }
+.door:nth-child(3) { transition-delay: .2s; }
+.door:nth-child(4) { transition-delay: .3s; }
+.door:nth-child(5) { transition-delay: .4s; }
 .waiting .yard, .waiting .gear { pointer-events: none; }
-.waiting .doors { opacity: .0; }
+.waiting .door { scale: 1 0; }
 .cover { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 0 24px 18vh; }
-.start { display: flex; align-items: center; gap: 14px; background: var(--momo); border: 7px solid var(--ink); border-radius: 99px; padding: 14px 44px 16px 34px; font-size: clamp(40px, calc(var(--u) * 7), 160px); line-height: 1.1; animation: beckon 1.5s ease-in-out infinite; }
-.start svg { width: .9em; display: block; }
-.start-note { background: rgb(255 255 255 / .85); border-radius: 16px; padding: .6em 1.1em; font-size: clamp(17px, calc(var(--u) * 2.1), 44px); line-height: 1.45; text-align: center; max-width: 27em; word-break: keep-all; user-select: text; }
+/* 입장권 */
+.start, .play-all { isolation: isolate; display: grid; grid-template-columns: 29.3% 1fr; place-items: center; line-height: 1.1; white-space: nowrap; animation: beckon 1.5s ease-in-out infinite; }
+.ticket { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(.3vmin .5vmin .3vmin rgb(50 27 65 / .2)) drop-shadow(.7vmin 1.5vmin 1.6vmin rgb(50 27 65 / .3)); }
+.start { position: relative; width: 5.2em; padding: .34em 0 .4em; font-size: clamp(44px, calc(var(--u) * 8), 180px); }
+.start span svg { width: .8em; display: block; }
+.start:focus-visible, .play-all:focus-visible { outline: none; }
+.print { fill: none; stroke: none; stroke-width: 4; }
+:focus-visible > .ticket .print { stroke: var(--ink); }
+.start-note { background: var(--paper); border-radius: 16px; box-shadow: var(--lift-1); padding: .6em 1.1em; font-size: clamp(17px, calc(var(--u) * 2.1), 44px); line-height: 1.45; text-align: center; max-width: 27em; word-break: keep-all; user-select: text; }
 .start-note a { color: #0B5FA8; }
 
 /* 마이크 ---------------------------------------------------------------- */
@@ -266,15 +669,26 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .reveal b { position: absolute; left: -4%; top: -4%; font-size: calc(var(--u) * 15); line-height: 1; color: var(--sun); -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; }
 
 /* 선물 -------------------------------------------------------------------- */
-.reward { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 2.5); padding: 16px 16px 0; background: var(--sun); overflow: hidden; }
-.burst-bg { position: absolute; left: 50%; top: 40%; width: 240vmax; aspect-ratio: 1; translate: -50% -50%; background: repeating-conic-gradient(#FFE27A 0 12deg, transparent 12deg 24deg); animation: turn 60s linear infinite; }
-.prize { position: relative; display: flex; flex-direction: column; align-items: center; }
-.gift { width: calc(var(--u) * 40); aspect-ratio: 1; animation: beckon 1s ease-in-out infinite; }
-.gift.open { animation: arrive .6s cubic-bezier(.3, 1.8, .5, 1); background: var(--paper); border-radius: 50%; padding: calc(var(--u) * 4); }
+.reward { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 2.5); padding: 16px 16px 0; background: radial-gradient(circle at 0 0, #FFE58A 38%, transparent 38.15%), radial-gradient(circle at 0 0, #FFD860 72%, transparent 72.15%), #FFCB3D; overflow: hidden; }
+.prize { --gift: calc(var(--u) * 40); }
+.burst-bg { position: absolute; z-index: -1; left: 50%; top: calc(var(--gift) / 2); }
+.burst-bg svg:not(.shade-kit) { position: absolute; width: calc(var(--gift) * 2.35); translate: -50% -50%; overflow: visible; animation: bloom .7s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+.burst-bg svg:nth-child(3) { animation-delay: .12s; }
+.burst-bg svg:nth-child(4) { animation-delay: .2s; }
+.burst-bg svg:nth-child(5) { animation-delay: .3s; }
+@keyframes bloom { from { transform: scale(.2) rotate(-30deg); } }
+.prize { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; }
+.gift { width: var(--gift); aspect-ratio: 1; padding: calc(var(--u) * 3); animation: beckon 1s ease-in-out infinite; }
+.gift .art { filter: drop-shadow(.4vmin .9vmin .8vmin rgb(50 27 65 / .3)); }
+.gift.open { animation: arrive .6s cubic-bezier(.3, 1.8, .5, 1); padding: calc(var(--u) * 4); }
 .reward .momo { width: calc(var(--u) * 27); margin-top: auto; }
+.reward .momo { z-index: 1; }
 .reward .prize { margin-top: auto; }
+.prize .en { margin-top: 0; }
+.prize .en:not(:empty) { background: var(--paper); border-radius: .4em; box-shadow: var(--lift-2), var(--edge); padding: .04em .6em .14em; rotate: -1deg; }
+.prize .ko { margin-top: .3em; }
 .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; position: relative; }
-.big { font-size: clamp(22px, calc(var(--u) * 3.6), 32px); padding: 14px 28px 16px; border-radius: 99px; border: 5px solid var(--ink); }
+.big { font-size: clamp(22px, calc(var(--u) * 3.6), 32px); padding: 14px 30px 16px; border-radius: 16px; box-shadow: var(--lift-2), var(--edge); }
 .solid { background: var(--momo); }
 .plain { background: var(--paper); }
 .big:active { translate: 0 3px; }
@@ -306,14 +720,14 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 
 /* 가로 화면 ------------------------------------------------------------------- */
 @media (orientation: landscape) {
-  .title { font-size: clamp(38px, calc(var(--u) * 9), 260px); }
+  .title { --t: clamp(36px, calc(var(--u) * 7), 200px); }
   .yard { flex-direction: row; align-items: flex-end; justify-content: center; gap: calc(var(--u) * 3); padding-bottom: max(calc(var(--u) * 1), calc((100vh - var(--u) * 60) * .35)); }
   .front { order: -1; flex-direction: column-reverse; align-items: center; gap: 0; }
   .front .momo { width: calc(var(--u) * 21); }
-  .fan .art { width: calc(var(--u) * 8); }
-  .doors { gap: calc(var(--u) * 1.8); }
-  .door { width: calc(var(--u) * 17.5); }
-  .door.feed, .door.pop { width: calc(var(--u) * 14.5); }
+  .fan { width: calc(var(--u) * 16); }
+  .fan .art { width: calc(var(--u) * 6.6); }
+  .doors { --d: min(calc((100vw - 32px - var(--u) * 26 - var(--n) * var(--gap)) / var(--n)), calc(var(--u) * 19.5)); }
+  .door:nth-child(even) { translate: 0 calc(var(--u) * -1.8); }
   .scene.say { grid-template: 1fr / minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; }
   .card { order: 2; }
   .dock { grid-template: auto auto / 1fr; justify-items: center; gap: 10px; }
@@ -341,17 +755,20 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .table { gap: calc(var(--u) * 1.8); min-height: calc(var(--u) * 22); align-items: center; }
   .reward { display: grid; grid-template: 1fr auto / auto auto; justify-content: center; align-content: center; column-gap: calc(var(--u) * 6); padding-bottom: 16px; }
   .reward .row { grid-column: 1 / -1; }
-  .reward .prize { order: 2; }
+  .reward .prize { order: 2; margin: auto 0; }
   .reward .momo { order: 1; margin: 0; align-self: end; }
   .reward .row { order: 3; }
-  .gift { width: calc(var(--u) * 30); }
+  .prize { --gift: calc(var(--u) * 32); }
   .cover { padding-bottom: 6vh; }
   .waiting .book { visibility: hidden; }
 }
 @media (orientation: portrait) {
-  .title { margin-top: calc(34px + var(--u) * 3); }
-  .title span { display: block; width: fit-content; margin: 0 auto; }
-  .doors { flex-wrap: wrap; gap: calc(var(--u) * 2) calc(var(--u) * 4); }
+  .title { --t: min(8.7vw, calc(var(--u) * 6.2)); margin-top: calc(62px + var(--u)); }
+  /* 두 줄로 섭니다: 넷이면 2+2, 다섯이면 3+2 */
+  .doors { --tall: calc((100vh - 98px - var(--u) * 52 - var(--note, 0px)) / 3); --d: min(calc((100vw - 32px - var(--gap)) / 2), var(--tall)); flex-wrap: wrap; row-gap: calc(var(--u) * 1.4); align-self: center; width: calc(var(--d) * 2 + var(--gap) + 2px); }
+  .doors:has(.door:nth-child(5)) { --d: min(calc((100vw - 32px - var(--gap) * 2) / 3), var(--tall)); width: calc(var(--d) * 3 + var(--gap) * 2 + 2px); }
+  .yard { gap: calc(var(--u) * 7.5); }
+  .front .momo { width: calc(var(--u) * 21); }
   .front { justify-content: space-evenly; gap: 0; }
   .reward .row { display: grid; grid-template-columns: auto auto; }
   .reward .row .solid { grid-column: 1 / -1; justify-self: center; font-size: calc(var(--u) * 4.6); }
@@ -379,12 +796,10 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 }
 /* 텔레비전, 프로젝터처럼 넓은 화면 */
 @media (min-aspect-ratio: 16/10) and (min-height: 600px) {
-  .yard { padding-bottom: calc(var(--u) * 5); }
-  .doors { gap: calc(var(--u) * 2.2); }
-  .door { width: calc(var(--u) * 21); }
-  .door.feed, .door.pop { width: calc(var(--u) * 18.5); }
-  .front .momo { width: calc(var(--u) * 26); }
-  .title { font-size: calc(var(--u) * 9.5); margin-top: calc(var(--u) * .5); }
+  .yard { padding-bottom: calc(var(--u) * 4.4); }
+  .yard { gap: calc(var(--u) * 1.4); }
+  .front .momo { width: calc(var(--u) * 25); }
+  .doors { --d: min(calc((100vw - 32px - var(--u) * 27.5 - var(--n) * var(--gap)) / var(--n)), calc(var(--u) * 19.5)); }
   .pic { width: calc(var(--u) * 38); }
   .choice { width: calc(var(--u) * 16.5); }
   .scene.talk { padding-bottom: calc(var(--u) * 1.6); }
@@ -399,7 +814,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .round { width: 52px; height: 52px; }
   .round svg { width: 28px; }
   .mic-label { font-size: 17px; }
-  .title { margin-top: 2px; font-size: 44px; }
+  .title { --t: 34px; margin-top: 0; }
   .room.feed .stars { margin: 0; padding: 0; }
   .stars .star { width: 32px; }
 }
@@ -432,21 +847,53 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .says .bubble:has(.duet) { width: calc(var(--u) * 40); padding-inline: calc(var(--u) * 1.5); }
 .says .bubble:has(.duet) .line { font-size: clamp(20px, calc(var(--u) * 3.9), 88px); overflow-wrap: normal; }
 .says .bubble:has(.duet) > .art { width: calc(var(--u) * 11); height: calc(var(--u) * 11); position: relative; }
-/* Claude가 무슨 말인지 짐작하는 동안: 모모가 고개를 갸웃합니다 */
-.momo.thinking .m-all { animation: ponder .9s ease-in-out infinite alternate; }
+/* Claude가 무슨 말인지 짐작하는 동안 (모모는 .momo.thinking) */
 .mic-box[data-s=think] { --mic: #8D65C5; }
 .mic-box[data-s=think] .mic { animation: beckon .7s ease-in-out infinite; }
-@keyframes ponder { from { transform: rotate(-4deg); } to { transform: rotate(6deg) translateY(-2%); } }
 
-/* 배경 장식 ------------------------------------------------------------------- */
+/* 배경 장식: 종이 무대 ------------------------------------------------------------- */
 .deco { overflow: hidden; pointer-events: none; }
-.deco-top { position: absolute; left: 0; top: 0; width: 100%; height: 58%; }
-.deco-floor { position: absolute; left: 0; bottom: 0; width: 100%; height: 28%; }
-.deco.talk .deco-floor { height: 38%; }
-.deco.feed .deco-floor { height: 34%; }
-.deco.home .hills { height: 66%; }
-.garden, .woods { position: absolute; left: 0; bottom: 0; width: 100%; height: 26%; }
-.woods { bottom: 30%; height: 24%; }
+.shade-kit { position: absolute; }
+.ply { position: absolute; inset: 0; }
+.ply > svg { display: block; overflow: visible; filter: drop-shadow(.25vmin .5vmin .3vmin rgb(50 27 65 / .16)) drop-shadow(.6vmin 1.3vmin 1.8vmin rgb(50 27 65 / .24)); }
+.ply:first-of-type > svg, .sky-rings > svg { filter: none; }
+.ply.far > svg { filter: none; }
+.ply.near > svg { filter: drop-shadow(.3vmin .6vmin .4vmin rgb(50 27 65 / .18)) drop-shadow(1vmin 2vmin 2.6vmin rgb(50 27 65 / .3)); }
+.critter { position: absolute; }
+.critter svg { display: block; width: 100%; overflow: visible; }
+.ply.corner { right: auto; bottom: auto; width: 46%; height: 52%; }
+.ply.drape { right: auto; width: 24%; }
+.ply.sway-r { left: auto; right: 0; }
+/* 종이 층은 서로 다른 빠르기로 아주 조금씩 움직입니다. 위치와 기울기만 바꿉니다 */
+.drift-a { animation: drift 17s ease-in-out infinite alternate; }
+.drift-b { animation: drift 23s ease-in-out infinite alternate-reverse; }
+.far.drift-b { animation: drift-far 48s ease-in-out infinite alternate; }
+.sway-l, .sway-r { transform-origin: 0 0; animation: lean-l 7s ease-in-out infinite alternate; }
+.sway-r { transform-origin: 100% 0; animation-duration: 8.5s; animation-direction: alternate-reverse; }
+.sway-b { transform-origin: 50% 100%; animation: ripple 6s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: translate(-.5%, .1%); } to { transform: translate(.5%, -.1%); } }
+@keyframes drift-far { from { transform: translateX(-3%); } to { transform: translateX(4%); } }
+@keyframes lean-l { from { transform: rotate(-.7deg); } to { transform: rotate(.9deg); } }
+@keyframes ripple { from { transform: skewX(-.8deg); } to { transform: skewX(.8deg); } }
+.birdie { width: 9vmin; left: 58%; top: 27%; animation: cross 46s linear infinite; }
+.flap { transform-origin: 0 -3px; animation: flap-wing .5s ease-in-out infinite alternate; }
+@keyframes cross { 0% { transform: translate(-75vw, 5vh); } 30% { transform: translate(-30vw, -3vh); } 60% { transform: translate(14vw, 4vh); } 100% { transform: translate(60vw, -6vh); } }
+@keyframes flap-wing { from { transform: scaleY(1); } to { transform: scaleY(-.35); } }
+.ship { width: 17vmin; right: 22%; top: 30%; animation: float 34s ease-in-out infinite alternate; }
+@keyframes float { 0% { transform: translate(6vw, 5vh) rotate(-2deg); } 50% { transform: translate(-2vw, -2vh) rotate(2deg); } 100% { transform: translate(-9vw, 3vh) rotate(-1deg); } }
+.hang { width: 11vmin; top: 0; left: 17.5%; transform-origin: 50% 0; animation: swing 5.5s ease-in-out infinite alternate; }
+.hang.h2 { left: auto; right: 17.5%; animation-duration: 6.8s; animation-direction: alternate-reverse; }
+.hang.lamp { width: 15vmin; left: 29.5%; }
+@keyframes swing { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.fishy { width: 15vmin; left: 30%; top: 42%; animation: swim 26s ease-in-out infinite alternate; }
+.fishy.f2 { left: 62%; top: 60%; width: 12vmin; animation-duration: 33s; animation-direction: alternate-reverse; }
+@keyframes swim { 0% { transform: translate(-14vw, 2vh) rotate(-3deg); } 40% { transform: translate(0, -3vh) rotate(3deg); } 100% { transform: translate(18vw, 2vh) rotate(-2deg); } }
+.bubbles { width: 20vmin; left: 13%; bottom: 8%; animation: rise 14s linear infinite; }
+@keyframes rise { 0% { transform: translateY(30vh); opacity: 0; } 15%, 80% { opacity: 1; } 100% { transform: translateY(-46vh); opacity: 0; } }
+
+/* 종이결: 작은 무늬 한 장을 깔아 씁니다 */
+.deco::after { content: ""; position: absolute; inset: 0; opacity: .2; background: 0 0 / max(22vmin, 110px) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.42 .9' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .1 0 0 0 0 .25 1.3 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E"); }
+.beam { position: absolute; inset: 0; width: 100%; height: 100%; }
 .yard, .title { z-index: 1; }
 
 /* 두 아이의 차례 ---------------------------------------------------------------- */
@@ -467,8 +914,10 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .turn-pal .pal { --p: min(calc(var(--u) * 38), 29vh, 38vw); }
 .turn-pal b { font-weight: 400; font-size: clamp(26px, calc(var(--u) * 6), 8vh); line-height: 1.1; background: var(--paper); border-radius: 99px; padding: .08em .6em .14em; max-width: 44vw; overflow-wrap: anywhere; text-align: center; }
 .crew.house { position: absolute; z-index: 6; left: 14px; top: calc(14px + var(--safe-t)); }
+.crew.house .pal { box-shadow: 0 0 0 max(3px, calc(var(--u) * .35)) #fff, var(--lift-2); }
 .crew.cheer { position: absolute; left: 18px; top: 18px; }
 .crew.cheer .pal { --p: clamp(56px, calc(var(--u) * 11), 220px); animation: nod .5s ease-in-out infinite alternate; }
+.crew.cheer .pal { box-shadow: 0 0 0 max(3px, calc(var(--u) * .35)) #fff, var(--lift-2); }
 .crew.cheer .pal + .pal { animation-delay: .25s; }
 /* 지금 말하면 돼요: 화면 테두리가 그 아이 색으로 빛납니다 */
 .room::after { content: ""; position: absolute; inset: 0; z-index: 25; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 max(8px, calc(var(--u) * 1.3)) var(--tint), inset 0 0 calc(var(--u) * 7) var(--tint); transition: opacity .25s; }
@@ -479,12 +928,15 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .scene.pop .mic-box { position: absolute; bottom: 0; left: 50%; translate: -50% 0; }
 .scene.pop .mic { width: clamp(76px, calc(var(--u) * 11), 220px); }
 @media (orientation: landscape) { .scene.pop .mic-box { left: auto; right: calc(var(--u) * 6); translate: none; } }
-.did { position: absolute; width: 42%; right: -8%; top: -6%; animation: arrive .5s cubic-bezier(.3, 1.8, .5, 1); }
-.door { position: relative; }
-.play-all { position: absolute; z-index: 8; left: 50%; top: 27%; translate: -50% 0; display: flex; align-items: center; gap: .35em; background: var(--momo); border: 6px solid var(--ink); border-radius: 99px; padding: .3em 1.1em .36em .9em; font-size: clamp(26px, calc(var(--u) * 5), 110px); line-height: 1.1; animation: beckon 1.5s ease-in-out infinite; white-space: nowrap; }
-.play-all svg { width: .9em; }
-.mic-note { position: absolute; z-index: 7; left: 50%; bottom: 10px; translate: -50% 0; background: rgb(255 255 255 / .9); border-radius: 14px; padding: 8px 18px; font-size: clamp(15px, calc(var(--u) * 1.7), 34px); max-width: 94vw; text-align: center; word-break: keep-all; }
-.nap { position: absolute; inset: 0; z-index: 60; display: grid; place-content: center; gap: 14px; background: rgb(50 27 65 / .82); color: var(--paper); text-align: center; padding: 24px; word-break: keep-all; font-size: clamp(18px, calc(var(--u) * 2.6), 56px); }
+.did { position: absolute; width: 44%; right: -10%; top: 8%; filter: drop-shadow(.4vmin .8vmin .7vmin rgb(50 27 65 / .36)); animation: arrive .5s cubic-bezier(.3, 1.8, .5, 1); }
+.play-all { position: absolute; z-index: 8; left: 50%; top: 25%; translate: -50% 0; width: 7.9em; padding: .42em 0 .48em; font-size: clamp(26px, calc(var(--u) * 5), 110px); }
+.play-all svg:not(.ticket) { width: .9em; }
+@media (orientation: portrait) { .play-all { top: auto; bottom: calc(var(--u) * 21 + 4px + var(--note, 0px)); font-size: max(26px, calc(var(--u) * 4.2)); } }
+.mic-note { position: absolute; z-index: 7; left: 50%; bottom: 10px; translate: -50% 0; background: var(--paper); border-radius: 14px; box-shadow: var(--lift-1); padding: 8px 18px; font-size: clamp(15px, calc(var(--u) * 1.7), 34px); width: max-content; max-width: 94vw; text-align: center; word-break: keep-all; }
+/* 세운 화면에서는 안내가 앉을 자리만큼 모두 위로 올라섭니다 */
+@media (orientation: portrait) { .room.home:has(.mic-note) { --note: 52px; } .room.home:has(.mic-note) .yard { padding-bottom: var(--note); } }
+@media (orientation: landscape) and (max-height: 480px) { .mic-note { bottom: 1px; padding: 2px 14px; border-radius: 9px; } }
+.nap { position: absolute; inset: 0; z-index: 60; display: grid; place-content: center; gap: 14px; background: radial-gradient(circle at 21.5% 17%, #7568BE 8vmin, transparent 8.2vmin), radial-gradient(circle at 19% 20%, var(--sun) 9vmin, #7568BE 9.2vmin 34vmin, #6257AC 34.2vmin 64vmin, #51479A 64.2vmin 100vmin, #433A88 100.2vmin); color: var(--paper); text-align: center; padding: 24px; word-break: keep-all; font-size: clamp(18px, calc(var(--u) * 2.6), 56px); }
 .nap b { font-weight: 400; font-size: 2.4em; color: var(--sun); }
 .kids { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .kid { border: 3px solid var(--tint); border-radius: 14px; padding: 6px 14px 12px; display: grid; gap: 8px; min-width: 0; }
@@ -497,22 +949,6 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .sheet h4 { margin-top: 10px; }
 
 /* 움직임 ----------------------------------------------------------------------- */
-@keyframes breathe { 50% { transform: scale(1.012, .982); } }
-@keyframes lean { 50% { transform: rotate(2.5deg) scale(1.02); } }
-@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.06); } }
-@keyframes jump { 0%, 100% { transform: translateY(0) scale(1.05, .93); } 45% { transform: translateY(-24%) scale(.96, 1.05); } }
-@keyframes dance { 0%, 100% { transform: rotate(0); } 25% { transform: translateX(-7%) rotate(-9deg); } 75% { transform: translateX(7%) rotate(9deg); } }
-@keyframes armL { from { transform: rotate(35deg); } to { transform: rotate(125deg); } }
-@keyframes armR { from { transform: rotate(-35deg); } to { transform: rotate(-125deg); } }
-@keyframes tiltin { 30%, 70% { transform: rotate(-5deg); } }
-@keyframes fly { 0% { transform: translateY(0); } 15% { transform: translateY(4%) scale(1.06, .92); } 50% { transform: translateY(-46%) rotate(-5deg); } 60% { transform: translateY(-44%) rotate(6deg); } 72% { transform: translateY(3%) scale(1.16, .78); } 80% { transform: translateY(-6%) rotate(3deg); } 100% { transform: translateY(0); } }
-@keyframes flap { from { transform: rotate(-34deg); } to { transform: rotate(24deg); } }
-@keyframes fade { 50% { opacity: .05; } }
-@keyframes hide { 0% { transform: scale(1); opacity: 1; } 18%, 45% { transform: translateY(40%) scale(.2); opacity: 0; } 60% { transform: translateY(-10%) scale(1.15); opacity: 1; } 75%, 100% { transform: none; opacity: 1; } }
-@keyframes hug { 40%, 70% { transform: scale(1.17); } }
-@keyframes munch { 50% { transform: scale(1.05, .95); } }
-@keyframes nono { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
-@keyframes stretch { 30%, 70% { transform: scale(.93, 1.14); } }
 @keyframes beckon { 50% { transform: scale(1.07); } }
 @keyframes ring { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.75); } }
 @keyframes starin { from { transform: scale(0) rotate(-120deg); } }
@@ -551,9 +987,11 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .pass .note { word-break: keep-all; font-size: 17px; line-height: 1.45; min-height: 2.9em; }
 @media (min-width: 1500px) and (min-height: 850px) { .pass { zoom: 1.5; max-height: 62vh; } }
 @media (orientation: landscape) and (max-height: 480px) { .pass { gap: 8px; padding: 14px 22px 10px; } .pass .face { display: none; } .pass .note { min-height: 0; } }
-/* 다 놀고 나서 "Again?" */
-.encore { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 3); background: rgb(50 27 65 / .45); }
-.encore .line { background: var(--paper); border-radius: 99px; padding: .1em .7em; font-size: clamp(40px, calc(var(--u) * 9), 180px); line-height: 1.3; animation: arrive .5s cubic-bezier(.3, 1.6, .5, 1); }
+/* 다 놀고 나서 "Again?": 모모 옆에 커다란 종이가 한 장 내려옵니다 */
+.encore { --board: calc(var(--u) * 30); position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 2.4); padding: 0 calc(var(--u) * 3) 0 var(--board); }
+.encore::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--u) * 2.5) calc(var(--u) * 3) calc(var(--u) * 2.5) var(--board); background: radial-gradient(circle at 0 0, #FFF3C4 34%, transparent 34.2%), radial-gradient(circle at 0 0, #FFE88F 66%, transparent 66.2%), var(--sun); border-radius: calc(var(--u) * 3); box-shadow: var(--lift-3), var(--edge); animation: arrive .5s cubic-bezier(.3, 1.3, .5, 1); }
+.encore .line { padding: .1em .7em; font-size: clamp(40px, calc(var(--u) * 10), 190px); line-height: 1.2; animation: arrive .5s cubic-bezier(.3, 1.6, .5, 1); }
+@media (orientation: portrait) { .encore, .encore::before { --board: calc(var(--u) * 2.5); } .encore { padding-bottom: calc(var(--u) * 26); } .encore::before { bottom: calc(var(--u) * 28); } }
 
 /* 한 번 더 말하는 무대 (js/encore.js). 상자 안에서는 --u가 상자 크기를 따라가서 어느 화면에서나 같은 그림입니다. */
 .room > .behind { visibility: hidden; }
@@ -564,12 +1002,16 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .gadget .ko { font-size: clamp(17px, calc(var(--u) * 2.6), 56px); }
 .gadget > .momo { grid-area: momo; align-self: end; width: 100%; z-index: 6; }
 .gadget .mic-box { grid-area: momo; justify-self: end; align-self: start; z-index: 7; }
-.g-who { grid-area: momo; align-self: start; justify-self: start; display: flex; z-index: 6; }
+.g-who { grid-area: momo; align-self: start; justify-self: start; display: flex; z-index: 6; margin-left: calc(var(--u) * 1); }
 .g-who .pal { width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
 .g-who .pal + .pal { margin-left: calc(var(--u) * -6.5); }
 .g-box { grid-area: box; position: relative; container-type: size; --u: min(1cqw, 1.9cqh); --feet: 16%; } /* --feet: 발이 닿는 높이 */
 .g-box > * { position: absolute; }
 .g-box .art { filter: drop-shadow(0 calc(var(--u) * .5) calc(var(--u) * .5) rgb(50 27 65 / .22)); }
+/* 개수만큼 보이는 그림 */
+.g-box .flock .art { width: 44% !important; height: auto !important; margin: 0 !important; }
+.g-box .flock.n5 .art, .drop .flock.n5 .art { width: 31% !important; }
+.cabin .flock { width: calc(var(--u) * 23); height: calc(var(--u) * 26); }
 .asks { animation: beckon 1.1s ease-in-out infinite; }
 @media (orientation: portrait) {
   .gadget { grid-template: "words words" auto "box box" minmax(0, 1fr) "momo foot" calc(var(--u) * 22) / calc(var(--u) * 20) minmax(0, 1fr); }
@@ -578,7 +1020,10 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .g-who .pal { width: calc(var(--u) * 9); height: calc(var(--u) * 9); }
   .g-box { --feet: 5%; }
 }
-@media (orientation: landscape) and (max-height: 480px) { .gadget { padding-top: calc(12px + var(--safe-t)); } }
+@media (orientation: landscape) and (max-height: 480px) {
+  .gadget { padding-top: calc(12px + var(--safe-t)); }
+  .room:has(.gadget) .stars { visibility: hidden; }
+}
 @keyframes g-in { from { opacity: 0; transform: scale(1.06); } }
 
 /* 목소리 극장 */
@@ -724,6 +1169,59 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .pet.more { width: calc(var(--u) * 16); height: calc(var(--u) * 16); }
 .fall { position: absolute; left: var(--x); top: -14%; width: calc(var(--u) * 9); height: calc(var(--u) * 9); animation: g-fall 1.9s ease-in var(--d) both; }
 @keyframes g-fall { to { transform: translateY(125cqh) rotate(200deg); } }
+
+/* 방울 톡톡 (js/games/splash.js). 카메라에 비친 아이 위로 방울이 떠 있습니다 */
+.scene.tank { margin: -40px 0 0; }
+.mirror, .drops, .glow { position: absolute; inset: 7% 7% 5%; }
+.mirror { border-radius: calc(var(--u) * 4); overflow: hidden; }
+.seen .mirror { background: #321B41; border: calc(var(--u) * 1) solid var(--paper); box-shadow: var(--lift-3); }
+.mirror video { display: block; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); transition: filter .3s; }
+.frozen .mirror video { filter: saturate(.35) brightness(1.15) sepia(.2) hue-rotate(150deg); }
+.scene.tank .order { position: absolute; left: 50%; top: 5%; translate: -50% 0; width: max-content; max-width: 84%; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 30px; box-shadow: var(--lift-2); z-index: 6; pointer-events: none; }
+.scene.tank .order .ko { font-size: clamp(17px, calc(var(--u) * 2.6), 56px); }
+.scene.tank .momo { position: absolute; left: -1%; bottom: 0; width: min(calc(var(--u) * 25), 30vw); z-index: 5; pointer-events: none; }
+.scene.tank .mic-box { position: absolute; right: 1%; bottom: 0; z-index: 6; }
+.scene.tank .mic { width: clamp(76px, calc(var(--u) * 11), 220px); }
+.glow { pointer-events: none; z-index: 4; overflow: hidden; }
+.tank > .glow { inset: 0; }
+.paw { position: absolute; left: 0; top: 0; width: calc(var(--u) * 9); height: calc(var(--u) * 9); margin: calc(var(--u) * -4.5); border-radius: 50%; background: radial-gradient(circle, #fff 8%, rgb(252 213 63 / .75) 30%, transparent 68%); }
+.drops { display: flex; align-items: center; justify-content: space-evenly; padding: calc(var(--u) * 9) calc(var(--u) * 12) 0 calc(var(--u) * 21); z-index: 3; container-type: size; }
+.drop { --s: calc(var(--u) * 16.5); --fill: 0; position: relative; flex: none; width: var(--s); height: var(--s); border-radius: 50%; margin-bottom: calc(var(--u) * (mod(var(--i, 0), 2) * 12 - 2)); transition: translate .5s cubic-bezier(.3, 1.3, .5, 1), scale .45s cubic-bezier(.3, 1.8, .5, 1), opacity .4s; animation: arrive .5s cubic-bezier(.3, 1.6, .5, 1) calc(var(--i, 0) * .09s) backwards; }
+.drop::before { content: ""; position: absolute; inset: calc(var(--s) * -.07); border-radius: 50%; background: conic-gradient(var(--sun) calc(var(--fill) * 1turn), transparent 0); }
+.ball { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 32% 26%, #fff 0 7%, rgb(255 255 255 / .55) 14%, rgb(214 243 255 / .72) 58%, rgb(140 205 245 / .85) 92%, #fff); box-shadow: 0 calc(var(--u) * .8) calc(var(--u) * 1.6) rgb(50 27 65 / .28), inset 0 0 calc(var(--u) * 1.4) #fff; animation: bobble 3.4s ease-in-out calc(var(--i, 0) * -.8s) infinite; }
+.ball > .art, .ball > .flock { width: 64%; height: 64%; }
+.ball > .art:not(.shadow), .ball > .flock { filter: drop-shadow(0 calc(var(--u) * .4) calc(var(--u) * .4) rgb(50 27 65 / .25)); }
+.dyed .ball { background: radial-gradient(circle at 32% 26%, #fff 0 8%, transparent 20%), var(--tint); }
+.dye { width: 0; }
+.drop.held { z-index: 4; scale: 1.5; }
+.drop.held.big { scale: 2.15; }
+.drop.away { translate: 0 -30cqh; opacity: 0; scale: .5; pointer-events: none; }
+.drop.burst .ball { background: none; box-shadow: none; }
+.drop.burst.small, .drop.burst.rain { opacity: 0; scale: 1.5; transition-duration: .2s; }
+.drop.talk { --s: calc(var(--u) * 32); }
+.drop.small { --s: calc(var(--u) * 13); }
+.drop.rain { position: absolute; top: 104%; margin: 0; --s: calc(var(--u) * 14); animation: rise-up var(--t) linear var(--d) both; }
+@keyframes rise-up { to { transform: translateY(-140cqh); } }
+@keyframes bobble { 50% { transform: translateY(6%) rotate(3deg); } }
+.spray { position: absolute; z-index: 6; pointer-events: none; }
+.spray i { position: absolute; width: calc(var(--u) * 1.8); height: calc(var(--u) * 1.8); margin: calc(var(--u) * -.9); border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px #8FD3F7; animation: spray .6s cubic-bezier(.1, .7, .4, 1) both; }
+@keyframes spray { from { transform: rotate(var(--a)) translateY(0); } to { transform: rotate(var(--a)) translateY(var(--far)) scale(.2); opacity: 0; } }
+@media (orientation: portrait) {
+  .mirror, .drops { inset: 13% 2% calc(var(--u) * 24); }
+  .drops { display: grid; grid-template-columns: 1fr 1fr; place-items: center; padding: calc(var(--u) * 6) 0 0; }
+  .drop { --s: calc(var(--u) * 20); margin-bottom: 0; }
+  .drop.talk { --s: calc(var(--u) * 38); grid-column: 1 / -1; }
+  .drop.held { scale: 1.35; } .drop.held.big { scale: 1.8; }
+  .drops:has(.small) { display: flex; }
+  .drop.small { --s: calc(var(--u) * 9); }
+  .scene.tank .order { max-width: 96%; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .scene.tank { margin-top: -30px; }
+  .room.splash .stars { visibility: hidden; }
+  .scene.tank .order { top: 0; padding: 6px 22px 8px; }
+  .drops { padding-top: calc(var(--u) * 12); }
+}
 </style>
 </head>
 <body>
@@ -754,6 +1252,8 @@ function h(tag, props = {}, ...kids) {
 const art = (name, cls = '', alt = '') =>
   h('img', { class: `art ${cls}`, src: asset(`art/${name}.svg`), alt, draggable: 'false' });
 
+// 문장 그림: 개수를 말하는 문장은 그만큼 보여 줍니다
+const picture = (s, cls = '') => (s.n > 1 ? h('span', { class: `flock n${s.n} ${cls}` }, Array.from({ length: s.n }, () => art(s.art))) : art(s.art, cls, s.ko));
 const aborted = () => new DOMException('stopped', 'AbortError');
 
 function wait(ms, signal) {
@@ -829,7 +1329,7 @@ function topBar(total, onHome, side) {
 }
 const ICON = { STAR, HOME };
 
-return { asset, h, art, aborted, wait, tapped, rand, one, shuffle, some, calm, bump, confetti, topBar, ICON };
+return { asset, h, art, picture, aborted, wait, tapped, rand, one, shuffle, some, calm, bump, confetti, topBar, ICON };
 })();
 const m2 = (() => {
 // 이 기기(브라우저) 안에만 저장합니다. (Claude 도움을 켰을 때 보내는 것은 helper.js에 있습니다)
@@ -837,7 +1337,7 @@ const KEY = 'momo-english-1';
 // pal: 동물 친구, level: grow(조금씩 어렵게) | easy(짧은 문장), name: 화면에만 보이고 이 기기에만 저장
 const kid = () => ({ name: '', pal: null, level: 'grow', met: false, words: {} });
 const blank = () => ({
-  plays: { say: 0, talk: 0, feed: 0, pop: 0 },
+  plays: { say: 0, talk: 0, feed: 0, pop: 0, splash: 0 },
   words: {},      // id → { t: 말해 본 횟수, o: 알아들은 횟수 }
   stickers: [],   // { id, x, y } (x, y는 0~1)
   theme: 0,       // 따라 말해요에서 다음에 할 테마
@@ -1533,52 +2033,129 @@ function fx(name) { if (ctx) FX[name]?.(); }
 return { context, onTalk, onLevel, route, unlock, load, preload, hush, playVoice, canCall, callName, textOf, say, playBlob, fx };
 })();
 const m5 = (() => {
-// 모모: 귀가 커다란 주황 괴물. 귀를 쫑긋 세우면 "지금 네 말을 듣고 있어"라는 뜻입니다.
-const { h, bump, wait, calm } = m1;
+// 모모: 귀가 길고 말랑한 주황 괴물. 빛이 드는 종이 극장의 종이 인형입니다.
+// 귀를 쫑긋 세우고 손을 귀에 대면 "지금 네 말을 듣고 있어"라는 뜻입니다.
+const { h, wait, calm } = m1;
 const { onLevel } = m3;
 
-const EAR = `
-  <path d="M118 112C84 104 34 66 38 30 41 2 112 34 136 98Z" fill="#FF822D"/>
-  <path d="M110 97C88 87 54 58 57 39 60 25 102 54 119 92Z" fill="#FFB48A"/>`;
+const INK = '#321B41', ORANGE = '#FF8630', EDGE = '#C9510C', LIT = '#FFB673';
 
-const MOMO_SVG = `
+// 종이 조각. 왼쪽 조각만 그리고 오른쪽은 뒤집어 씁니다. 그래서 양쪽이 같은 각도로 움직입니다
+const flip = (s) => `<g transform="translate(300 0) scale(-1 1)">${s}</g>`;
+const both = (draw) => draw('l') + flip(draw('r'));
+// 종이 두께와 그림자: 조각이 어느 쪽으로 돌아가도 빛은 왼쪽 위, 그림자는 오른쪽 아래
+const under = (x, y, fill, o, s) => `<g transform="translate(${x} ${y})" fill="${fill}" opacity="${o}">${s}</g>`;
+const paper = (fill, s, far = 1, dark = .13) => under(5 * far, 9 * far, INK, dark, s) + under(1.6, 2.8, EDGE, 1, s) + under(-1.4, -1.8, LIT, 1, s) + `<g fill="${fill}">${s}</g>`;
+
+// 귀: 가운데가 접히는 두 조각 (0,0이 머리에 붙은 곳, 위로 뻗습니다)
+const ear = (s, base, tip) => `<g transform="translate(116 112)"><g class="m-ear-${s}">${base}<g class="m-tip-${s}">${tip}</g></g></g>`;
+const EAR = '<path d="M-14 10C-24-12-28-36-25-58A25 25 0 0 1 25-58C28-36 22-12 14 10Z"/>', TIP = '<path d="M-25-58A25 25 0 0 0 25-58C26-88 17-110 4-120C-2-124.500-9-123-13-117C-21-104-25-82-25-58Z"/>';
+const EARIN = '<path d="M-7 4C-13-16-16-38-14-58A14 14 0 0 1 14-58C15-38 12-16 7 4Z"/>', TIPIN = '<path d="M-14-58A14 14 0 0 0 14-58C14-80 8-97 0-105C-3-108-7-107-8-103C-12-92-14-76-14-58Z"/>';
+
+// 팔과 손: 어깨가 0,0이고 아래로 뻗습니다
+const arm = (s, limb, hand) => `<g transform="translate(46 204)"><g class="m-arm-${s}">${limb}<g class="m-hand-${s}">${hand}</g></g></g>`;
+const ARM = '<path d="M-8 0C-13 13-14 33-11.500 50H11.500C14 33 13 13 8 0A8 8 0 0 0-8 0Z"/>';
+const HAND = '<path class="m-open" d="M-10 42C-20 46-23 58-19.500 66A7.600 7.600 0 0 0-7 72.500A7.100 7.100 0 0 0 7 72.500A7.600 7.600 0 0 0 19.500 66C20.500 63 21 61 20.500 59A7.200 7.200 0 0 0 25.500 46C21 39 14 39 10 42Z"/>';
+const KNUCKLE = `<path class="m-open" d="M-6.600 72V64.500M6.600 72V64.500" stroke="${EDGE}" stroke-width="3" stroke-linecap="round"/><path class="m-point" d="M-12 70Q-8 63-12 57M-2 72.500Q2 65-2 59" stroke="${EDGE}" stroke-width="3" stroke-linecap="round" fill="none"/>`;
+const POINT = '<path class="m-point" d="M-10 42C-21 46-25 60-18 68C-11 76 8 76 15 70C22 64 22 48 10 42ZM4.500 58V97A7.600 7.600 0 0 0 19.700 97V58Z"/>'; // 주먹에 집게손가락 하나
+const PALM = '<g class="m-palm" fill="#FFC9A3"><ellipse cx="0" cy="56" rx="10.500" ry="8.500"/><circle cx="-12.500" cy="67.500" r="3.700"/><circle cx="0" cy="72.500" r="3.700"/><circle cx="12.500" cy="67.500" r="3.700"/></g>';
+const foot = (s) => `<g transform="translate(103 291)"><g class="m-foot-${s}">${paper('#F0701F', '<path d="M-31 6C-33-9-18-18 0-18S33-9 31 6A10.800 9.800 0 0 1 10.800 12.500A11.300 9 0 0 1-10.800 12.500A10.800 9.800 0 0 1-31 6Z"/>', .4)}<path d="M-10.800 13V6M10.800 13V6" stroke="${EDGE}" stroke-width="3.600" stroke-linecap="round"/></g></g>`;
+
+const BODY = '<path d="M150 77C108 77 77 99 60 132C57 139 53 145 49 150C44 157 37 160 27 161C31 166 36 169 41 171C36 178 30 182 21 184C26 189 32 191 38 191C36 197 36 201 36 206C36 268 84 298 150 298S264 268 264 206C264 201 264 197 262 191C268 191 274 189 279 184C270 182 264 178 259 171C264 169 269 166 273 161C263 160 256 157 251 150C247 145 243 139 240 132C223 99 192 77 150 77Z"/>';
+const COAT = '<path d="M150 77C108 77 77 99 60 132C57 139 53 145 49 150C44 157 37 160 27 161C31 166 36 169 41 171C36 178 30 182 21 184C26 189 32 191 38 191C36 198 36 206 37 214C39 226 43 235 50 243C54 238 57 233 59 227C64 239 71 248 81 255C84 248 86 242 87 235C95 246 105 254 117 259C119 252 120 247 120 241C129 251 139 257 150 261C161 257 171 251 180 241C180 247 181 252 183 259C195 254 205 246 213 235C214 242 216 248 219 255C229 248 236 239 241 227C243 233 246 238 250 243C257 235 261 226 263 214C264 206 264 198 262 191C268 191 274 189 279 184C270 182 264 178 259 171C264 169 269 166 273 161C263 160 256 157 251 150C247 145 243 139 240 132C223 99 192 77 150 77Z"/>';
+const BELLY = '<path d="M150 229C190 229 214 246 214 265C214 284 187 293 150 293S86 284 86 265C86 246 110 229 150 229Z"/>';
+const eye = (x, side) => `<g class="m-eye"><circle cx="${x + 2}" cy="159" r="30" fill="${EDGE}" opacity=".55"/><circle cx="${x}" cy="155" r="30" fill="#fff"/><path d="M${x + 27} 142A30 30 0 0 1 ${x - 14} 181.500A33 33 0 0 0 ${x + 27} 142Z" fill="#E9DDF0"/>
+      <g class="m-pupil"><circle cx="${x + side * 3}" cy="157" r="18.500" fill="${INK}"/><path d="M${x + side * 3 - 12} 165A14 14 0 0 0 ${x + side * 3 + 13} 162A17 17 0 0 1 ${x + side * 3 - 12} 165Z" fill="#8A5AA0"/><circle class="m-glint" cx="${x + side * 3 - 6}" cy="150" r="6.600" fill="#fff"/><circle cx="${x + side * 3 + 7}" cy="164" r="2.800" fill="#fff"/><g transform="translate(${x + side * 3} 157)"><path class="m-star" d="M0-16.500L4.900-5.700L16.500-4.600L7.700 3.100L10.200 14.300L0 8.500L-10.200 14.300L-7.700 3.100L-16.500-4.600L-4.900-5.700Z" fill="#FFE36B"/></g></g>
+      <path class="m-lid" d="M${x - 32} 157A32 32 0 0 1 ${x + 32} 157Z" fill="#F67A24" stroke="${EDGE}" stroke-width="3"/></g>`;
+const TOOTH = '<path d="M163 205L177 202.500V215C177 218 175 220 172 220H168C165 220 163 218 163 215Z" fill="#fff"/>';
+const TONGUE = '#FF6B7E';
+const HEART = '<path d="M0 22C-30 4-30-22-13-24C-5-25 0-18 0-14C0-18 5-25 13-24C30-22 30 4 0 22Z"/>';
+
+const draw = (id) => `
 <svg viewBox="0 0 300 320" class="momo-svg" aria-hidden="true">
-  <ellipse class="m-shadow" cx="150" cy="306" rx="92" ry="10" fill="#321B41" opacity=".18"/>
-  <g class="m-all">
-    <g class="m-ear-l">${EAR}</g>
-    <g transform="translate(300 0) scale(-1 1)"><g class="m-ear-r">${EAR}</g></g>
-    <ellipse cx="110" cy="296" rx="32" ry="15" fill="#D65A10"/>
-    <ellipse cx="190" cy="296" rx="32" ry="15" fill="#D65A10"/>
-    <g class="m-body">
-      <path d="M126 88c0-20 12-26 14-42 8 8 10 14 11 22 5-9 12-13 20-15-3 14 2 22 6 36z" fill="#FF822D"/>
-      <path d="M150 78c74 0 114 60 114 126 0 66-48 94-114 94S36 270 36 204C36 138 76 78 150 78z" fill="#FF822D"/>
-      <path d="M36.500 196C35 268 82 298 150 298s115-30 113.500-102C258 250 212 276 150 276S42 250 36.500 196z" fill="#E8661A" opacity=".55"/>
-      <ellipse cx="150" cy="262" rx="62" ry="32" fill="#FFD9A8"/>
-      <path d="M58 150l14 7M52 170l15 4M242 150l-14 7M248 170l-15 4" stroke="#D65A10" stroke-width="6" stroke-linecap="round"/>
+  <defs>
+    <radialGradient id="${id}-fur" cx=".34" cy=".2" r=".9"><stop offset="0" stop-color="#FFA354"/><stop offset=".5" stop-color="${ORANGE}"/><stop offset="1" stop-color="#F47820"/></radialGradient>
+    <radialGradient id="${id}-belly" cx=".36" cy=".2" r=".9"><stop offset="0" stop-color="#FFF4E0"/><stop offset="1" stop-color="#FFDDB0"/></radialGradient>
+  </defs>
+  <ellipse class="m-shadow" cx="154" cy="307" rx="96" ry="10" fill="${INK}" opacity=".2"/>
+  <g class="m-act">
+    <g class="m-all">
+      <g class="m-cup">${paper('#F2701D', flip(arm('c', ARM, HAND)), .8, .2)}${flip(arm('c', '', KNUCKLE))}</g>
+      ${paper(ORANGE, both((s) => ear(s, EAR, TIP)))}
+      <g fill="#FFC09A">${both((s) => ear(s, EARIN, TIPIN))}</g>
+      <g class="m-tuft">${paper('#F5751F', '<path d="M136 98C121 86 113 70 116 54C131 61 144 77 150 98Z"/><path d="M152 98C155 78 167 64 185 60C185 76 176 90 162 100Z"/>', .5)}${paper('#FF9A4A', '<path d="M136 98C129 74 135 48 152 33C160 52 165 76 159 98Z"/>', .5)}</g>
+      <g class="m-body">
+        ${under(7, 12, INK, .1, BODY)}${under(1.8, 3.2, EDGE, 1, BODY)}${under(-1.4, -2, LIT, 1, BODY)}<g fill="#EE6D1D">${BODY}</g>
+        ${under(2, 5, '#A33F08', .34, COAT)}<g fill="url(#${id}-fur)" stroke="${LIT}" stroke-width="1.400" stroke-opacity=".7">${COAT}</g>
+        ${under(2, 4, '#B8480A', .4, BELLY)}<g fill="url(#${id}-belly)">${BELLY}</g>
+        <path d="M150 236C184 236 206 250 206 265C206 279 182 286 150 286S94 279 94 265C94 250 116 236 150 236Z" fill="none" stroke="#EDBE84" stroke-width="2.600" stroke-linecap="round" stroke-dasharray="7 7"/>
+      </g>
+      <g class="m-face">
+        ${both((s) => `<g class="m-cheek-${s}"><ellipse cx="74" cy="197" rx="18" ry="12.500" fill="#FF5D73" opacity=".72"/><ellipse cx="69" cy="193" rx="6" ry="3" fill="#fff" opacity=".4"/></g>`)}
+        <g class="m-eyes">${eye(112, 1)}${eye(188, -1)}<g class="m-lash" stroke="${INK}" stroke-width="8" stroke-linecap="round" fill="none"><path d="M87 162Q112 173 137 162"/><path d="M163 162Q188 173 213 162"/></g></g>
+        <g class="m-happy" stroke="${INK}" stroke-width="10" stroke-linecap="round" fill="none"><path d="M88 163C95 139 129 139 136 163"/><path d="M164 163C171 139 205 139 212 163"/></g>
+        <g class="m-squeeze" stroke="${INK}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M90 140L130 156L92 173"/><path d="M210 140L170 156L208 173"/></g>
+        <g class="m-closed" stroke="${INK}" stroke-width="9" stroke-linecap="round" fill="none"><path d="M88 154C96 172 128 172 136 154"/><path d="M164 154C172 172 204 172 212 154"/></g>
+        ${both((s) => `<g transform="translate(110 113)"><path class="m-brow-${s}" d="M-14 4Q-1-7 14 1" stroke="#A8420F" stroke-width="8.500" stroke-linecap="round" fill="none"/></g>`)}
+        <g class="m-smile">${TOOTH}<path d="M114 202Q150 232 186 202" stroke="${INK}" stroke-width="8.500" stroke-linecap="round" fill="none"/></g>
+        <g class="m-grin"><path d="M100 199Q150 214 200 199C205 198 208 201 207 206C203 240 182 260 150 260S97 240 93 206C92 201 95 198 100 199Z" fill="${INK}"/><path d="M116 243C126 229 174 229 184 243C175 253 164 257 150 257S125 253 116 243Z" fill="${TONGUE}"/>${TOOTH}</g>
+        <g class="m-o"><ellipse cx="150" cy="221" rx="15" ry="17" fill="${INK}"/><ellipse cx="150" cy="231" rx="9" ry="5.500" fill="${TONGUE}"/></g>
+        <path class="m-wavy" d="M120 218Q130 206 140 215T160 215T180 213" stroke="${INK}" stroke-width="8.500" stroke-linecap="round" fill="none"/>
+        <g class="m-mouth"><path d="M110 202Q150 212 190 202C194 202 196 205 196 209C196 241 176 263 150 263S104 241 104 209C104 205 106 202 110 202Z" fill="${INK}"/><path d="M123 247C131 234 169 234 177 247C170 256 161 260 150 260S130 256 123 247Z" fill="${TONGUE}"/></g>
+        <g class="m-tooth">${TOOTH}</g>
+      </g>
+      <g transform="translate(264 98)"><g class="m-spark" fill="#FFE36B" stroke="#F59A1B" stroke-width="3" stroke-linejoin="round"><path d="M0-66L11-26L46-46L27-11L66 0L27 11L46 46L11 27L0 66L-11 27L-46 46L-27 11L-66 0L-27-11L-46-46L-11-26Z"/></g></g>
+      ${paper('#F2701D', both((s) => arm(s, ARM, HAND + POINT)), .8, .24)}${both((s) => arm(s, '', KNUCKLE + PALM))}
+      <g transform="translate(150 248)"><g class="m-heart">${paper('#FF5D73', HEART, .5)}</g></g>
     </g>
-    <path class="m-arm-l" d="M58 214C38 222 28 238 30 256" stroke="#E8661A" stroke-width="25" stroke-linecap="round" fill="none"/>
-    <path class="m-arm-r" d="M242 214C262 222 272 238 270 256" stroke="#E8661A" stroke-width="25" stroke-linecap="round" fill="none"/>
-    <ellipse cx="78" cy="196" rx="17" ry="11" fill="#FF5D73" opacity=".65"/>
-    <ellipse cx="222" cy="196" rx="17" ry="11" fill="#FF5D73" opacity=".65"/>
-    <g class="m-eye"><circle cx="112" cy="154" r="29" fill="#fff"/><g class="m-pupil"><circle cx="114" cy="157" r="16" fill="#321B41"/><circle cx="120" cy="150" r="5.500" fill="#fff"/></g></g>
-    <g class="m-eye"><circle cx="188" cy="154" r="29" fill="#fff"/><g class="m-pupil"><circle cx="186" cy="157" r="16" fill="#321B41"/><circle cx="192" cy="150" r="5.500" fill="#fff"/></g></g>
-    <g class="m-happy" stroke="#321B41" stroke-width="9" stroke-linecap="round" fill="none"><path d="M90 160c8-18 36-18 44 0"/><path d="M166 160c8-18 36-18 44 0"/></g>
-    <path class="m-smile" d="M118 204q32 24 64 0" stroke="#321B41" stroke-width="8" stroke-linecap="round" fill="none"/>
-    <g class="m-mouth">
-      <path d="M112 202q38 10 76 0c4 0 6 3 6 7 0 32-20 54-44 54s-44-22-44-54c0-4 2-7 6-7z" fill="#321B41"/>
-      <path d="M124 246c8-12 44-12 52 0-7 11-16 17-26 17s-19-6-26-17z" fill="#FF5D73"/>
-      <path d="M164 206l13-2.500v13c0 3-2 5-5 5h-3c-3 0-5-2-5-5z" fill="#fff"/>
-    </g>
+    ${both(foot)}
+    <g class="m-waves" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M314 21Q308 30 314 39"/><path d="M327 14Q318 30 327 46"/><path d="M340 7Q328 30 340 53"/></g>
+    <g class="m-dots" fill="#fff"><circle cx="212" cy="62" r="7"/><circle cx="232" cy="38" r="10"/><circle cx="262" cy="8" r="14"/></g>
   </g>
 </svg>`;
 
+let made = 0; // 모모가 여럿이어도 색 이름이 겹치지 않게
+const MOMO_SVG = draw('momo');
+
+// 몸짓마다 걸리는 시간. style.css의 .act-* 와 같아야 합니다
+const TIME = { jump: 1100, dance: 2600, fly: 2600, wave: 1300, hide: 2400, hug: 1700, munch: 1200, no: 1200, stretch: 2200,
+  jump1: 780, dance1: 900, fly1: 1300,
+  laugh: 1900, proud: 2100, shh: 1900, highfive: 2000, peek: 2300, cheer: 1900, surprise: 1400, sleepy: 2800 };
+// 몸짓마다 짓는 표정 [언제부터, 표정]. 움직임을 줄인 화면에서도 표정은 바뀝니다
+//   눈: glad ^^ / squeeze >< / shut 감음 / half 졸림 / wide 동그랗게 / star 반짝, 입: grin / o / wavy, 눈썹: up / worry / firm
+const FACE = {
+  jump: [[0, 'glad grin up']], jump1: [[0, 'glad grin up']],
+  dance: [[0, 'glad grin up'], [1300, 'wide grin up'], [1950, 'glad grin up']], dance1: [[0, 'glad grin up']],
+  fly: [[0, 'wide up'], [330, 'glad grin up'], [1350, 'wide o worry'], [1820, 'squeeze wavy worry'], [2280, 'grin up']], fly1: [[0, 'glad grin up']],
+  wave: [[0, 'grin up']],
+  hide: [[0, 'up'], [1050, 'wide grin up']],
+  hug: [[0, 'grin up'], [480, 'shut worry']],
+  munch: [[0, 'glad'], [980, 'glad grin']],
+  no: [[0, 'squeeze wavy firm']],
+  stretch: [[0, 'half o worry'], [560, 'shut o up'], [1650, 'glad grin up']],
+  laugh: [[0, 'wide o up'], [230, 'squeeze grin up']],
+  proud: [[0, 'wide up'], [260, 'star worry'], [1120, 'star up'], [1720, 'glad grin up']],
+  shh: [[0, 'wide up'], [250, 'wide o up']],
+  highfive: [[0, 'wide grin up'], [1080, 'glad grin up']],
+  peek: [[0, 'shut'], [1170, 'wide grin up'], [1800, 'glad grin up']],
+  cheer: [[0, 'glad grin up']],
+  surprise: [[0, 'squeeze'], [150, 'wide o up']],
+  sleepy: [[0, 'half worry'], [500, 'shut o worry'], [1500, 'half worry'], [1900, 'shut worry'], [2500, 'half']],
+};
+
 function createMomo(signal, cls = '') {
-  const el = h('div', { class: `momo ${cls}`, html: MOMO_SVG });
-  let hold = 0; // 입을 벌리고 있는 정도 (먹을 때)
+  const el = h('div', { class: `momo ${cls}`, html: draw(`momo${++made}`) }), svg = el.firstElementChild;
+  let hold = 0, shown = 0, turn = 0, quiet; // hold: 입을 벌리고 있는 정도 (먹을 때)
   const mouth = (v) => {
-    const m = Math.max(v, hold);
+    shown = v > shown || !v ? v : shown * .6 + v * .4; // 벌릴 때는 바로, 다물 때는 부드럽게
+    const m = Math.max(shown, hold);
     el.style.setProperty('--mouth', m.toFixed(2));
     el.classList.toggle('open', m > 0.06);
+    if (v > 0.06) { // 낱말 사이에 잠깐 쉬어도 말하는 몸짓은 이어집니다
+      el.classList.add('talking');
+      clearTimeout(quiet);
+      quiet = setTimeout(() => el.classList.remove('talking'), 420);
+    }
   };
   mouth(0);
   onLevel(mouth, signal);
@@ -1593,21 +2170,33 @@ function createMomo(signal, cls = '') {
   addEventListener('pointermove', (e) => look(e.clientX, e.clientY), { signal, passive: true });
   addEventListener('pointerdown', (e) => look(e.clientX, e.clientY), { signal, passive: true });
 
-  const TIME = { jump: 1100, dance: 2600, fly: 2600, wave: 1300, hide: 2400, hug: 1700, munch: 1200, no: 1200, stretch: 2200,
-    jump1: 780, dance1: 900, fly1: 1300 };
+  // 하던 몸짓을 거두고 편한 자세로
+  const rest = () => {
+    svg.classList.remove(...Object.keys(TIME).map((n) => `act-${n}`));
+    el.classList.remove('happy');
+    delete el.dataset.face;
+  };
   return {
     el, look,
-    listening(on) { el.classList.toggle('listening', on); },
+    // 아이 말을 들을 때는 하던 몸짓보다 듣는 자세가 먼저입니다
+    listening(on) { if (on && 'face' in el.dataset) { turn++; rest(); } el.classList.toggle('listening', on); },
     thinking(on) { el.classList.toggle('thinking', on); },
     happy(on) { el.classList.toggle('happy', on); },
-    gape(v) { hold = v; mouth(0); },
+    gape(v) { hold = v; el.classList.toggle('gape', v > 0.3); mouth(0); },
     // 몸으로 대답하기
     async act(name) {
+      const mine = ++turn, total = TIME[name] || 900;
+      let at = 0;
       el.classList.remove('listening');
-      const svg = el.firstElementChild;
-      if (['jump', 'dance', 'hug', 'stretch', 'jump1', 'dance1'].includes(name)) el.classList.add('happy');
-      if (!calm()) bump(svg, `act-${name}`);
-      try { await wait(TIME[name] || 900, signal); } finally { el.classList.remove('happy'); }
+      rest();
+      if (!calm()) { void svg.getBoundingClientRect(); svg.classList.add(`act-${name}`); }
+      try {
+        for (const [t, face] of [...(FACE[name] || []), [total]]) {
+          if (t > at) await wait(t - at, signal);
+          at = t;
+          if (face && mine === turn) el.dataset.face = face;
+        }
+      } finally { if (mine === turn) rest(); }
     },
   };
 }
@@ -2531,7 +3120,7 @@ function openParent(onClose, keyOnly = false) {
       h('h3', {}, '큰 화면 놀이'),
       check(state.set.auto, '손대지 않고 저절로 이어 하기', '모모의 말이 끝나면 마이크가 켜지고, 놀이가 끝나면 다음 놀이로 넘어갑니다.', (v) => { state.set.auto = v; }),
       h('label', { class: 'fine' }, '한 번에 할 놀이 ', h('select', { onchange: (e) => { state.set.games = Number(e.target.value); save(); } },
-        [2, 3, 4].map((n) => h('option', { value: n, selected: state.set.games === n }, `${n}가지`)))),
+        [2, 3, 4, 5].map((n) => h('option', { value: n, selected: state.set.games === n }, `${n}가지`)))),
       check(state.set.camera, '카메라 놀이', '손을 움직여 빛을 비추거나, 말한 그림이 손 위에 내려앉습니다. 그 무대에서만 켜지고, 화면은 이 기기 안에서만 봅니다. 저장하거나 보내지 않습니다.', (v) => { state.set.camera = v; }),
       check(state.set.music, '피아노 배경음악', '모모가 말할 때는 작아지고, 아이 말을 들을 때는 꺼집니다.', (v) => { state.set.music = v; tuneMusic(); }),
       h('h3', {}, '아이 말소리 듣기'),
@@ -3145,7 +3734,7 @@ const dub = {
           for (const x of [a, b, show]) bump(x, 'hop');
           party();
           fx('tada');
-          await momo.act('dance');
+          await momo.act('laugh');
         } else await wait(250);
       },
     };
@@ -3211,7 +3800,7 @@ const rocket = {
           fx('tada');
           moon.classList.add('open');
           party();
-          await momo.act('dance');
+          await momo.act('cheer');
         } else { ship.classList.remove('burning'); await wait(200); }
       },
     };
@@ -3250,6 +3839,7 @@ const torch = {
         twinkle.hidden = true;
         hid.classList.add('seen');
         bump(hid.firstElementChild, 'hop');
+        momo.act('surprise').catch(() => {});
         fx('star');
       },
       async step(i, { last }) {
@@ -3318,7 +3908,7 @@ const order = {
 // 달 그림책(조용한 무대): 창밖에서, 연못에서, 이불 무늬에서 같은 것을 또 찾습니다
 const story = {
   id: 'story', times: 3, fits: (s) => /^its-/.test(s.id),
-  set({ box, signal, wait, picture, fx, bump }) {
+  set({ box, momo, signal, wait, picture, fx, bump }) {
     const pages = [
       h('div', { class: 'page window' }, picture(), h('i', { class: 'fog a' }), h('i', { class: 'fog b' })),
       h('div', { class: 'page pond' }, picture('mirrored'), h('i', { class: 'ripple' }), h('i', { class: 'ripple two' })),
@@ -3334,8 +3924,7 @@ const story = {
         await wait(900);
         if (!last) return;
         if (i !== 2) { pages.forEach((p, k) => p.classList.toggle('now', k === 2)); pages[2].classList.add('found'); fx('whoosh'); }
-        await move(book, [{ transform: 'none' }, { transform: 'scale(.82)' }], 1200, signal);
-        await wait(700);
+        await Promise.all([move(book, [{ transform: 'none' }, { transform: 'scale(.82)' }], 1200, signal), momo.act('sleepy')]);
       },
     };
   },
@@ -3414,7 +4003,7 @@ const lift = {
         fx('star');
         frame.classList.add('open');
         await wait(420);
-        if (last) { fx('tada'); party(); for (const el of cabin.children) bump(el, 'hop'); await momo.act('dance1'); return; }
+        if (last) { fx('tada'); party(); for (const el of cabin.children) bump(el, 'hop'); await momo.act('peek'); return; }
         await talk(voice, i ? 'robot' : 'mouse', cabin.firstElementChild);
         bump(cabin.firstElementChild, 'hop');
         await wait(350);
@@ -3452,7 +4041,7 @@ const mirror = {
           fx('tada');
           for (let k = 0; k < 14 && !calm(); k++) { const d = h('i', { class: 'fall', style: { '--x': `${(k * 37) % 100}%`, '--d': `${(k % 7) * 0.12}s` } }, picture()); glass.append(d); }
           party();
-          await momo.act('dance');
+          await momo.act('proud');
           on = false;
         }
       },
@@ -3628,20 +4217,20 @@ function cameraEyes(video, stream, signal, ctx) {
     watcher?.(now, elapsed, whole, view, area);
   };
   const timer = setInterval(tick, STEP);
-  const rest = () => { fresh = true; points = []; amount = 0; };
-  page.addEventListener('visibilitychange', rest);
+  const reset = () => { fresh = true; points = []; amount = 0; };
+  page.addEventListener('visibilitychange', reset);
   const close = () => {
     if (closed) return;
     closed = true;
-    rest(); watcher = null;
+    reset(); watcher = null;
     clearInterval(timer);
-    page.removeEventListener('visibilitychange', rest);
+    page.removeEventListener('visibilitychange', reset);
     signal?.removeEventListener('abort', close);
     stopTracks(stream); video.srcObject = null;
     release();
   };
   signal?.addEventListener('abort', close, { once: true });
-  return { video, how, hands, moving: () => amount, close, watch(items, { hold = 450, onHover } = {}) {
+  return { video, how, hands, moving: () => amount, close, watch(items, { hold = 450, rest = 600, onHover } = {}) {
     if (closed) return () => {};
     let fill;
     const run = (now, elapsed, whole, view, area) => {
@@ -3655,7 +4244,7 @@ function cameraEyes(video, stream, signal, ctx) {
       for (let i = 0; i < items.length && watcher === run; i++) onHover?.(items[i], hold > 0 ? levels[i] / hold : Number(i === clicked));
       if (clicked < 0 || watcher !== run) return;
       watcher = null;
-      readyAt = now + 600;
+      readyAt = now + rest;
       items[clicked].el.click();
     };
     watcher = run;
@@ -3677,6 +4266,7 @@ async function openEyes(signal) {
     video.srcObject = stream;
     const playing = video.play();
     const eyes = cameraEyes(video, stream, signal, ctx);
+    allowed = true;
     playing?.catch(eyes.close);
     return eyes;
   } catch (e) {
@@ -3693,7 +4283,7 @@ const m19 = (() => {
 //  모모가 들려줌 → 아이가 말함 → 무대가 움직임 → 다음 상대가 기다림 → … → 뜻밖의 끝
 // 장치(gadget): { id, fits(문장, 형편), times, set(무대) → 장면, 장면.wait(몇 번째), 장면.step(몇 번째, 결과), 장면.close() }
 // 마이크나 카메라가 없어도, 조용해도 끝까지 갑니다.
-const { h, art, bump, confetti, one, shuffle, wait } = m1;
+const { h, bump, confetti, one, picture, shuffle, wait } = m1;
 const { fx, playVoice, preload, say } = m3;
 const { SENTENCES, sentence } = m4;
 const { state } = m2;
@@ -3752,7 +4342,7 @@ async function encore(root, s, { signal, crew, at = 0, times, only = '', old = f
     face?.classList.add('talks');
     try { await (voice ? playVoice(voice, signal, as) : say(s.id, signal, null, as === 'me' ? 'mouse' : as)); } finally { face?.classList.remove('talks'); }
   };
-  const stage = { box, momo, line, signal, s, eyes, duo: crew.duo, talk, wait: (ms) => wait(ms, signal), fx, bump, party: () => confetti(el), picture: (cls = '') => art(s.art, cls, s.ko) };
+  const stage = { box, momo, line, signal, s, eyes, duo: crew.duo, talk, wait: (ms) => wait(ms, signal), fx, bump, party: () => confetti(el), picture: (cls = '') => picture(s, cls) };
   const n = times || g.times || 2;
   let scene = null;
   try {
@@ -3803,7 +4393,7 @@ const m14 = (() => {
 // 둘째와 셋째 문장 뒤에는 그 말에서 대화가 이어집니다. 둘이 놀 때는 친구가 대답합니다. (chat.js)
 // 첫째와 넷째 문장은 무대에서 몇 번 더 말해 봅니다. (encore.js)
 // 낱말만 말해도 받아 주고, 틀렸다는 말은 하지 않습니다. 둘이 놀 때는 번갈아 두 번씩, 마지막 하나는 함께 외칩니다.
-const { h, art, topBar, bump, wait } = m1;
+const { h, topBar, bump, picture, wait } = m1;
 const { SCENES } = m4;
 const { state, save, practice, tried } = m2;
 const { say, playBlob, preload, fx, textOf } = m3;
@@ -3818,8 +4408,6 @@ const { createCrew, grows } = m9;
 const { auto, micButton, takeTurn } = m18;
 
 const ROUNDS = 5;
-// 문장 그림: 개수를 말하는 문장은 그만큼 보여 줍니다
-const picture = (s) => (s.n > 1 ? h('span', { class: `flock n${s.n}` }, Array.from({ length: s.n }, () => art(s.art))) : art(s.art, '', s.ko));
 
 async function play(root, { signal, home, finish }) {
   const scene = SCENES[state.theme++ % SCENES.length];
@@ -3932,7 +4520,7 @@ async function play(root, { signal, home, finish }) {
   finish();
 }
 
-return { picture, play };
+return { play };
 })();
 const m25 = (() => {
 // 처음 만나 이름을 묻고 확인하기.
@@ -4088,7 +4676,7 @@ const m24 = (() => {
 //  3) 수다: 아이가 한 말을 따라 질문이 꼬리를 뭅니다 (chat.js). 둘이 놀 때는 "How about you?" 하고 친구에게도 물어봅니다
 //  4) 아이가 모모에게 묻기: 모모가 대답하고 "너는?" 하고 되묻습니다. 혼자 놀 때는 두 번,
 //     둘이 놀 때는 한 번 하고, 그다음에는 두 아이가 서로에게 물어봅니다 (askFriend)
-const { h, art, topBar, bump, one, some, shuffle, rand, wait, calm } = m1;
+const { art, h, topBar, bump, calm, one, picture, rand, shuffle, some, wait } = m1;
 const C = m4;
 const { state, save, practice, tried } = m2;
 const { createCrew, grows } = m9;
@@ -4103,7 +4691,6 @@ const { again, bring, fresh, praise } = m15;
 const { answerBack, full, lead, target } = m17;
 const { asked, converse, personal, question, shown } = m16;
 const { encore, recall } = m19;
-const { picture } = m14;
 
 const ansOf = (w) => ({ id: w.id, en: w.en, hear: w.hear });
 const blob = (c) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M52 6c22-2 40 14 41 36 1 20-6 28-14 38-9 11-24 15-40 12C18 88 6 72 7 50 8 26 28 8 52 6z" fill="${c.hex}"/><path d="M30 30c6-9 16-12 24-11" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".6"/></svg>`;
@@ -4629,7 +5216,7 @@ const m26 = (() => {
 // 고른 다음에는 문장을 말해야 먹습니다.
 //  - 모모가 시킨 음식은 "Here you are!" 하고 건네줍니다
 //  - 가운데 두 판은 아이가 메뉴를 고르고 "Do you like milk?" 하고 물어봅니다. 음식에 따라 모모가 좋아하거나 뱉어 냅니다
-const { h, art, topBar, bump, some, shuffle, one, wait, calm } = m1;
+const { art, h, topBar, bump, calm, one, picture, shuffle, some, wait } = m1;
 const { ASKS, byTheme, number, sentence, FEED_COUNTABLE } = m4;
 const { state, practice, tried } = m2;
 const { say, preload, fx, textOf } = m3;
@@ -4641,7 +5228,6 @@ const { askOn, converse } = m16;
 const { encore, recall } = m19;
 const { answerBack, lead } = m17;
 const { mode } = m7;
-const { picture } = m14;
 const { auto, micButton, takeTurn } = m18;
 
 const TREAT = [2, 3]; // 아이가 메뉴를 고르는 판
@@ -4871,7 +5457,7 @@ const m27 = (() => {
 //  3) "Guess! What is it?" 그림자를 맞히고 "It's a rocket!" 하고 말합니다. 아이가 아까 꺼낸 것이 나오기도 합니다
 //  4) 거기서 대화가 이어집니다: "Do you like pizza?", "What does a cow say?"
 // 둘이 놀 때는 한 아이가 터뜨리고, 친구가 맞힙니다. 마지막에는 함께 "Pop, pop, balloons!"
-const { h, art, topBar, one, wait, bump, calm } = m1;
+const { art, h, topBar, bump, calm, one, picture, wait } = m1;
 const { COLORS, LETTERS, SOUNDS, WORDS, byTheme, color, sentence } = m4;
 const { state, tried } = m2;
 const { say, preload, fx, textOf } = m3;
@@ -4883,7 +5469,6 @@ const { askOn, converse } = m16;
 const { encore, recall } = m19;
 const { answerBack, full, lead } = m17;
 const { whole } = m8;
-const { picture } = m14;
 const { auto, micButton, takeTurn } = m18;
 
 const ROUNDS = 3; // 그리고 마지막에 다 함께 한 판
@@ -5118,6 +5703,227 @@ function createSky(signal) {
 return { play };
 })();
 const m28 = (() => {
+// 방울 톡톡: 손으로 고르고, 말로 터뜨립니다. 카메라에 아이가 거울처럼 보이고 방울이 떠 있어요.
+//  1) "What do you want to eat?" 방울에 손을 대면 그 방울이 가운데로 옵니다 (말로 골라도 됩니다)
+//  2) "Some pizza, please!" 문장으로 말하면 방울이 커지고, 한 번 더 말하면 펑! 둘이 놀 때는 친구가 터뜨립니다. 낱말만 말하면 흔들리기만 합니다
+//  3) 거기서 대화가 이어집니다 (chat.js)
+//  셋째 판은 몸 놀이: "Can you jump?" 하고 모모에게 시킨 다음 같이 뛰고, 음악이 멈추면 얼음!
+//  마지막에는 다 함께 외치고 쏟아지는 방울을 마음껏 터뜨립니다
+// 카메라가 없으면 말이나 손가락으로 고르고, 아무도 고르지 않으면 모모가 하나 골라 이어 갑니다.
+const { art, h, topBar, bump, calm, confetti, one, picture, rand, shuffle, some, wait } = m1;
+const { COLORS, PETS, TRICKS, WORDS, byTheme, sentence, word } = m4;
+const { state } = m2;
+const { say, preload, fx, textOf } = m3;
+const { asked, converse, follow, nextAfter, question } = m16;
+const { createLine } = m20;
+const { createMomo } = m5;
+const { createCrew } = m9;
+const { answerBack, lead } = m17;
+const { keepLine, recall } = m19;
+const { openEyes } = m23;
+const { tuneMusic } = m10;
+const { bring, fresh, praise, tell } = m15;
+const { auto, micButton, takeTurn } = m18;
+
+const item = (w, face = art(w.art, '', w.ko)) => ({ id: w.id, en: w.en || w.id, hear: w.hear, face, w });
+const menu = (list, kid) => { const w = bring(list, kid, WORDS.filter((x) => list.includes(x))); return shuffle([w, ...some(list.filter((x) => x !== w), 3)]); };
+// ask: 물어보는 말, items: 방울 속 그림, say: 말해야 터지는 문장, back: 터진 뒤 모모의 말, next: 이어지는 질문
+const MISSIONS = {
+  eat: (kid) => ({ ask: 'q-eat', ko: '먹고 싶은 방울을 잡아요!', items: menu(byTheme('food'), kid).map((w) => item(w)), say: (x) => `want-${x.id}`, back: () => ['here-you-are'], act: 'munch', next: true }),
+  animal: (kid) => ({ ask: 'q-animal', ko: '좋아하는 동물 방울을 잡아요!', items: menu(byTheme('animals'), kid).map((w) => item(w)), say: (x) => `its-${x.id}`, back: (x) => [PETS.some((p) => p.id === x.id) ? `too-${x.id}` : 'you-like-it'], act: 'jump', next: true }),
+  color: () => ({ ask: 'q-likecolor', ko: '좋아하는 색 방울을 잡아요!', items: some(COLORS, 4).map((c) => ({ ...item(c, h('span', { class: 'dye' })), tint: c.hex })), say: (x) => `itc-${x.id}`, back: (x) => [`likec-${x.id}`], act: 'dance', next: true }),
+  guess: () => ({ ask: 'q-what', ko: '무엇이 들었을까요? 하나 잡아 봐요!', items: fresh(WORDS.filter((w) => ['go', 'sky'].includes(w.theme)), 4, (w) => `w-${w.id}`).map((w) => item(w, art(w.art, 'shadow', '그림자'))), secret: true, say: (x) => `its-${x.id}`, back: () => [praise()], act: 'jump' }),
+  trick: () => ({ ask: 'q-trick', ko: '모모한테 시킬 방울을 잡아요!', items: shuffle(TRICKS).map((t) => item(t)), say: (x) => `ask-${x.id}`, back: (x) => [`ans-${x.id}`], act: (x) => x.id }),
+};
+
+const ASKS = { eat: 'q-eat', animal: 'q-animal', color: 'q-likecolor', guess: 'q-what' };
+
+async function play(root, { signal, home, finish }) {
+  const crew = createCrew(root, signal, state.plays.splash % 2);
+  const bar = topBar(4, home, crew.el), mic = micButton(), momo = createMomo(signal), line = createLine('line');
+  const ko = h('p', { class: 'ko' }), order = h('div', { class: 'bubble order empty' }, line.el, state.set.korean && ko);
+  const drops = h('div', { class: 'drops' }), glow = h('div', { class: 'glow' }), scene = h('div', { class: 'scene tank' }, h('div', { class: 'mirror' }), drops, glow, order, momo.el, mic.el);
+  root.append(bar.el, scene);
+  const ui = { mic, momo, line, signal };
+  const show = (id, hint) => {
+    order.classList.toggle('empty', !id);
+    if (!id) return;
+    line.set(sentence(id) || { id, en: textOf(id) });
+    ko.textContent = hint || sentence(id)?.ko || '';
+    bump(order, 'arrive');
+  };
+  preload(['q-eat', 'q-animal', 'q-likecolor', 'q-what', 'q-trick', 'here-you-are', 'sleepy-no', 'go-pop']);
+
+  let eyes = null;
+  const opening = openEyes(signal).then((e) => { // 카메라가 늦게 켜져도 놀이는 먼저 시작합니다
+    if (!e || signal.aborted) return;
+    eyes = e;
+    scene.firstElementChild.append(e.video);
+    scene.classList.add('seen');
+    const paws = [];
+    (function follow() { // 손을 알아보면 반짝이가 따라다닙니다
+      if (signal.aborted) return;
+      const at = scene.getBoundingClientRect(), hands = eyes.hands();
+      while (paws.length < hands.length) { const p = h('i', { class: 'paw' }); paws.push(p); glow.append(p); }
+      paws.forEach((p, i) => { p.hidden = !hands[i]; if (hands[i]) p.style.translate = `${hands[i].x - at.left}px ${hands[i].y - at.top}px`; });
+      requestAnimationFrame(follow);
+    })();
+  }).catch(() => {});
+  await Promise.race([opening, wait(2500, signal)]);
+
+  tell('q-trick');
+  const list = [...fresh(Object.keys(ASKS).map((id) => ({ id })), 2, (m) => ASKS[m.id]).map((m) => m.id), 'trick']; // 오늘 이미 물어본 것은 되도록 빼고, 수다에서도 겹치지 않게 적어 둡니다
+  for (const [i, name] of list.entries()) {
+    show(null);
+    drops.replaceChildren();
+    await crew.turn(i);
+    const kid = crew.kid(i), m = MISSIONS[name](kid);
+    preload(m.items.flatMap((x) => [m.say(x), ...m.back(x)]));
+    asked(m.ask);
+    const x = await grab(m), s = sentence(m.say(x));
+    show(s.id);
+    const part = () => { bump(x.el.firstElementChild, 'shake'); fx('boing'); }, choices = [{ id: 'pop', el: x.el }];
+    await lead(ui, s, { prompt: m.secret ? [m.ask] : [s.id], said: x.said, kid, choices, part });
+    x.face.classList.remove('shadow');
+    x.el.classList.add('big'); // 한 번 말하면 커지고, 한 번 더 말하면 펑!
+    fx('boing');
+    bump(x.face, 'hop');
+    momo.act('surprise').catch(() => {});
+    await wait(700, signal);
+    await crew.call(i + 1);
+    await lead(ui, s, { prompt: crew.duo ? [s.id] : ['again-2', s.id], kid: crew.kid(i + 1), choices, part, chances: 1 });
+    keepLine(s);
+    await burst(x);
+    crew.cheer();
+    order.classList.add('empty');
+    await Promise.all([say(m.back(x), signal), momo.act(typeof m.act === 'function' ? m.act(x) : m.act)]);
+    if (name === 'trick') await body(x, kid);
+    else {
+      const about = m.secret ? { q: { key: s.id, thing: x.id } } : { q: question(m.ask), said: x.id };
+      await converse(ui, nextAfter(about), { kid, show: talkAbout });
+    }
+    fx('star');
+    bar.add();
+    await wait(300, signal);
+  }
+  await shower();
+  bar.add();
+  await recall(root, { signal, crew });
+  finish();
+
+  function talkAbout(q) {
+    show(q.ask, q.ko);
+    const el = h('button', { class: 'drop talk' }, h('span', { class: 'ball' }, picture(q)));
+    drops.replaceChildren(el);
+    return [{ id: 'next', el }];
+  }
+
+  // 방울 고르기: 손을 대거나, 누르거나, 이름을 말하거나
+  async function grab(m) {
+    for (const [i, x] of m.items.entries()) x.el = h('button', { class: `drop ${x.tint ? 'dyed' : ''}`, 'aria-label': x.w.ko, style: { '--i': i, '--tint': x.tint || '#fff' } }, h('span', { class: 'ball' }, x.face));
+    drops.replaceChildren(...m.items.map((x) => x.el));
+    show(m.ask, m.ko);
+    fx('whoosh');
+    let x = null, prompt = [m.ask], misses = 0, chats = 0;
+    while (!x) {
+      const stop = eyes?.watch(m.items, { onHover: (y, v) => y.el.style.setProperty('--fill', v.toFixed(2)) });
+      let r;
+      try { r = await takeTurn({ mic, momo, answers: m.secret ? [] : m.items, choices: m.items, prompt, again: m.ask, signal, onPlay: line.sing, question: textOf(m.ask), chat: !m.secret && chats < 1 }); } finally { stop?.(); }
+      if (r.changed) { prompt = [m.ask]; continue; }
+      if (r.reply) { chats++; await answerBack(ui, r.reply); prompt = [m.ask]; continue; }
+      x = m.items.find((y) => y.id === (r.by === 'tap' ? r.id : r.match?.id));
+      if (x) x.said = r.guesses || [];
+      else if (++misses >= 3 || (auto() && (r.by !== 'voice' || r.blob))) x = one(m.items);
+      prompt = [m.ask];
+    }
+    // 잡은 방울은 가운데로, 나머지는 하늘로
+    fx('tap');
+    const a = x.el.getBoundingClientRect(), b = drops.getBoundingClientRect();
+    for (const y of m.items) { y.el.style.setProperty('--fill', 0); y.el.disabled = y !== x; if (y !== x) y.el.classList.add('away'); }
+    x.el.style.translate = `${b.left + b.width / 2 - a.left - a.width / 2}px ${b.top + b.height / 2 - a.top - a.height / 2}px`;
+    x.el.classList.add('held');
+    return x;
+  }
+
+  async function burst(x) {
+    fx('pop');
+    x.el.classList.add('burst');
+    spray(x.el);
+    if (!calm()) bump(x.face, 'hop');
+    await wait(500, signal);
+  }
+  function spray(el, n = 12) { // 물방울이 튑니다
+    if (calm()) return;
+    const a = el.getBoundingClientRect(), at = scene.getBoundingClientRect();
+    const box = h('div', { class: 'spray', style: { left: `${a.left + a.width / 2 - at.left}px`, top: `${a.top + a.height / 2 - at.top}px` } },
+      Array.from({ length: n }, (_, i) => h('i', { style: { '--a': `${(360 / n) * i + rand(20)}deg`, '--far': `${a.width * (0.6 + Math.random() * 0.5)}px` } })));
+    scene.append(box);
+    setTimeout(() => box.remove(), 700);
+  }
+
+  // 몸 놀이: "How about you? Can you jump?" → 같이 다섯까지 → 음악이 멈추면 얼음!
+  async function body(x, kid) {
+    const q = { ...question(`can-${x.id}`), lead: ['about-you'] };
+    await follow(ui, q, { kid, choices: talkAbout(q) });
+    order.classList.add('empty');
+    const balls = Array.from({ length: 5 }, (_, i) => h('span', { class: 'drop small', style: { '--i': i } }, h('span', { class: 'ball' }, art(word('star').art))));
+    drops.replaceChildren(...balls);
+    for (const [i, el] of balls.entries()) { // 움직일수록 빨리 터집니다. 가만히 있어도 조금 뒤에는 넘어갑니다
+      let power = 0;
+      for (let t = 0; t < 2200 && power < 1; t += 100) { await wait(100, signal); power += (eyes ? eyes.moving() * 1.6 : 0.12) + 0.02; el.style.setProperty('--fill', Math.min(1, power).toFixed(2)); }
+      fx('pop');
+      el.classList.add('burst');
+      spray(el, 8);
+      await Promise.all([say(`cnt-${i + 1}`, signal), momo.act(`${x.id}1`)]);
+    }
+    tuneMusic({ hearing: true }); // 음악이 뚝!
+    scene.classList.add('frozen');
+    try {
+      await say('sleepy-no', signal); // "Okay! Shh! Let's rest."
+      let moved = 0, n = 0;
+      for (let t = 0; t < 3000; t += 100) { await wait(100, signal); n++; moved += eyes ? eyes.moving() : 0; }
+      scene.classList.remove('frozen');
+      fx('tada');
+      await Promise.all([say(!eyes ? 'yes-1' : moved / n < 0.06 ? 'yes-4' : 'nice-1', signal), momo.act('laugh')]);
+    } finally { scene.classList.remove('frozen'); tuneMusic({ hearing: false }); }
+  }
+
+  // 마지막: 다 함께 "Pop, pop, balloons!" 하고 외치면 방울이 쏟아집니다
+  async function shower() {
+    drops.replaceChildren(...some(WORDS, 5).map((w, i) => h('span', { class: 'drop small', style: { '--i': i } }, h('span', { class: 'ball' }, art(w.art)))));
+    show('go-pop');
+    if (crew.duo) await crew.both();
+    await lead(ui, sentence('go-pop'), { chances: 1 });
+    order.classList.add('empty');
+    drops.replaceChildren();
+    const live = new Set(), box = drops.getBoundingClientRect();
+    for (let i = 0; i < 16; i++) {
+      const w = one(WORDS), el = h('button', { class: 'drop rain', 'aria-label': w.ko, style: { left: `${4 + ((i * 37) % 84)}%`, '--t': `${5 + Math.random() * 2.5}s`, '--d': `${(i * 0.45).toFixed(2)}s` } }, h('span', { class: 'ball' }, art(w.art)));
+      const d = { el };
+      el.addEventListener('click', () => { if (!live.delete(d)) return; fx('pop'); spray(el, 8); el.classList.add('burst'); setTimeout(() => el.remove(), 260); });
+      live.add(d);
+      drops.append(el);
+    }
+    const end = performance.now() + 13000;
+    let stop = () => {};
+    const inside = (d) => { const r = d.el.getBoundingClientRect(); return r.bottom > box.top + 20 && r.top < box.bottom - 20; };
+    while (live.size && performance.now() < end) { // 손이 닿는 것부터 터집니다. 카메라가 없으면 모모가 도와줍니다
+      stop();
+      const near = [...live].filter(inside);
+      if (eyes) stop = eyes.watch(near, { hold: 60, rest: 0 }) || stop;
+      else if (near.length && !rand(3)) one(near).el.click();
+      await wait(250, signal);
+    }
+    stop();
+    for (const d of [...live]) if (inside(d)) d.el.click(); else d.el.remove();
+    confetti(scene);
+    await Promise.all([say(praise(), signal), momo.act('cheer')]);
+  }
+}
+
+return { play };
+})();
+const m29 = (() => {
 // 처음 만나는 날: 이름을 묻고 확인한 다음, 두 아이가 차례로 좋아하는 동물을 골라 자기 친구로 삼습니다.
 // 마지막에는 아이들이 모모의 이름을 물어봅니다.
 const { h, topBar, some } = m1;
@@ -5160,56 +5966,305 @@ async function play(root, { signal, home, next }) {
 
 return { play };
 })();
-const m29 = (() => {
-// 놀이방마다 다른 배경 장식. 글자와 그림이 잘 보이도록 방 색과 비슷한 색만 씁니다.
-// top은 위쪽에, floor는 바닥에 붙습니다.
-const { h } = m1;
-
+const m31 = (() => {
+// 종이 극장의 종이: 오려 낸 모양을 만드는 도구들.
+// 빛은 언제나 왼쪽 위에서 듭니다. 그래서 종이의 왼쪽 위 단면은 밝고(cut), 접은 종이는 빛 쪽 면이 더 밝습니다(fold).
+const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, t) => `#${rgb(a).map((x, i) => Math.round(x + (rgb(b)[i] - x) * t).toString(16).padStart(2, '0')).join('')}`;
+const lite = (c, t = .3) => mix(c, '#ffffff', t);
+const deep = (c, t = .15) => mix(c, '#321B41', t);
 const row = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
-const leaf = (x, y, r, s, c) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 0C46-34 60-104 0-190C-60-104-46-34 0 0z" fill="${c}"/><path d="M0-14V-150" stroke="#fff" stroke-opacity=".22" stroke-width="6" stroke-linecap="round"/></g>`;
-const flag = (x, y, c, r) => `<path d="M${x - 34} ${y}h68l-34 66z" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`;
-const cloud = (x, y, s, o) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity="${o}"><circle cx="0" cy="0" r="44"/><circle cx="54" cy="-26" r="54"/><circle cx="112" cy="-2" r="42"/><rect x="-44" y="0" width="198" height="44" rx="22"/></g>`;
-const daisy = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0v34" stroke="#1E8E54" stroke-width="7" stroke-linecap="round"/>${row(5, (i) => `<circle cx="${(Math.cos(i * 1.257) * 13).toFixed(1)}" cy="${(Math.sin(i * 1.257) * 13).toFixed(1)}" r="10" fill="${c}"/>`)}<circle r="8" fill="#FCD53F"/></g>`;
-const pine = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-9" y="-20" width="18" height="40" rx="6" fill="#8A5A3C"/><circle cx="0" cy="-66" r="52" fill="#23A05D"/><circle cx="-30" cy="-44" r="34" fill="#23A05D"/><circle cx="32" cy="-42" r="36" fill="#1C8C50"/></g>`;
-const sun = (x, y, r) => `<g transform="translate(${x} ${y})"><circle r="${r * 1.5}" fill="#FCD53F" opacity=".25"/><circle r="${r}" fill="#FCD53F"/></g>`;
+const r1 = (n) => Math.round(n * 10) / 10;
+const pt = (x, y) => `${r1(x)} ${r1(y)}`;
 
-const FLAGS = ['#56D6B6', '#2DB292', '#74E0C5'];
-const TOP = {
-  say: `${cloud(300, 210, 1.1, .22)}${cloud(1180, 150, .9, .22)}
-    ${leaf(-20, -30, 150, 1.5, '#2F8FDB')}${leaf(90, -50, 172, 1.25, '#3C9DE6')}${leaf(-40, 120, 118, 1.2, '#2682CC')}
-    ${leaf(1620, -30, 210, 1.5, '#2F8FDB')}${leaf(1510, -50, 188, 1.25, '#3C9DE6')}${leaf(1640, 120, 242, 1.2, '#2682CC')}`,
-  talk: `<path d="M-20 26Q400 190 800 70T1620 26" fill="none" stroke="#2DAE8F" stroke-width="7"/>
-    ${row(15, (i) => { const t = (i + .5) / 15, x = -20 + t * 1640; const y = 26 + (t < .5 ? 4 * t * (1 - 2 * t) * 210 + 2 * t * 44 : 44 * (2 - 2 * t) + 4 * (t - .5) * (2 - 2 * t) * -28); return flag(x, y, FLAGS[i % 3], (t < .5 ? 14 - t * 50 : 4 - (t - .5) * 16)); })}`,
-  feed: `${row(8, (i) => row(3, (j) => `<circle cx="${100 + i * 200 + (j % 2) * 100}" cy="${90 + j * 130}" r="15" fill="#fff" opacity=".3"/>`))}
-    ${row(16, (i) => `<path d="M${i * 100} 0h100v62a50 50 0 0 1-100 0z" fill="${i % 2 ? '#FFC9DC' : '#FF94BB'}"/>`)}`,
-  pop: `${sun(1400, 160, 84)}${cloud(160, 250, 1.2, .95)}${cloud(980, 330, .9, .8)}${cloud(560, 150, .7, .7)}`,
-  home: `${sun(1330, 170, 78)}${cloud(110, 170, 1.25, 1)}${cloud(1010, 130, .85, .85)}${cloud(520, 250, .7, .7)}`,
+// 두께가 있는 종이 한 장: 밝은 단면을 먼저 깔고, 같은 모양을 조금 밀어 덮습니다
+const cut = (d, c, k = 3, edge = lite(c, .5)) => `<path d="${d}" fill="${edge}"/><path d="${d}" fill="${c}" transform="translate(${r1(k * .7)} ${k})"/>`;
+// 가운데가 뚫린 액자 종이 (hole 바깥이 종이)
+const hole = (d, c, k = 5) => `<g fill-rule="evenodd">${cut(`M-200-200H1800V1200H-200z${d}`, c, k)}</g>`;
+const put = (x, y, inner, turn = 0, s = 1) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})">${inner}</g>`;
+// 같은 장 안에서 겹친 종이끼리의 그림자
+const over = (inner) => `<g filter="url(#paper-lift)">${inner}</g>`;
+const SHADE = '<svg class="shade-kit" width="0" height="0" aria-hidden="true"><filter id="paper-lift" x="-20%" y="-20%" width="150%" height="150%"><feDropShadow dx="4" dy="7" stdDeviation="6" flood-color="#321B41" flood-opacity=".3"/></filter></svg>';
+
+// turn만큼 돌린 종이에서, 왼쪽(-1)이나 오른쪽(1) 면이 받는 빛
+const sunny = (c, turn, side) => {
+  const a = turn * Math.PI / 180, lit = (-Math.cos(a) - Math.sin(a)) * side * -.7071 * -1;
+  return lit > 0 ? lite(c, lit * .24) : deep(c, -lit * .13);
 };
-const FLOOR = {
-  say: `<ellipse cx="800" cy="120" rx="760" ry="92" fill="#4AA5EA"/><ellipse cx="800" cy="120" rx="600" ry="66" fill="#5DB4F4"/>
-    ${row(9, (i) => `<path d="M${40 + i * 190} 250q10-52-14-78q34 14 30 78q6-60 40-74q-22 28-16 74z" fill="#1F75BB"/>`)}`,
-  talk: `<ellipse cx="800" cy="112" rx="700" ry="96" fill="#1C9378"/><ellipse cx="800" cy="112" rx="560" ry="72" fill="#35B797"/><ellipse cx="800" cy="112" rx="400" ry="48" fill="#4CCBAB"/>`,
-  feed: `${row(16, (i) => row(3, (j) => ((i + j) % 2 ? '' : `<rect x="${i * 100}" y="${j * 90}" width="100" height="90" fill="#F28DB1"/>`)))}<rect width="1600" height="14" fill="#CF5A87"/>`,
-  pop: `<path d="M0 150C260 40 520 60 800 120s560 20 800-50v230H0z" fill="#8FE0A8"/><path d="M0 210C300 130 620 150 900 180s500 10 700-30v150H0z" fill="#58CF8C"/>${daisy(180, 210, 1, '#fff')}${daisy(700, 200, .8, '#FF87B7')}${daisy(1380, 196, 1, '#fff')}`,
+// 가운데를 접은 나뭇잎. 아래 끝이 (x, y), 길이 l, 폭 w
+function leaf(x, y, turn, l, w, c) {
+  const half = (s) => `<path d="M0 0C${pt(s * w * .62, -l * .16)} ${pt(s * w * .66, -l * .62)} ${pt(0, -l)}z" fill="${sunny(c, turn, s)}"/>`;
+  return put(x, y, half(-1) + half(1), turn);
+}
+// 갈라진 큰 잎(몬스테라)
+function monstera(x, y, turn, l, w, c, n = 5) {
+  const wide = (t) => w * .5 * Math.sin(Math.PI * Math.min(1, t * .86 + .16)) ** .72;
+  const half = (s) => {
+    let d = `M0 0C${pt(s * w * .2, l * .1)} ${pt(s * wide(.02), l * .06)} ${pt(s * wide(.06), -l * .04)}`;
+    for (let i = 0; i < n; i++) {
+      const a = .06 + i * .86 / n, b = a + .86 / n, m = (a + b) / 2;
+      d += `Q${pt(s * wide(m) * 1.14, -l * (m + .02))} ${pt(s * wide(b) * .96, -l * (b + .015))}`;
+      if (i < n - 1) d += `Q${pt(s * wide(b) * .7, -l * (b - .035))} ${pt(s * wide(b) * .34, -l * (b - .06))}Q${pt(s * wide(b) * .74, -l * (b - .01))} ${pt(s * wide(b) * .98, -l * (b + .05))}`;
+    }
+    return `<path d="${d}L0 ${r1(-l)}z" fill="${sunny(c, turn, s)}"/>`;
+  };
+  return put(x, y, half(-1) + half(1), turn);
+}
+// 야자 잎: 휘어진 줄기를 따라 접은 잎이 늘어섭니다
+function frond(x, y, turn, l, w, c, n = 11) {
+  const side = (s) => {
+    let d = '';
+    for (let i = 0; i < n; i++) {
+      const t = .1 + i * .88 / n, bx = l * t * t * .16, by = -l * t, long = w * Math.sin(Math.PI * (t * .8 + .16)) ** .7, up = long * .5;
+      d += `M${pt(bx, by + l * .03)}Q${pt(bx + s * long * .5, by - up * .1)} ${pt(bx + s * long, by - up)}Q${pt(bx + s * long * .42, by - up * .72)} ${pt(bx, by - l * .035)}z`;
+    }
+    return `<path d="${d}" fill="${sunny(c, turn, s)}"/>`;
+  };
+  return put(x, y, `${side(-1)}${side(1)}<path d="M0 0Q0 ${r1(-l * .55)} ${pt(l * .16, -l)}" fill="none" stroke="${deep(c, .2)}" stroke-width="${r1(l * .018)}" stroke-linecap="round"/>`, turn);
+}
+// 한 뿌리에서 부채처럼 펼쳐진 잎 무더기 (from도에서 to도까지 n장)
+const burst = (x, y, from, to, n, l, w, c, seed = 1) => row(n, (i) => {
+  const k = ((i * 7 + seed * 3) % 5) / 5, turn = from + (to - from) * (i + .5) / n;
+  return leaf(x, y, r1(turn), l * (.74 + k * .34), w * (.86 + k * .26), i % 2 ? c : lite(c, .1));
+});
+// 가장자리를 방울 거품처럼 오린 구멍 (1600×1000 자리). 둥근 네모를 따라 거품이 고르게 늘어섭니다.
+// wide() 안에서 늘어나도 거품이 찌그러지지 않게, 지금 화면 비율로 미리 셈해 둡니다
+function foam(x0, y0, x1, y1, size, seed = 1) {
+  const k = 1600 / 1000 / (innerWidth / innerHeight), w = (x1 - x0) / k, l = y1 - y0, r = Math.min(w, l) * .34, arc = Math.PI * r / 2;
+  const run = [[w - 2 * r, (t) => [r + t, 0]], [arc, (t) => [w - r + Math.sin(t / r) * r, r - Math.cos(t / r) * r]], [l - 2 * r, (t) => [w, r + t]], [arc, (t) => [w - r + Math.cos(t / r) * r, l - r + Math.sin(t / r) * r]],
+    [w - 2 * r, (t) => [w - r - t, l]], [arc, (t) => [r - Math.sin(t / r) * r, l - r + Math.cos(t / r) * r]], [l - 2 * r, (t) => [0, l - r - t]], [arc, (t) => [r - Math.cos(t / r) * r, r - Math.sin(t / r) * r]]];
+  const all = run.reduce((sum, [long]) => sum + long, 0), n = Math.max(12, Math.round(all / size));
+  const p = Array.from({ length: n }, (_, i) => { let d = (i + .5 + .2 * Math.sin(i * 2.3 + seed)) * all / n; for (const [long, f] of run) { if (d <= long) return f(d); d -= long; } return [r, 0]; });
+  const spot = ([x, y]) => pt(x0 + x * k, y0 + y);
+  return `M${spot(p[0])}${p.map((q, i) => { const e = p[(i + 1) % n], d = Math.hypot(e[0] - q[0], e[1] - q[1]) * .56; return `A${r1(d * k)} ${r1(d)} 0 0 1 ${spot(e)}`; }).join('')}z`;
+}
+// 가위로 오린 구름 세 가지
+const CLOUD = [
+  'M-96 40C-128 40-138 4-108-8C-112-44-66-58-44-38C-30-84 40-88 56-44C84-62 122-40 114-8C142 2 134 40 104 40z',
+  'M-78 34C-108 36-114 0-84-8C-80-40-38-46-22-26C-2-62 58-52 62-16C92-24 112 32 78 34z',
+  'M-130 36C-156 34-154 2-126-2C-122-30-84-34-70-14C-56-50-2-56 14-24C36-46 78-34 78-6C104-16 132 4 122 24C120 34 110 36 100 36z',
+];
+const cloud = (x, y, s, k = 0, c = '#FFFFFF', edge = '#FFFFFF') => put(x, y, cut(CLOUD[k], c, 4, edge), 0, s);
+// 접은 살이 달린 해
+const sun = (x, y, r, c = '#FCD53F', n = 18) => put(x, y, `${over(row(n, (i) => { const a = i * 360 / n, w = r1(r * .19), far = r1(-r * (i % 2 ? 1.34 : 1.58)); return put(0, 0, `<path d="M0 ${far}L${-w} ${r1(-r * .9)}H0z" fill="${sunny('#FFB92E', a, -1)}"/><path d="M0 ${far}L${w} ${r1(-r * .9)}H0z" fill="${sunny('#FFB92E', a, 1)}"/>`, a); }))}${over(`<circle r="${r}" fill="${lite(c, .55)}"/><circle cx="2" cy="4" r="${r - 2}" fill="${c}"/>`)}`);
+// 반으로 접은 나무
+const TREE = {
+  round: [-150, 'M0-20C-64-22-72-140 0-150', 'M0-20C64-22 72-140 0-150'],
+  tall: [-210, 'M0-20C-52-30-46-150 0-210', 'M0-20C52-30 46-150 0-210'],
+  fir: [-190, 'M0-24H-62L-30-80H-48L-22-130H-34L0-190', 'M0-24H62L30-80H48L22-130H34L0-190'],
 };
-const svg = (cls, w, hgt, inner, fit) => (inner ? `<svg class="${cls}" viewBox="0 0 ${w} ${hgt}" preserveAspectRatio="${fit}" aria-hidden="true">${inner}</svg>` : '');
+const tree = (x, y, s, k, c) => put(x, y, `<path d="M-7 0L-5-60H5L7 0z" fill="#9B5B3A"/><path d="M0 0V-60H5L7 0z" fill="#7F452B"/><path d="${TREE[k][1]}z" fill="${lite(c, .2)}"/><path d="${TREE[k][2]}z" fill="${c}"/>`, 0, s);
+// 두 겹으로 오린 꽃
+const petals = (n, r, w) => { let d = ''; for (let i = 0; i < n; i++) { const a = i * 2 * Math.PI / n, b = a + Math.PI / n * 2, p = (t, q) => pt(Math.sin(t) * q, -Math.cos(t) * q); d += `${i ? '' : `M${p(a, r * .5)}`}C${p(a + .02, r * w)} ${p(b - .02, r * w)} ${p(b, r * .5)}`; } return `${d}z`; };
+const flower = (x, y, s, c, heart = '#FCD53F', n = 6) => put(x, y, `${cut(petals(n, 30, 1.5), c, 2)}<path d="${petals(n, 15, 1.5)}" fill="${deep(heart, .14)}" transform="translate(2 3)"/><path d="${petals(n, 15, 1.5)}" fill="${heart}"/>`, (x * 7) % 40, s);
+const stem = (x, y, l, c = '#1E8E54') => `<path d="M${x} ${y}q${r1(l * .08)} ${r1(l * .5)} 0 ${l}" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round"/>${leaf(x + 2, y + l * .8, 48, l * .44, l * .24, c)}${leaf(x, y + l * .7, -52, l * .38, l * .22, c)}`;
+// 칼집을 내어 세운 풀
+const tuft = (x, y, s, c) => put(x, y, `<path d="M-15 0Q-18-26-28-40Q-6-26-5 0z" fill="${lite(c, .16)}"/><path d="M-7 0Q-4-38 5-58Q11-32 7 0z" fill="${lite(c, .3)}"/><path d="M5 0Q10-24 27-34Q17-16 16 0z" fill="${c}"/>`, 0, s);
+// 종이새: 날개(wing)만 따로 접혔다 펴집니다
+const bird = (c, wing) => `<path d="M-46 4L-20-8Q4-20 26-8L44-14L30 4Q12 22-14 14z" fill="${c}"/><path d="M44-14L56-9L36-3z" fill="#FF822D"/><circle cx="33" cy="-9" r="2.600" fill="#321B41"/><g class="flap"><path d="M12-4L-30-58L-14-2z" fill="${lite(wing, .3)}"/><path d="M12-4L-30-58L-34-14L-14-2z" fill="${wing}"/></g>`;
+// 줄에 매단 삼각 깃발. 줄은 (0,y0)에서 가운데가 dip만큼 처집니다
+function bunting(w, y0, dip, n, colors, size = 34, y1 = y0) {
+  const y = (t) => y0 + (y1 - y0) * t + 4 * dip * t * (1 - t);
+  return `<path d="M0 ${y0}Q${w / 2} ${r1((y0 + y1) / 2 + dip * 2)} ${w} ${y1}" fill="none" stroke="#fff" stroke-width="5" stroke-opacity=".9"/>${row(n, (i) => { const t = (i + .5) / n, a = Math.atan(((y1 - y0) + 4 * dip * (1 - 2 * t)) / w) * 57.3, c = colors[i % colors.length]; return put(r1(t * w), r1(y(t)), `<path d="M${-size} 0H0V${size * 1.9}z" fill="${lite(c, .2)}"/><path d="M0 0H${size}L0 ${size * 1.9}z" fill="${c}"/>`, r1(a)); })}`;
+}
+// 물결무늬로 오린 아래 단 (위는 곧은 선)
+const scallop = (w, y, n, r, x = 0) => `M${x} ${y - 400}H${x + w}V${y}${row(n, (i) => `Q${r1(x + w - (i + .5) * w / n)} ${y + r * 2} ${r1(x + w - (i + 1) * w / n)} ${y}`)}z`;
 
-const HOME_LAND = `<svg class="hills" viewBox="0 0 1600 620" preserveAspectRatio="none" aria-hidden="true">
-  <path d="M0 200C240 60 520 70 820 140s560 60 780-60v540H0z" fill="#7ADFA3"/>
-  <path d="M0 330C320 200 700 230 1010 270s430 10 590-50v400H0z" fill="#58CF8C"/>
-  <path d="M0 470C360 390 720 410 1020 430s430 0 580-30v220H0z" fill="#2FB46C"/></svg>
-  <svg class="garden" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-  ${daisy(70, 200, 1.1, '#fff')}${daisy(420, 244, .9, '#FF87B7')}${daisy(600, 210, .8, '#fff')}${daisy(980, 250, 1, '#FCD53F')}${daisy(1230, 214, .8, '#fff')}${daisy(1530, 236, 1.1, '#FF87B7')}</svg>
-  <svg class="woods" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${pine(90, 230, .9)}${pine(210, 258, .65)}${pine(1500, 214, 1)}${pine(1390, 246, .62)}</svg>`;
-
-function scenery(name) {
-  return h('div', { class: `back deco ${name}`, 'aria-hidden': 'true', html:
-    svg('deco-top', 1600, 520, TOP[name], 'xMidYMin slice') + (name === 'home' ? HOME_LAND : svg('deco-floor', 1600, 250, FLOOR[name], 'none')) });
+// 한 장(ply): 같은 높이에 떠 있는 종이들. 그림자는 안쪽 svg에 있어 움직여도 다시 그리지 않습니다
+const ply = (cls, inner) => `<div class="ply ${cls}"><svg width="100%" height="100%">${inner}</svg></div>`;
+// 화면 너비에 맞춰 늘어나는 땅과 액자 (가로 1600, 세로 1000 기준)
+const wide = (inner) => `<svg viewBox="0 0 1600 1000" preserveAspectRatio="none" width="100%" height="100%" overflow="visible">${inner}</svg>`;
+// 모서리나 가장자리에 붙는 무리. 모양은 늘어나지 않습니다
+const SPOT = { l: 'xMin', c: 'xMid', r: 'xMax', t: 'YMin', m: 'YMid', b: 'YMax' };
+function at(spot, w, hgt, box, inner, fit = 'meet') {
+  const [v, s] = spot, x = s === 'l' ? 0 : s === 'r' ? 100 - w : (100 - w) / 2, y = v === 't' ? 0 : v === 'b' ? 100 - hgt : (100 - hgt) / 2;
+  return `<svg x="${x}%" y="${y}%" width="${w}%" height="${hgt}%" viewBox="0 0 ${box[0]} ${box[1]}" preserveAspectRatio="${fit === 'none' ? fit : `${SPOT[s]}${SPOT[v]} ${fit}`}" overflow="visible">${inner}</svg>`;
 }
 
-return { HOME_LAND, scenery };
+return { mix, lite, deep, row, cut, hole, put, over, SHADE, leaf, monstera, frond, burst, foam, cloud, sun, tree, flower, stem, tuft, bird, bunting, scallop, ply, wide, at };
 })();
 const m30 = (() => {
+// 놀이방마다 다른 무대. 종이를 겹겹이 세운 작은 극장입니다: 뒤로 갈수록 밝고, 가운데는 비워 둡니다.
+// 장(ply)은 뒤에서 앞으로 쌓이고, 저마다 아주 천천히 흔들립니다. 색은 방 색에서 가져옵니다.
+const { h } = m1;
+const { SHADE, at, bird, bunting, burst, cloud, cut, deep, flower, foam, frond, hole, leaf, lite, mix, monstera, over, ply, put, row, scallop, stem, sun, tree, tuft, wide } = m31;
+
+const critter = (cls, w, hgt, inner) => `<div class="critter ${cls}"><svg viewBox="0 0 ${w} ${hgt}" overflow="visible">${inner}</svg></div>`;
+const birdie = (cls, c, wing) => critter(`birdie ${cls}`, 120, 90, put(60, 56, bird(c, wing)));
+// 눕힌 화면에서는 모모가 위쪽에 서므로 바닥을 올려 발이 땅에 닿게 합니다
+const wider = () => innerWidth > innerHeight;
+const lift = (y, inner) => `<g transform="translate(0 ${y})">${inner}</g>`;
+const beam = '<svg class="beam" viewBox="0 0 100 100" preserveAspectRatio="none"><linearGradient id="beam-fade" x1="0" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".85" stop-color="#fff" stop-opacity="0"/></linearGradient><path d="M-6-6H7L52 106H20zM12-6H17L78 106H64zM25-6H40L128 106H96z" fill="url(#beam-fade)"/></svg>'; // 왼쪽 위에서 드는 빛
+
+const ROOM = {
+  // 마을: 해가 떠오르는 언덕. 하늘도 해를 둘러싼 종이 테입니다
+  home: () => [
+    ply('sky-rings', `${at('tl', 100, 100, [1000, 1000], row(4, (i) => `<circle cx="150" cy="120" r="${1500 - i * 330}" fill="${['#8EDBF5', '#A3E3F8', '#BCECFB', '#D8F5FD'][i]}" ${i ? 'filter="url(#paper-lift)"' : ''}/>`))}`),
+    beam,
+    ply('drift-a', at('tl', 60, 40, [1000, 500], sun(130, 118, 118))),
+    ply('far drift-b', at('tr', 60, 60, [1000, 600], `${over(cloud(810, 250, 1.15, 0))}${over(cloud(330, 318, .8, 1, '#F1FBFF'))}`) + at('tl', 40, 60, [640, 600], over(cloud(330, 420, .72, 2, '#F1FBFF')))),
+    ply('drift-a', wide(`${cut('M-100 560C120 470 330 440 560 520S1010 600 1230 500S1560 430 1700 470V1100H-100z', '#A6E8B4', 6)}`)),
+    ply('drift-b', wide(cut('M-100 700C160 560 420 560 700 640S1210 700 1420 600S1640 560 1700 570V1100H-100z', '#6FD58F', 7))
+      + at('bl', 50, 52, [900, 560], `${tree(48, 250, .8, 'tall', '#2FB56D')}${tree(116, 262, .62, 'round', '#25A35F')}`) + at('br', 50, 52, [900, 560], `${tree(850, 222, .86, 'fir', '#2FB56D')}${tree(778, 240, .64, 'tall', '#25A35F')}`)),
+    ply('', wide(cut('M-100 860C200 740 520 760 830 800S1340 830 1700 730V1100H-100z', '#3FC078', 8)) + at('bl', 60, 30, [1000, 300], `${tuft(330, 250, 1, '#2BA765')}`) + at('br', 60, 30, [1000, 300], tuft(560, 262, 1.1, '#2BA765'))),
+    ply('near', wide(cut('M-100 985C140 930 330 965 560 970S1080 990 1290 955S1600 930 1700 950V1100H-100z', '#23A35F', 8))
+      + at('bl', 60, 22, [1000, 240], `${stem(66, 150, 90)}${flower(66, 142, 1, '#FFFFFF')}${stem(420, 186, 60)}${flower(420, 180, .8, '#FF87B7')}`) + at('br', 60, 22, [1000, 240], `${stem(950, 140, 100)}${flower(950, 132, 1.1, '#FF87B7')}${stem(610, 184, 60)}${flower(610, 178, .8, '#FFFFFF')}`)),
+    birdie('b1', '#FFFFFF', '#CFE9F7'),
+  ],
+  // 따라 말해요: 앵무새가 사는 숲속 빈터. 멀리 있는 잎일수록 길고 밝습니다
+  say: () => [
+    ply('', wide('<rect x="-200" y="-200" width="2000" height="1400" fill="#C4E8FF"/>') + at('tl', 100, 100, [1000, 1000], '<circle cx="360" cy="300" r="620" fill="#D8F1FF"/><circle cx="360" cy="300" r="380" fill="#EEFAFF"/>')),
+    birdie('b1', '#FF87B7', '#F2559B'),
+    ply('drift-a', at('tl', 50, 62, [700, 620], burst(-40, -20, 96, 186, 7, 560, 170, '#9AD3FB')) + at('tr', 50, 62, [700, 620], burst(740, -20, -96, -186, 7, 560, 170, '#9AD3FB', 2))
+      + at('bl', 44, 60, [620, 600], burst(-60, 560, -8, 88, 7, 430, 130, '#9AD3FB', 3)) + at('br', 44, 60, [620, 600], burst(680, 560, 8, -88, 7, 430, 130, '#9AD3FB', 1))),
+    ply('', `${wide(lift(wider() ? -168 : 0, cut('M-100 738C200 696 520 712 820 718S1400 700 1700 732V1400H-100z', '#C9EDA0', 7)))}${at('tl', 46, 58, [640, 580], `${over(burst(-50, -30, 100, 178, 6, 440, 150, '#63B7F4', 4))}${over(frond(-40, 200, 84, 400, 130, '#4BA6EA'))}`)}${at('tr', 46, 58, [640, 580], `${over(burst(690, -30, -100, -178, 6, 440, 150, '#63B7F4', 2))}${over(frond(680, 200, -84, 400, 130, '#4BA6EA'))}`)}
+      ${over(wide(cut('M-100 946C240 916 520 930 800 934S1380 920 1700 946V1100H-100z', '#A5DD7C', 8)))}${at('bl', 40, 44, [600, 480], over(burst(-50, 470, 0, 76, 5, 300, 110, '#4BA6EA', 2)))}${at('br', 40, 44, [600, 480], over(burst(650, 470, 0, -76, 5, 300, 110, '#4BA6EA', 4)))}`),
+    beam,
+    ply('sway-l corner', at('tl', 100, 100, [600, 540], `${over(monstera(-40, -10, 128, 340, 270, '#23A565'))}${over(leaf(150, -60, 158, 300, 130, '#1B8F56'))}${over(leaf(-40, 150, 112, 250, 116, '#2FBC79'))}${over(monstera(60, -70, 146, 270, 220, '#38C983', 4))}`)),
+    ply('sway-r corner', at('tr', 100, 100, [600, 540], `${over(leaf(640, 130, -112, 280, 126, '#2FBC79'))}${over(monstera(640, -20, -130, 330, 260, '#1B8F56'))}${over(monstera(500, -70, -160, 260, 210, '#23A565', 4))}${over(leaf(620, -60, -146, 260, 120, '#38C983'))}`)),
+    ply('near', at('bl', 40, 36, [600, 420], `${over(leaf(40, 440, 34, 230, 100, '#1B8F56'))}${over(leaf(-10, 430, 12, 280, 120, '#2FBC79'))}${over(leaf(90, 450, 58, 190, 88, '#23A565'))}${over(flower(92, 366, 1.25, '#FF87B7'))}`)
+      + at('br', 40, 36, [600, 420], `${over(leaf(560, 440, -34, 220, 100, '#23A565'))}${over(leaf(612, 430, -10, 290, 122, '#1B8F56'))}${over(leaf(520, 450, -60, 180, 86, '#2FBC79'))}${over(flower(520, 372, 1.1, '#FCD53F', '#FF822D'))}`)),
+  ],
+  // 묻고 답해요: 막이 오른 인형극 무대
+  talk: () => [
+    ply('', wide('<rect x="-200" y="-200" width="2000" height="1400" fill="#C4F4E6"/>') + at('tl', 100, 100, [1000, 1000], '<circle cx="360" cy="280" r="380" fill="#E4FCF5"/>')),
+    ply('drift-a', wide(hole('M190 700V330C190 60 480-40 800-40S1410 60 1410 330V700z', '#8FE6D0', 6))),
+    ply('', wide(lift(wider() ? -114 : -70, cut('M-100 650H1700V1400H-100z', '#5FD6BA', 8))) + `<svg viewBox="0 0 1600 1000" preserveAspectRatio="none" width="100%" height="100%">${over('<ellipse cx="800" cy="850" rx="690" ry="128" fill="#F3FFFB"/><ellipse cx="803" cy="856" rx="688" ry="126" fill="#7FE3CB"/>')}<ellipse cx="803" cy="856" rx="560" ry="96" fill="#A4EEDB"/></svg>`),
+    ply('far', at('tc', 72, 40, [1200, 400], over(put(0, 0, bunting(1200, 120, 60, 13, ['#FFFFFF', '#FCD53F', '#FF9CBD', '#8FD0FB'], 27))))),
+    critter('hang h1', 100, 300, over(`<path d="M50-200V190" stroke="#fff" stroke-width="4"/>${put(50, 212, star(44, '#FCD53F'))}`)),
+    critter('hang h2', 100, 300, over(`<path d="M50-200V150" stroke="#fff" stroke-width="4"/>${put(62, 196, moon('#FCD53F'))}`)),
+    beam,
+    ply('sway-l drape', at('ml', 100, 100, [300, 1000], drape(), 'none')),
+    ply('sway-r drape', at('mr', 100, 100, [300, 1000], put(300, 0, `<g transform="scale(-1 1)">${drape()}</g>`), 'none')),
+    ply('near', wide(cut(scallop(2000, 86, 15, 15, -200), '#2DB897', 6))),
+  ],
+  // 냠냠 먹여요: 창으로 햇빛이 드는 소풍 부엌
+  feed: () => [
+    ply('', wide('<rect x="-200" y="-200" width="2000" height="1400" fill="#FFC9DB"/>') + at('tl', 100, 100, [1000, 1000], '<circle cx="330" cy="260" r="640" fill="#FFD7E5"/><circle cx="330" cy="260" r="400" fill="#FFE7EF"/>')),
+    ply('', wide(cut(`M-100 1100V500${row(30, (i) => `Q${-70 + i * 60} 474 ${-40 + i * 60} 500`)}V1100z`, '#FFB3CC', 4))),
+    ply('drift-a', at('tl', 42, 62, [700, 680], windowPane())),
+    critter('hang lamp', 160, 300, over(`<path d="M80-200V120" stroke="#fff" stroke-width="4"/><path d="M58 206a22 22 0 0 0 44 0z" fill="#FFF3C4"/><path d="M64 118H96L150 206H10z" fill="${lite('#FCD53F', .35)}"/><path d="M80 118H96L150 206H80z" fill="#FCC72F"/><path d="M66 104H94V120H66z" fill="#fff"/>`)),
+    beam,
+    ply('', wide(gingham())),
+    ply('near drift-b', wide(awning())),
+  ],
+  // 풍선 팡팡: 바람 부는 풍선 언덕
+  pop: () => [
+    ply('sky-rings', at('tl', 100, 100, [1000, 1000], row(4, (i) => `<circle cx="150" cy="110" r="${1560 - i * 350}" fill="${['#A9E3FB', '#BFECFD', '#D3F3FE', '#E9FAFF'][i]}" ${i ? 'filter="url(#paper-lift)"' : ''}/>`))),
+    beam,
+    ply('', at('tl', 60, 40, [1000, 500], sun(130, 118, 104))),
+    ply('far drift-b', at('tr', 60, 60, [1000, 600], `${over(cloud(840, 330, 1.05, 0))}${over(cloud(430, 210, .7, 1, '#F4FCFF'))}`) + at('ml', 40, 60, [640, 600], over(cloud(250, 260, .8, 2)))),
+    critter('ship', 200, 300, over(ship())),
+    ply('drift-a', wide(cut('M-100 800C160 700 470 690 760 760S1300 800 1700 690V1100H-100z', '#A6E8B4', 7)) + at('br', 50, 40, [900, 420], `${tree(300, 246, .5, 'round', '#5CCB87')}${tree(352, 250, .42, 'tall', '#4DBE7A')}`)),
+    ply('', wide(cut('M-100 890C260 800 610 830 900 860S1410 870 1700 800V1100H-100z', '#6FD58F', 8))),
+    ply('near', wide(cut('M-100 975C240 930 520 950 800 962S1340 955 1700 925V1100H-100z', '#3FC078', 8))
+      + at('bc', 60, 24, [1000, 260], `${stem(330, 170, 70)}${flower(330, 162, .9, '#FFFFFF')}${stem(690, 176, 64)}${flower(690, 168, .8, '#FF87B7')}${tuft(500, 236, .8, '#2BA765')}`)),
+  ],
+  // 스티커 나라: 하늘, 산, 찻길, 풀밭, 연못. 스티커가 처음 놓이는 자리와 맞췄습니다
+  stickers: () => [
+    ply('sky-rings', at('tl', 100, 100, [1000, 1000], row(4, (i) => `<circle cx="120" cy="90" r="${1500 - i * 330}" fill="${['#93DDF6', '#A9E5F9', '#C2EEFC', '#DCF7FE'][i]}" ${i ? 'filter="url(#paper-lift)"' : ''}/>`))),
+    beam,
+    ply('', at('tl', 60, 40, [1000, 500], sun(130, 118, 104))),
+    ply('far drift-b', at('tl', 60, 50, [1000, 520], over(cloud(520, 330, .8, 2))) + at('tr', 60, 50, [1000, 520], over(cloud(700, 190, 1, 0)))),
+    ply('drift-a', wide(cut('M-100 560L120 380L250 460L420 300L600 470L720 410L900 540L1090 350L1270 480L1400 400L1700 560V1100H-100z', '#9FD9EE', 6))),
+    ply('', wide(cut('M-100 540C200 440 460 450 760 510S1340 540 1700 440V1100H-100z', '#A6E8B4', 7)) + at('mr', 50, 60, [900, 620], `${tree(800, 300, .7, 'fir', '#5CCB87')}${tree(730, 312, .54, 'tall', '#4DBE7A')}`)),
+    ply('', wide(`${cut('M-100 640C280 560 620 570 900 600S1430 620 1700 560V1100H-100z', '#6FD58F', 8)}<path d="M-100 700C280 630 640 640 920 664S1430 690 1700 630" fill="none" stroke="#fff" stroke-width="66"/><path d="M-100 703C280 633 640 643 920 667S1430 693 1700 633" fill="none" stroke="#F6D9A0" stroke-width="58"/><path d="M-100 703C280 633 640 643 920 667S1430 693 1700 633" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="44 34"/>`)),
+    ply('near', wide(`${cut('M-100 800C240 730 600 760 860 780S1390 800 1700 730V1100H-100z', '#3FC078', 8)}`) + at('bc', 70, 30, [1100, 340], over(`${cut('M330 190C300 110 480 70 620 96S850 130 838 210S640 300 500 282S350 262 330 190z', '#7FD4F2', 5, '#FFFFFF')}<path d="M440 170q30-14 62 0M600 220q36-16 74 0" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none"/>`))
+      + at('bl', 40, 30, [660, 340], `${stem(80, 190, 90)}${flower(80, 182, 1, '#FFFFFF')}${tuft(250, 290, 1, '#2BA765')}`) + at('br', 40, 30, [660, 340], `${stem(590, 180, 90)}${flower(590, 172, 1, '#FF87B7')}${tuft(430, 300, 1, '#2BA765')}`)),
+    birdie('b1', '#FFFFFF', '#CFE9F7'),
+  ],
+  // 방울 톡톡: 빛이 드는 물속. 가운데에는 거울처럼 비친 아이들이 들어옵니다
+  splash: () => [
+    ply('', wide('<rect x="-200" y="-200" width="2000" height="1400" fill="#C9F3FA"/>') + at('tl', 100, 100, [1000, 1000], '<circle cx="380" cy="300" r="400" fill="#E9FCFF"/>')),
+    beam,
+    ply('far', at('bc', 100, 60, [1600, 700], reef())),
+    critter('fishy f1', 130, 80, fish('#FF822D', '#FCD53F')),
+    critter('fishy f2', 130, 80, fish('#FF87B7', '#FFFFFF')),
+    ply('drift-a', wide(hole(foam(190, 110, 1410, 880, 205), '#A9D0FB', 6))),
+    ply('drift-b', wide(hole(foam(96, 58, 1504, 925, 225, 2), '#8EA0F2', 6))
+      + at('bl', 46, 60, [500, 640], over(`${weed(120, 640, 380, '#8D65C5', 1)}${weed(210, 650, 260, '#A483DA', -1)}`)) + at('br', 46, 60, [500, 640], over(`${weed(400, 640, 400, '#8D65C5', -1)}${weed(300, 650, 240, '#A483DA', 1)}`))),
+    ply('sway-b', at('bl', 46, 46, [520, 460], `${over(coral(100, 470, 1.25, '#FF6F91'))}${over(shell(236, 420, 1, '#FCD53F'))}`) + at('br', 46, 46, [520, 460], `${over(coral(420, 470, 1.35, '#FF9A3D'))}${over(shell(280, 424, .85, '#FF87B7'))}`)),
+    ply('near', wide(cut('M-100 962C200 910 420 950 700 966S1300 950 1700 920V1100H-100z', '#6F7FE0', 8)) + at('tl', 40, 40, [600, 420], over(wave())) + at('tr', 40, 40, [600, 420], put(600, 0, `<g transform="scale(-1 1)">${over(wave())}</g>`))),
+    critter('bubbles', 300, 500, `${ball(60, 420, 26)}${ball(180, 300, 18)}${ball(110, 120, 34)}${ball(240, 40, 14)}`),
+  ],
+};
+
+// 무대 소품 ---------------------------------------------------------------------
+function star(r, c) {
+  return row(5, (i) => put(0, 0, `<path d="M0 0V${-r}L${(-r * .3).toFixed(1)} ${(-r * .4).toFixed(1)}z" fill="${lite(c, i > 2 || !i ? .45 : .1)}"/><path d="M0 0V${-r}L${(r * .3).toFixed(1)} ${(-r * .4).toFixed(1)}z" fill="${i > 2 ? lite(c, .15) : deep(c, .1)}"/>`, i * 72));
+}
+function moon(c) { return `<path d="M14-44C-22-40-34 18 2 38C-46 40-64-36-14-50C-4-52 6-50 14-44z" fill="${lite(c, .5)}" transform="translate(-2 -3)"/><path d="M14-44C-22-40-34 18 2 38C-46 40-64-36-14-50C-4-52 6-50 14-44z" fill="${c}"/>`; }
+// 옆으로 걷어 묶은 막
+function drape() {
+  const n = 5, tones = ['#1FA383', '#3CC9A7', '#27B090', '#4FD6B7', '#22A889'];
+  const edge = (t) => `C${190 * t + 20} 260 ${120 * t} 430 ${44 * t} 560`;
+  return `${over(row(n, (i) => { const t = 1 - i / n; return `<path d="M-60-40H${250 * t + 10}${edge(t)}L-60 580z" fill="${tones[i]}"/>`; }))}${over(row(4, (i) => `<path d="M-60 560L${40 - i * 12} 556C${120 - i * 30} 700 ${120 - i * 28} 860 ${104 - i * 26} 1060H-60z" fill="${tones[(i + 1) % n]}"/>`))}${over(`<path d="M-60 540L70 548Q84 566 66 584L-60 590z" fill="#FFE27A"/><path d="M-60 545L70 552Q80 568 64 580L-60 588z" fill="#FCD53F"/>`)}`;
+}
+// 격자무늬 식탁보: 종이띠를 엮었습니다
+function gingham() {
+  const w = 90, top = 668, n = 20;
+  const cells = row(n, (i) => row(4, (j) => { const a = i % 2, b = j % 2; return a || b ? `<rect x="${-100 + i * w}" y="${top + 34 + j * 84}" width="${w + .5}" height="84.500" fill="${a && b ? '#F58CB0' : '#FFB9D0'}"/>` : ''; }));
+  return `${cut(`M-100 ${top}H1700V1100H-100z`, '#FFE9F0', 5, '#FFFFFF')}${cells}<path d="M-100 ${top + 5}H1700V${top + 34}${row(30, (i) => `Q${1700 - i * 60 - 30} ${top + 58} ${1700 - (i + 1) * 60} ${top + 34}`)}z" fill="#CF5A87" opacity=".22" transform="translate(4 8)"/><path d="M-100 ${top + 5}H1700V${top + 34}${row(30, (i) => `Q${1700 - i * 60 - 30} ${top + 58} ${1700 - (i + 1) * 60} ${top + 34}`)}z" fill="#fff"/>${row(30, (i) => `<circle cx="${1670 - i * 60}" cy="${top + 32}" r="5" fill="#FF9CBD"/>`)}`;
+}
+function awning() {
+  const n = 16, w = 1800 / n;
+  return row(n, (i) => { const x = -100 + i * w; return `<path d="M${x} -60H${x + w + .5}V86Q${x + w / 2} 130 ${x} 86z" fill="${i % 2 ? '#FFC9DA' : '#FF9CBD'}"/>`; });
+}
+function windowPane() {
+  const drape = `<path d="M-168-150H-20C-30-70-70-20-120 20L-168 24z" fill="#FFE4ED"/>${row(3, (i) => `<path d="M${-150 + i * 42}-150h20C${-150 + i * 34} -70 ${-160 + i * 20} -20 ${-160 + i * 10} 14h-8C${-170 + i * 22} -30 ${-160 + i * 36} -90 ${-150 + i * 42}-150z" fill="#FF9CBD"/>`)}`;
+  return put(330, 330, `${over('<rect x="-190" y="-170" width="380" height="340" rx="20" fill="#fff"/>')}<path d="M-164-144H164V136H-164z" fill="#A9E3FB"/><path d="M-164-144H30A194 194 0 0 1-164 50z" fill="#D3F3FE"/>${over('<path d="M-164 60C-90 0-20 20 40 44S130 40 164 16V136H-164z" fill="#A6E8B4"/>')}${over('<path d="M-164 100C-60 60 60 90 164 66V136H-164z" fill="#58CF8C"/>')}${over(cloud(70, -50, .46, 0))}${over('<path d="M-7-160H7V140H-7zM-170-22H170V-8H-170z" fill="#fff"/>')}${over(drape)}${over(`<g transform="scale(-1 1)">${drape}</g>`)}${over('<path d="M-214 144H214V170H-214z" fill="#fff"/><path d="M-210 150H214V170H-210z" fill="#FFD9E5"/>')}${over(`${stem(96, 60, 60)}<path d="M66 104H130L122 146H74z" fill="#FF9A5C"/><path d="M98 104H130L122 146H98z" fill="#EE7F3C"/>`)}${over(flower(96, 54, .8, '#FF6F91'))}`);
+}
+function ship() {
+  const tones = ['#F8312F', '#FF822D', '#FCD53F', '#FFFFFF', '#FCD53F', '#FF822D', '#F8312F'];
+  return `${row(7, (i) => { const a = -90 + i * 180 / 7, b = a + 180 / 7, x = (t) => 100 + 84 * Math.sin(t * Math.PI / 180); return `<path d="M100 10Q${(x(a) * 1.16 - 16).toFixed(1)} 90 ${(100 + (x(a) - 100) * .28).toFixed(1)} 196H${(100 + (x(b) - 100) * .28).toFixed(1)}Q${(x(b) * 1.16 - 16).toFixed(1)} 90 100 10z" fill="${i < 3 ? lite(tones[i], .22) : i > 3 ? deep(tones[i], .06) : tones[i]}"/>`; })}<path d="M80 198L84 236M120 198L116 236" stroke="#9B5B3A" stroke-width="4"/><path d="M78 234H122L116 268H84z" fill="#C98B5B"/><path d="M100 234H122L116 268H100z" fill="#A86B40"/>`;
+}
+function fish(c, fin) { return `<path d="M20 40C44 6 92 8 116 40C92 72 44 74 20 40z" fill="${c}"/><path d="M20 40C44 6 92 8 116 40z" fill="${lite(c, .25)}"/><path d="M26 40L2 16Q10 40 2 64z" fill="${fin}"/><path d="M66 16L84 0L88 20z" fill="${fin}"/><path d="M58 28C70 32 70 50 58 54" stroke="${fin}" stroke-width="6" fill="none"/><circle cx="96" cy="34" r="6" fill="#fff"/><circle cx="97" cy="34" r="3.500" fill="#321B41"/>`; }
+function reef() { return `${over(burst(470, 640, -34, 30, 5, 260, 74, '#A6E6F2', 2))}${over(burst(1130, 640, -30, 36, 5, 300, 80, '#A6E6F2', 4))}${over('<path d="M200 700C330 560 480 600 620 640S900 660 1010 610S1300 560 1420 700z" fill="#97DDEE"/>')}`; }
+function weed(x, y, l, c, s) { return put(x, y, row(5, (i) => { const t = .18 + i * .17; return `${leaf(0, -l * t, 38 * s, l * .3, l * .14, c)}${leaf(0, -l * (t + .07), -40 * s, l * .28, l * .13, lite(c, .1))}`; }) + `<path d="M0 0Q${14 * s} ${-l * .5} 0 ${-l}" stroke="${deep(c, .12)}" stroke-width="9" fill="none" stroke-linecap="round"/>`); }
+function coral(x, y, s, c) { return put(x, y, `<path d="M-14 0C-12-60-70-70-74-128Q-64-146-52-128C-50-96-22-92-14-76C-14-120-34-150-22-196Q-8-212 4-196C8-150 0-130 12-92C22-104 48-112 50-150Q62-168 74-150C74-104 40-86 22-52C16-34 18-18 18 0z" fill="${lite(c, .4)}"/><path d="M-12 3C-10-57-68-67-71-124Q-64-140-54-124C-50-92-20-88-11-70C-11-116-31-146-19-190Q-8-206 2-190C6-146-2-126 14-86C26-100 51-108 53-144Q62-160 72-144C71-100 40-82 24-49C18-31 20-15 20 3z" fill="${c}"/>`, 0, s); }
+function shell(x, y, s, c) { return put(x, y, `${row(7, (i) => { const a = -78 + i * 26; return `<path d="M0 0L${(Math.sin((a - 13) * Math.PI / 180) * 70).toFixed(1)} ${(-Math.cos((a - 13) * Math.PI / 180) * 66).toFixed(1)}Q${(Math.sin(a * Math.PI / 180) * 88).toFixed(1)} ${(-Math.cos(a * Math.PI / 180) * 84).toFixed(1)} ${(Math.sin((a + 13) * Math.PI / 180) * 70).toFixed(1)} ${(-Math.cos((a + 13) * Math.PI / 180) * 66).toFixed(1)}z" fill="${i % 2 ? lite(c, .42) : c}"/>`; })}<path d="M-20 4Q0-14 20 4L12 14H-12z" fill="${deep(c, .12)}"/>`, 0, s); }
+function wave() { return `<path d="M-40-40H560C520 40 440 20 400 70C350 30 290 60 250 110C190 70 130 110 100 170C40 150 0 210-40 250z" fill="${lite('#6F7FE0', .5)}"/><path d="M-44-46H556C516 34 436 14 396 64C346 24 286 54 246 104C186 64 126 104 96 164C36 144-4 204-44 244z" fill="#6F7FE0"/>`; }
+function ball(x, y, r) { return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".5"/><circle cx="${x + 2}" cy="${y + 3}" r="${r - 3}" fill="#A5E3F7" opacity=".6"/><path d="M${x - r * .55} ${y}A${r * .6} ${r * .6} 0 0 1 ${x} ${y - r * .58}" stroke="#fff" stroke-width="${r * .18}" stroke-linecap="round" fill="none"/>`; }
+
+// 마을의 작은 극장들 ----------------------------------------------------------------
+// face: 앞면(지붕과 벽, 가운데가 뚫려 있음), set: 안에 세운 작은 무대. 그 사이에서 막(leaf)이 걷힙니다
+const WALL = 'M8 288V138C8 84 50 44 100 44S192 84 192 138V288z', DOORWAY = 'M26 276V142C26 98 58 68 100 68S174 98 174 142V276z';
+const front = (c, trim, wall = WALL) => `${`<g fill-rule="evenodd">${cut(`${wall}${DOORWAY}`, c, 3)}</g>`}<path d="M26 276V142C26 98 58 68 100 68S174 98 174 142V276" fill="none" stroke="${trim}" stroke-width="7"/><path d="M4 284H196L190 300H10z" fill="${lite(c, .45)}"/><path d="M4 287H196L190 300H10z" fill="${deep(c, .1)}"/>`;
+const FACE = {
+  say: () => `${over(burst(100, 74, -74, 74, 7, 74, 34, '#2FBC79', 2))}${over(burst(100, 84, -50, 50, 4, 66, 34, '#1B8F56', 1))}${front('#2E8FE0', '#A9DBFD')}${over(flower(44, 74, .62, '#FF87B7'))}${over(flower(152, 70, .5, '#FCD53F', '#FF822D'))}`,
+  talk: () => `${front('#1FA383', '#C4F4E6', 'M10 288V96H190V288z')}${over(row(8, (i) => { const x = -2 + i * 25.5, n = x + 25.5; return `<path d="M100 14Q${100 + (x - 100) * .42} 60 ${x} 92Q${x + 12.750} 112 ${n} 92Q${100 + (n - 100) * .42} 60 100 14z" fill="${i % 2 ? '#3CC9A7' : '#E9FDF7'}"/>`; }))}<path d="M100 18V-14" stroke="#9B5B3A" stroke-width="4" stroke-linecap="round"/><path d="M101-14L134-4L101 8z" fill="#FF6F91"/><path d="M101 8L134-4L101-3z" fill="#E4527A"/>`,
+  feed: () => `<path d="M138 60V12H162V60z" fill="#FFFFFF"/><path d="M150 12H162V60H150z" fill="#FFD0E0"/>${over(`<path d="M100 12L-4 76H204z" fill="${lite('#F0608F', .28)}"/><path d="M100 12L204 76H100z" fill="#E4527F"/>`)}${front('#F0608F', '#FFE7EF', 'M10 288V70H190V288z')}${over(row(7, (i) => `<path d="M${2 + i * 28} 72h28.400v20q-14 18-28 0z" fill="${i % 2 ? '#FFFFFF' : '#FF9CBD'}"/>`))}`,
+  pop: () => `${over(`${put(44, 52, balloon('#F8312F'), -16)}${put(158, 44, balloon('#1E9BF0'), 14)}`)}${front('#FFBE2E', '#FFF3C4')}${over(put(100, 50, cut(CAP, '#FFFFFF', 3, '#FFFFFF')))}`,
+  splash: () => `${front('#8D65C5', '#E4D6FA')}${over(put(100, 82, row(9, (i) => put(0, 0, `<path d="M0 0L-13-60Q0-82 13-60z" fill="${i % 2 ? '#FFD9E6' : '#FF87B7'}"/>`, -72 + i * 18))))}${over(`<circle cx="100" cy="80" r="11" fill="#fff"/><circle cx="101" cy="82" r="9" fill="#FCE4F0"/>`)}${ball(24, 62, 12)}${ball(176, 50, 9)}${ball(186, 78, 6)}`,
+};
+const CAP = 'M-82 26C-104 24-104-2-82-4C-84-30-50-36-40-18C-30-46 14-50 24-24C40-44 74-34 70-10C96-14 104 22 80 26z';
+const balloon = (c) => `<path d="M0 0C-24-14-30-34-26-50C-22-68 22-68 26-50C30-34 24-14 0 0z" fill="${lite(c, .2)}"/><path d="M0 0C10-20 10-50 0-63C14-64 24-60 26-50C30-34 24-14 0 0z" fill="${c}"/>`;
+const SET = {
+  say: () => `<rect width="140" height="210" fill="#CDECFF"/><circle cx="30" cy="34" r="54" fill="#EEFAFF"/>${over(burst(-10, 0, 100, 178, 5, 92, 34, '#83C8FA'))}${over(burst(152, 4, -100, -178, 5, 88, 34, '#83C8FA', 2))}${over(cut('M-10 176C40 160 100 164 150 172V220H-10z', '#A5DD7C', 3))}${over(leaf(8, 214, 10, 66, 26, '#23A565') + leaf(134, 216, -14, 74, 28, '#1B8F56'))}`,
+  talk: () => `<rect width="140" height="210" fill="#C9F5E8"/><circle cx="34" cy="40" r="62" fill="#EBFDF8"/>${over(cut('M-10 160H150V220H-10z', '#7FE3CB', 3))}<ellipse cx="70" cy="186" rx="60" ry="14" fill="#B5F2E2"/>`,
+  feed: () => `<rect width="140" height="210" fill="#FFD7E5"/><circle cx="34" cy="40" r="62" fill="#FFECF3"/>${over(`<rect x="-6" y="158" width="152" height="60" fill="#fff"/>${row(8, (i) => row(3, (j) => (i % 2 || j % 2 ? `<rect x="${-6 + i * 20}" y="${166 + j * 18}" width="20" height="18" fill="${i % 2 && j % 2 ? '#F27BA3' : '#FFB4CD'}"/>` : '')))}`)}`,
+  pop: () => `<rect width="140" height="210" fill="#B4E7FC"/><circle cx="24" cy="30" r="70" fill="#D6F4FE"/><circle cx="24" cy="30" r="40" fill="#F1FCFF"/>${over(cloud(112, 66, .3, 0))}${over(cut('M-10 166C30 146 84 158 150 150V220H-10z', '#8FE0A8', 3))}${over(cut('M-10 190C40 172 100 186 150 178V220H-10z', '#58CF8C', 3))}`,
+  splash: () => `<rect width="140" height="210" fill="#BDEFF8"/><circle cx="30" cy="40" r="62" fill="#E6FBFF"/>${over(weed(18, 210, 120, '#8D65C5', 1) + weed(126, 212, 100, '#A483DA', -1))}${over(cut('M-10 184C40 172 100 180 150 176V220H-10z', '#8EA0F2', 3))}${over(shell(104, 188, .24, '#FCD53F'))}${ball(48, 46, 11)}${ball(92, 28, 7)}${ball(100, 74, 14)}`,
+};
+const doorFace = (name) => `<svg viewBox="0 0 200 300">${FACE[name]?.() || ''}</svg>`;
+const doorSet = (name) => `<svg viewBox="0 0 140 210" preserveAspectRatio="xMidYMax slice">${SET[name]?.() || ''}</svg>`;
+// 시작 단추: 극장 입장권
+const ticket = (c = '#FF822D') => `<svg class="ticket" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">${cut('M10 0H290Q300 0 300 10V34A16 16 0 0 0 300 66V90Q300 100 290 100H10Q0 100 0 90V66A16 16 0 0 0 0 34V10Q0 0 10 0z', c, 2)}<path d="M88 10V92" stroke="#fff" stroke-width="3" stroke-dasharray="7 7" vector-effect="non-scaling-stroke"/><path class="print" d="M10 0H290Q300 0 300 10V34A16 16 0 0 0 300 66V90Q300 100 290 100H10Q0 100 0 90V66A16 16 0 0 0 0 34V10Q0 0 10 0z" vector-effect="non-scaling-stroke"/></svg>`;
+const book = `<svg class="pages" viewBox="0 0 220 70" aria-hidden="true">${cut('M6 14Q58-6 110 14Q162-6 214 14V60Q162 42 110 62Q58 42 6 60z', '#F8312F', 2)}<path d="M14 10Q62-10 110 10V56Q62 36 14 52z" fill="#FFFFFF"/><path d="M206 10Q158-10 110 10V56Q158 36 206 52z" fill="#E6F3FA"/></svg>`;
+// 선물 뒤에서 한 겹씩 피어나는 종이 꽃장식
+const RINGS = [[480, 28, '#FFDD63'], [344, 24, '#FF8DB2'], [292, 24, '#FFC3D8'], [226, 20, '#FFFFFF']];
+const rosette = () => h('div', { class: 'burst-bg', 'aria-hidden': 'true', html: SHADE + RINGS.map(([r, n, c]) => {
+  const x = (r * Math.sin(Math.PI / n)).toFixed(1), y = (-r * .94).toFixed(1), side = (s, f) => `<path d="M0 0L${s * x} ${y}Q0 ${(-r * 1.09).toFixed(1)} 0 ${(-r * 1.015).toFixed(1)}z" fill="${f}"/>`;
+  return `<svg viewBox="-500 -500 1000 1000">${over(row(n, (i) => put(0, 0, side(-1, lite(c, .22)) + side(1, r === 226 ? '#FFF1F6' : c), i * 360 / n)))}</svg>`;
+}).join('') });
+
+function scenery(name) {
+  return h('div', { class: `back deco in-${name}`, 'aria-hidden': 'true', html: `${SHADE}${(ROOM[name] || ROOM.home)().join('')}` });
+}
+
+return { doorFace, doorSet, ticket, book, rosette, scenery };
+})();
+const m32 = (() => {
 // 비밀번호 화면: 온라인 주소를 처음 연 기기에서 한 번만 나옵니다. 비밀번호가 맞는지는 이 화면이 아니라 서버가 확인합니다.
 const { h, bump } = m1;
 const { MOMO_SVG } = m5;
@@ -5272,16 +6327,17 @@ const sayGame = m14;
 const talk = m24;
 const feed = m26;
 const pop = m27;
-const pals = m28;
+const splash = m28;
+const pals = m29;
 const { badge, kids } = m9;
-const { scenery } = m29;
+const { book, doorFace, doorSet, rosette, scenery, ticket } = m30;
 const { askMic, missing } = m7;
 const { askCamera } = m23;
 const { auto, isGo, micButton, takeTurn } = m18;
 const { YESNO } = m4;
 const { startMusic } = m10;
 const { findHelper, needsPass } = m11;
-const { passScreen } = m30;
+const { passScreen } = m32;
 
 const stage = document.getElementById('stage');
 const wipe = document.getElementById('wipe');
@@ -5290,13 +6346,14 @@ const ROOMS = {
   talk: { play: talk.play, color: '#3CC9A7' },
   feed: { play: feed.play, color: '#FFB3CF' },
   pop: { play: pop.play, color: '#BFE9FF' },
+  splash: { play: splash.play, color: '#C9F3FA' },
   stickers: { play: stickers.play, color: '#A5E3F7' },
   pals: { play: pals.play, color: '#3CC9A7' },
   home: { play: home, color: '#7FD4F2' },
 };
 
 // 큰 화면 놀이: 놀이 몇 가지를 손대지 않고 이어서 합니다. 첫 놀이는 매번 바뀝니다.
-const LIST = ['say', 'feed', 'talk', 'pop'];
+const LIST = ['say', 'feed', 'talk', 'pop', 'splash'];
 let show = null; // { list, at }
 const ENCORES = 2; // 말로 이어서 놀 수 있는 횟수. 그다음에는 모모도 지쳐서 쉽니다
 let encores = 0;
@@ -5348,7 +6405,7 @@ async function reward(name, room, signal) {
   const word = h('p', { class: 'en', lang: 'en' });
   const ko = h('p', { class: 'ko' });
   const next = h('div', { class: 'row', hidden: true });
-  const el = h('div', { class: 'reward' }, h('div', { class: 'burst-bg' }), h('div', { class: 'prize' }, gift, word, state.set.korean && ko), next, momo.el);
+  const el = h('div', { class: 'reward' }, h('div', { class: 'prize' }, rosette(), gift, word, state.set.korean && ko), next, momo.el);
   room.replaceChildren(el);
   const team = kids();
   if (team.length) el.append(h('div', { class: 'crew cheer' }, team.map(badge)));
@@ -5395,11 +6452,17 @@ async function reward(name, room, signal) {
   next.hidden = false;
 }
 
+// 줄에 매단 글자 깃발
+const garland = (text) => h('span', { 'aria-hidden': 'true', html: '<svg class="string" viewBox="0 0 100 20" preserveAspectRatio="none"><path d="M-14-22L0 0Q50 30 100 0L114-22" vector-effect="non-scaling-stroke"/></svg>' },
+  [...text].map((c, i, all) => { const t = (i + .5) / all.length; return h('b', { style: { '--sag': (4 * t * (1 - t)).toFixed(2), '--lean': `${((.5 - t) * 9).toFixed(1)}deg` } }, h('i', {}, c)); }));
+
 async function home(root, { signal }) {
   const momo = createMomo(signal);
   const door = (name, title, inside) => {
     const el = h('button', { class: `door ${name}`, 'data-go': name },
-      h('span', { class: 'arch' }, h('span', { class: 'inside' }, inside), h('span', { class: 'leaf' }, h('i'))),
+      h('span', { class: 'arch' }, // 작은 극장: 안쪽 무대, 인형, 양쪽으로 걷히는 막, 앞면
+        h('span', { class: 'well' }, h('span', { class: 'set', html: doorSet(name) }), h('span', { class: 'inside' }, inside), h('span', { class: 'leaf' }, h('i')), h('span', { class: 'leaf two' }, h('i'))),
+        h('span', { class: 'face', html: doorFace(name) })),
       h('span', { class: 'sign' }, title));
     el.addEventListener('click', async () => {
       if (root.dataset.leaving) return;
@@ -5407,7 +6470,7 @@ async function home(root, { signal }) {
       root.dataset.leaving = '1';
       fx('whoosh');
       el.classList.add('opened');
-      const line = say(`go-${name}`, signal).catch(() => {});
+      const line = say(name === 'splash' ? 'together' : `go-${name}`, signal).catch(() => {});
       await Promise.all([line, wait(420, signal).catch(() => {})]);
       if (signal.aborted) return; // 그사이 어른이 멈췄음
       go(state.duo && !kids().length ? 'pals' : name, el.firstElementChild); // 동물 친구를 고르다 나갔으면 이어서 고릅니다
@@ -5430,20 +6493,21 @@ async function home(root, { signal }) {
 
   const team = kids();
   root.append(gear,
-    h('h1', { class: 'title' }, h('span', {}, '모모랑'), ' ', h('span', {}, '영어놀이')),
+    h('h1', { class: 'title', 'aria-label': '모모랑 영어놀이' }, garland('모모랑'), ' ', garland('영어놀이')),
     ...(team.length ? [h('div', { class: 'crew house' }, team.map(badge))] : []), // append는 false도 글자로 적습니다
     h('div', { class: 'yard' },
       h('div', { class: 'doors' },
         door('say', '따라 말해요', [art('parrot'), art('musical-notes', 'mini')]),
         door('talk', '묻고 답해요', h('span', { class: 'qa', lang: 'en' }, h('b', {}, '?'), h('b', {}, '!'))),
         door('feed', '냠냠 먹여요', [art('red-apple'), art('cookie', 'mini')]),
-        door('pop', '풍선 팡팡', art('balloon'))),
+        door('pop', '풍선 팡팡', art('balloon')),
+        door('splash', '방울 톡톡', art('fish'))),
       h('div', { class: 'front' }, momo.el,
         h('button', { class: 'book', onclick: (e) => { fx('tap'); go('stickers', e.currentTarget); } },
-          h('span', { class: 'fan' }, (n ? state.stickers.slice(-3).map((s) => art(stickers.artOf(s.id))) : [art('star')])),
+          h('span', { class: 'fan', html: book }, (n ? state.stickers.slice(-3).map((s) => art(stickers.artOf(s.id))) : [art('star')])),
           h('span', { class: 'sign' }, `스티커 나라 ${n}`)))));
   momo.el.addEventListener('click', () => { momo.act('jump').catch(() => {}); fx('boing'); });
-  preload(['go-say', 'go-talk', 'go-feed', 'go-pop', 'go-stickers']);
+  preload(['go-say', 'go-talk', 'go-feed', 'go-pop', 'together', 'go-stickers']);
 
   if (show) for (const n of show.list.slice(0, show.at)) root.querySelector(`.door.${n}`).append(h('span', { class: 'did' }, art('star')));
   if (!started) {
@@ -5476,8 +6540,8 @@ async function home(root, { signal }) {
     }
     await say('again-no', signal);
   }
-  const more = h('button', { class: 'play-all', html: PLAY });
-  more.append('이어서 놀기');
+  const more = h('button', { class: 'play-all', html: ticket() + PLAY });
+  more.append(h('span', {}, '이어서 놀기'));
   more.addEventListener('click', () => { encores = 0; newShow(); fx('star'); go('home'); });
   addEventListener('keydown', (e) => { if (isGo(e)) { e.preventDefault(); more.click(); } }, { signal });
   root.append(more);
@@ -5506,7 +6570,7 @@ const found = findHelper();
 // 브라우저는 한 번 누른 뒤에야 소리를 낼 수 있어서 시작 단추가 필요합니다.
 async function start(root, momo, signal) {
   root.classList.add('waiting');
-  const btn = h('button', { class: 'start' }, h('span', { html: PLAY }), '시작');
+  const btn = h('button', { class: 'start', html: ticket() }, h('span', { html: PLAY }), h('span', {}, '시작'));
   const ua = navigator.userAgent;
   const inApp = /KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\//i.test(ua);
   const kakao = /KAKAOTALK/i.test(ua);

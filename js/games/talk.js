@@ -6,7 +6,7 @@
 //  3) 수다: 아이가 한 말을 따라 질문이 꼬리를 뭅니다 (chat.js). 둘이 놀 때는 "How about you?" 하고 친구에게도 물어봅니다
 //  4) 아이가 모모에게 묻기: 모모가 대답하고 "너는?" 하고 되묻습니다. 혼자 놀 때는 두 번,
 //     둘이 놀 때는 한 번 하고, 그다음에는 두 아이가 서로에게 물어봅니다 (askFriend)
-import { h, art, topBar, bump, one, some, shuffle, rand, wait, calm } from '../ui.js';
+import { art, h, topBar, bump, calm, one, picture, rand, shuffle, some, wait } from '../ui.js';
 import * as C from '../content.js';
 import { state, save, practice, tried } from '../store.js';
 import { createCrew, grows } from '../crew.js';
@@ -21,7 +21,6 @@ import { again, bring, fresh, praise } from '../today.js';
 import { answerBack, full, lead, target } from '../frame.js';
 import { asked, converse, personal, question, shown } from '../chat.js';
 import { encore, recall } from '../encore.js';
-import { picture } from './say.js';
 
 const ansOf = (w) => ({ id: w.id, en: w.en, hear: w.hear });
 export const blob = (c) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M52 6c22-2 40 14 41 36 1 20-6 28-14 38-9 11-24 15-40 12C18 88 6 72 7 50 8 26 28 8 52 6z" fill="${c.hex}"/><path d="M30 30c6-9 16-12 24-11" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".6"/></svg>`;

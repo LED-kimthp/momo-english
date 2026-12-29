@@ -46,7 +46,7 @@ const order = {
 // 달 그림책(조용한 무대): 창밖에서, 연못에서, 이불 무늬에서 같은 것을 또 찾습니다
 const story = {
   id: 'story', times: 3, fits: (s) => /^its-/.test(s.id),
-  set({ box, signal, wait, picture, fx, bump }) {
+  set({ box, momo, signal, wait, picture, fx, bump }) {
     const pages = [
       h('div', { class: 'page window' }, picture(), h('i', { class: 'fog a' }), h('i', { class: 'fog b' })),
       h('div', { class: 'page pond' }, picture('mirrored'), h('i', { class: 'ripple' }), h('i', { class: 'ripple two' })),
@@ -62,8 +62,7 @@ const story = {
         await wait(900);
         if (!last) return;
         if (i !== 2) { pages.forEach((p, k) => p.classList.toggle('now', k === 2)); pages[2].classList.add('found'); fx('whoosh'); }
-        await move(book, [{ transform: 'none' }, { transform: 'scale(.82)' }], 1200, signal);
-        await wait(700);
+        await Promise.all([move(book, [{ transform: 'none' }, { transform: 'scale(.82)' }], 1200, signal), momo.act('sleepy')]);
       },
     };
   },
@@ -142,7 +141,7 @@ const lift = {
         fx('star');
         frame.classList.add('open');
         await wait(420);
-        if (last) { fx('tada'); party(); for (const el of cabin.children) bump(el, 'hop'); await momo.act('dance1'); return; }
+        if (last) { fx('tada'); party(); for (const el of cabin.children) bump(el, 'hop'); await momo.act('peek'); return; }
         await talk(voice, i ? 'robot' : 'mouse', cabin.firstElementChild);
         bump(cabin.firstElementChild, 'hop');
         await wait(350);
@@ -180,7 +179,7 @@ const mirror = {
           fx('tada');
           for (let k = 0; k < 14 && !calm(); k++) { const d = h('i', { class: 'fall', style: { '--x': `${(k * 37) % 100}%`, '--d': `${(k % 7) * 0.12}s` } }, picture()); glass.append(d); }
           party();
-          await momo.act('dance');
+          await momo.act('proud');
           on = false;
         }
       },

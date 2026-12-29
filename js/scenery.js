@@ -88,7 +88,7 @@ const ROOM = {
     birdie('b1', '#FFFFFF', '#CFE9F7'),
   ],
   // 방울 톡톡: 빛이 드는 물속. 가운데에는 거울처럼 비친 아이들이 들어옵니다
-  bubble: () => [
+  splash: () => [
     ply('', wide('<rect x="-200" y="-200" width="2000" height="1400" fill="#C9F3FA"/>') + at('tl', 100, 100, [1000, 1000], '<circle cx="380" cy="300" r="400" fill="#E9FCFF"/>')),
     beam,
     ply('far', at('bc', 100, 60, [1600, 700], reef())),
@@ -149,7 +149,7 @@ const FACE = {
   talk: () => `${front('#1FA383', '#C4F4E6', 'M10 288V96H190V288z')}${over(row(8, (i) => { const x = -2 + i * 25.5, n = x + 25.5; return `<path d="M100 14Q${100 + (x - 100) * .42} 60 ${x} 92Q${x + 12.750} 112 ${n} 92Q${100 + (n - 100) * .42} 60 100 14z" fill="${i % 2 ? '#3CC9A7' : '#E9FDF7'}"/>`; }))}<path d="M100 18V-14" stroke="#9B5B3A" stroke-width="4" stroke-linecap="round"/><path d="M101-14L134-4L101 8z" fill="#FF6F91"/><path d="M101 8L134-4L101-3z" fill="#E4527A"/>`,
   feed: () => `<path d="M138 60V12H162V60z" fill="#FFFFFF"/><path d="M150 12H162V60H150z" fill="#FFD0E0"/>${over(`<path d="M100 12L-4 76H204z" fill="${lite('#F0608F', .28)}"/><path d="M100 12L204 76H100z" fill="#E4527F"/>`)}${front('#F0608F', '#FFE7EF', 'M10 288V70H190V288z')}${over(row(7, (i) => `<path d="M${2 + i * 28} 72h28.400v20q-14 18-28 0z" fill="${i % 2 ? '#FFFFFF' : '#FF9CBD'}"/>`))}`,
   pop: () => `${over(`${put(44, 52, balloon('#F8312F'), -16)}${put(158, 44, balloon('#1E9BF0'), 14)}`)}${front('#FFBE2E', '#FFF3C4')}${over(put(100, 50, cut(CAP, '#FFFFFF', 3, '#FFFFFF')))}`,
-  bubble: () => `${front('#8D65C5', '#E4D6FA')}${over(put(100, 82, row(9, (i) => put(0, 0, `<path d="M0 0L-13-60Q0-82 13-60z" fill="${i % 2 ? '#FFD9E6' : '#FF87B7'}"/>`, -72 + i * 18))))}${over(`<circle cx="100" cy="80" r="11" fill="#fff"/><circle cx="101" cy="82" r="9" fill="#FCE4F0"/>`)}${ball(24, 62, 12)}${ball(176, 50, 9)}${ball(186, 78, 6)}`,
+  splash: () => `${front('#8D65C5', '#E4D6FA')}${over(put(100, 82, row(9, (i) => put(0, 0, `<path d="M0 0L-13-60Q0-82 13-60z" fill="${i % 2 ? '#FFD9E6' : '#FF87B7'}"/>`, -72 + i * 18))))}${over(`<circle cx="100" cy="80" r="11" fill="#fff"/><circle cx="101" cy="82" r="9" fill="#FCE4F0"/>`)}${ball(24, 62, 12)}${ball(176, 50, 9)}${ball(186, 78, 6)}`,
 };
 const CAP = 'M-82 26C-104 24-104-2-82-4C-84-30-50-36-40-18C-30-46 14-50 24-24C40-44 74-34 70-10C96-14 104 22 80 26z';
 const balloon = (c) => `<path d="M0 0C-24-14-30-34-26-50C-22-68 22-68 26-50C30-34 24-14 0 0z" fill="${lite(c, .2)}"/><path d="M0 0C10-20 10-50 0-63C14-64 24-60 26-50C30-34 24-14 0 0z" fill="${c}"/>`;
@@ -158,7 +158,7 @@ const SET = {
   talk: () => `<rect width="140" height="210" fill="#C9F5E8"/><circle cx="34" cy="40" r="62" fill="#EBFDF8"/>${over(cut('M-10 160H150V220H-10z', '#7FE3CB', 3))}<ellipse cx="70" cy="186" rx="60" ry="14" fill="#B5F2E2"/>`,
   feed: () => `<rect width="140" height="210" fill="#FFD7E5"/><circle cx="34" cy="40" r="62" fill="#FFECF3"/>${over(`<rect x="-6" y="158" width="152" height="60" fill="#fff"/>${row(8, (i) => row(3, (j) => (i % 2 || j % 2 ? `<rect x="${-6 + i * 20}" y="${166 + j * 18}" width="20" height="18" fill="${i % 2 && j % 2 ? '#F27BA3' : '#FFB4CD'}"/>` : '')))}`)}`,
   pop: () => `<rect width="140" height="210" fill="#B4E7FC"/><circle cx="24" cy="30" r="70" fill="#D6F4FE"/><circle cx="24" cy="30" r="40" fill="#F1FCFF"/>${over(cloud(112, 66, .3, 0))}${over(cut('M-10 166C30 146 84 158 150 150V220H-10z', '#8FE0A8', 3))}${over(cut('M-10 190C40 172 100 186 150 178V220H-10z', '#58CF8C', 3))}`,
-  bubble: () => `<rect width="140" height="210" fill="#BDEFF8"/><circle cx="30" cy="40" r="62" fill="#E6FBFF"/>${over(weed(18, 210, 120, '#8D65C5', 1) + weed(126, 212, 100, '#A483DA', -1))}${over(cut('M-10 184C40 172 100 180 150 176V220H-10z', '#8EA0F2', 3))}${over(shell(104, 188, .24, '#FCD53F'))}${ball(48, 46, 11)}${ball(92, 28, 7)}${ball(100, 74, 14)}`,
+  splash: () => `<rect width="140" height="210" fill="#BDEFF8"/><circle cx="30" cy="40" r="62" fill="#E6FBFF"/>${over(weed(18, 210, 120, '#8D65C5', 1) + weed(126, 212, 100, '#A483DA', -1))}${over(cut('M-10 184C40 172 100 180 150 176V220H-10z', '#8EA0F2', 3))}${over(shell(104, 188, .24, '#FCD53F'))}${ball(48, 46, 11)}${ball(92, 28, 7)}${ball(100, 74, 14)}`,
 };
 export const doorFace = (name) => `<svg viewBox="0 0 200 300">${FACE[name]?.() || ''}</svg>`;
 export const doorSet = (name) => `<svg viewBox="0 0 140 210" preserveAspectRatio="xMidYMax slice">${SET[name]?.() || ''}</svg>`;

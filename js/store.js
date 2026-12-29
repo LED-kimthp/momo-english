@@ -3,7 +3,7 @@ const KEY = 'momo-english-1';
 // pal: 동물 친구, level: grow(조금씩 어렵게) | easy(짧은 문장), name: 화면에만 보이고 이 기기에만 저장
 const kid = () => ({ name: '', pal: null, level: 'grow', met: false, words: {} });
 const blank = () => ({
-  plays: { say: 0, talk: 0, feed: 0, pop: 0 },
+  plays: { say: 0, talk: 0, feed: 0, pop: 0, splash: 0 },
   words: {},      // id → { t: 말해 본 횟수, o: 알아들은 횟수 }
   stickers: [],   // { id, x, y } (x, y는 0~1)
   theme: 0,       // 따라 말해요에서 다음에 할 테마

@@ -3,7 +3,7 @@
 // 고른 다음에는 문장을 말해야 먹습니다.
 //  - 모모가 시킨 음식은 "Here you are!" 하고 건네줍니다
 //  - 가운데 두 판은 아이가 메뉴를 고르고 "Do you like milk?" 하고 물어봅니다. 음식에 따라 모모가 좋아하거나 뱉어 냅니다
-import { h, art, topBar, bump, some, shuffle, one, wait, calm } from '../ui.js';
+import { art, h, topBar, bump, calm, one, picture, shuffle, some, wait } from '../ui.js';
 import { ASKS, byTheme, number, sentence, FEED_COUNTABLE } from '../content.js';
 import { state, practice, tried } from '../store.js';
 import { say, preload, fx, textOf } from '../audio.js';
@@ -15,7 +15,6 @@ import { askOn, converse } from '../chat.js';
 import { encore, recall } from '../encore.js';
 import { answerBack, lead } from '../frame.js';
 import { mode } from '../speech.js';
-import { picture } from './say.js';
 import { auto, micButton, takeTurn } from '../turn.js';
 
 const TREAT = [2, 3]; // 아이가 메뉴를 고르는 판

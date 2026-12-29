@@ -2,7 +2,7 @@
 // 둘째와 셋째 문장 뒤에는 그 말에서 대화가 이어집니다. 둘이 놀 때는 친구가 대답합니다. (chat.js)
 // 첫째와 넷째 문장은 무대에서 몇 번 더 말해 봅니다. (encore.js)
 // 낱말만 말해도 받아 주고, 틀렸다는 말은 하지 않습니다. 둘이 놀 때는 번갈아 두 번씩, 마지막 하나는 함께 외칩니다.
-import { h, art, topBar, bump, wait } from '../ui.js';
+import { h, topBar, bump, picture, wait } from '../ui.js';
 import { SCENES } from '../content.js';
 import { state, save, practice, tried } from '../store.js';
 import { say, playBlob, preload, fx, textOf } from '../audio.js';
@@ -17,8 +17,6 @@ import { createCrew, grows } from '../crew.js';
 import { auto, micButton, takeTurn } from '../turn.js';
 
 const ROUNDS = 5;
-// 문장 그림: 개수를 말하는 문장은 그만큼 보여 줍니다
-export const picture = (s) => (s.n > 1 ? h('span', { class: `flock n${s.n}` }, Array.from({ length: s.n }, () => art(s.art))) : art(s.art, '', s.ko));
 
 export async function play(root, { signal, home, finish }) {
   const scene = SCENES[state.theme++ % SCENES.length];

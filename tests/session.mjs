@@ -38,6 +38,7 @@ function pretend({ how, hand, again, claude, fast, store }) {
     feed: /hungry/.test(text('.order .line')) ? ['milk carrot', 'pizza egg bread cheese apple banana cookie grapes strawberry watermelon'][k % 2] : text('.order .line'),
     pop: reply(text('.order .line')),
     talk: $('.duet.answer') ? ['yes', 'no'][k % 2] : $('.choice.picked') || $('.duet') ? text('.says .line') : ['yes', 'two', 'happy', 'red', 'jump', 'cat', 'five', 'big'][k % 8],
+    splash: /want to eat/.test(text('.order .line')) ? 'pizza apple banana bread' : reply(text('.order .line')),
     home: again ? 'yes' : 'hello',
     pals: /name/.test(text('.says .line')) ? text('.says .line') : ['cat dog', 'lion bear rabbit frog', 'pig monkey elephant'][k % 3] })[$('.room')?.dataset.room] || 'hello';
   class Fake {
@@ -74,7 +75,7 @@ function pretend({ how, hand, again, claude, fast, store }) {
     const out = $('.reward .row:not([hidden]) button:last-child');
     if (out) { if (left[0] === $('.room').dataset.room) left.shift(); out.click(); return; }
     pick('.balloon')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
-    ($('.gift:not(.open)') || pick(`${$('.choice.picked') ? '' : '.choice, '}.plate, .reveal, .mic-box[data-s=ready] .mic`))?.click();
+    ($('.gift:not(.open)') || pick(`${$('.choice.picked') ? '' : '.choice, '}.plate, .drop, .reveal, .mic-box[data-s=ready] .mic`))?.click();
   }, 160);
 }
 
@@ -82,7 +83,7 @@ function pretend({ how, hand, again, claude, fast, store }) {
 function look() {
   const T = globalThis.__t, bad = [], $ = (s) => document.querySelector(s), m = $('.mic-box')?.getBoundingClientRect();
   if (!T || !$('.room')) return null;
-  for (const b of document.querySelectorAll('button:not(.balloon):not(.sticker), .en, .line, .ko, .pal, .mic-label')) {
+  for (const b of document.querySelectorAll('button:not(.balloon):not(.sticker):not(.drop), .en, .line, .ko, .pal, .mic-label')) {
     const r = b.getBoundingClientRect();
     if (b.closest('dialog, .shake') || !r.width || getComputedStyle(b).visibility === 'hidden') continue;
     if (r.left < -3 || r.top < -3 || r.right > innerWidth + 3 || r.bottom > innerHeight + 3) bad.push(`화면 밖 ${b.parentElement.className} ${b.className} ${b.textContent.slice(0, 14)} ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
@@ -96,7 +97,7 @@ function look() {
     if (d.height && l.height && d.bottom > l.top + 4) bad.push('친구 그림이 글자를 덮음');
     if (line.scrollWidth > $(".bubble").offsetWidth + 4) bad.push('글자가 말풍선 밖으로 나감');
   }
-  return { room: $('.room').dataset.room + ($('.reward') ? ' 선물' : ''), card: !!$('.turn-card:not([hidden])'), ready: document.body.classList.contains('hearing'), mark: $('.gadget') ? ` 무대 ${$('.gadget').dataset.gadget}` : $('.encore') ? ' 또놀기' : $('.duet') ? ($('.duet.answer') ? ' 친구대답' : ' 친구질문') : $('.bubble .name') ? ' 이름확인' : ([[/^What color do/, ' 색묻기'], [/^Pop the letter/, ' 글자'], [/^Pop the/, ' 터뜨리기'], [/^(Guess|Who says)/, ' 맞히기'], [/^(It's|They're)/, ' 맞힌문장'], [/^Pop, pop/, ' 마지막판'], [/hungry/, ' 메뉴'], [/^Here/, ' 건네기'], [/^(No, no|Yes!)/, ' 반응'], [/^(Do you|Can you|What does|Is a|What color is)/, ' 이어묻기'], [/^What's your name/, ' 이름']].find(([re]) => re.test($('.room.pop .order:not(.empty) .line, .room.feed .order .line, .room.pals .says .line')?.textContent || ($('.room.say') && /^(Do you|Can you|What does|Is a|What color)/.test($('.room.say .en')?.textContent) ? $('.room.say .en').textContent : '')))?.[1]) || ($('.momo.thinking') ? ' 생각' : $('.says .both') ? ' 문장' : $('.w.said') ? ' 불' : ''), cover: !!$('.cover'),
+  return { room: $('.room').dataset.room + ($('.reward') ? ' 선물' : ''), card: !!$('.turn-card:not([hidden])'), ready: document.body.classList.contains('hearing'), mark: $('.gadget') ? ` 무대 ${$('.gadget').dataset.gadget}` : $('.encore') ? ' 또놀기' : $('.duet') ? ($('.duet.answer') ? ' 친구대답' : ' 친구질문') : $('.bubble .name') ? ' 이름확인' : ([[/^What color do/, ' 색묻기'], [/^Pop the letter/, ' 글자'], [/^Pop the/, ' 터뜨리기'], [/^(Guess|Who says)/, ' 맞히기'], [/^(It's|They're)/, ' 맞힌문장'], [/^Pop, pop/, ' 마지막판'], [/want to eat|animal do you|want me to/, ' 고르기'], [/please!$/, ' 부탁'], [/hungry/, ' 메뉴'], [/^Here/, ' 건네기'], [/^(No, no|Yes!)/, ' 반응'], [/^(Do you|Can you|What does|Is a|What color is)/, ' 이어묻기'], [/^What's your name/, ' 이름']].find(([re]) => re.test($('.room.pop .order:not(.empty) .line, .room.feed .order .line, .room.splash .order:not(.empty) .line, .room.pals .says .line')?.textContent || ($('.room.say') && /^(Do you|Can you|What does|Is a|What color)/.test($('.room.say .en')?.textContent) ? $('.room.say .en').textContent : '')))?.[1]) || ($('.momo.thinking') ? ' 생각' : $('.says .both') ? ' 문장' : $('.w.said') ? ' 불' : ''), cover: !!$('.cover'),
     moving: !!$('.act-fly, .act-fly1'), bad, end: T.end || !!($('.play-all') && !$('.cover')), T: { ...T, log: T.log.slice(-6) } };
 }
 
@@ -122,6 +123,10 @@ const CASES = [
   ['손으로-둘이-뒤', PHONE, { how: 'good', hand: 'pop,talk' }, duo(0, { set: { auto: false } })],
   ['손으로-혼자', TABLET, { how: 'mix', hand: 'say,feed' }, byHand()],
   ['손으로-혼자-뒤', TABLET, { how: 'mix', hand: 'pop,talk' }, byHand()],
+  ['방울-큰화면', TV, { how: 'mix' }, duo(4, { set: { games: 1 } })],
+  ['방울-휴대폰', PHONE, { how: 'good' }, duo(4, { set: { games: 1 } })],
+  ['방울-눕힌휴대폰', WIDE, { how: 'none' }, duo(4, { set: { games: 1 } })],
+  ['방울-손으로', TABLET, { how: 'mix', hand: 'splash' }, byHand()],
   ['도움-큰화면', TV, { how: 'mix', claude: true }, duo(0)],
   ['도움-큰화면-뒤', TV, { how: 'mix', claude: true }, duo(2)],
   ['도움-휴대폰-뒤', PHONE, { how: 'mix', claude: true }, duo(2, { topic: 1 })],

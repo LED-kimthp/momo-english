@@ -160,20 +160,20 @@ function cameraEyes(video, stream, signal, ctx) {
     watcher?.(now, elapsed, whole, view, area);
   };
   const timer = setInterval(tick, STEP);
-  const rest = () => { fresh = true; points = []; amount = 0; };
-  page.addEventListener('visibilitychange', rest);
+  const reset = () => { fresh = true; points = []; amount = 0; };
+  page.addEventListener('visibilitychange', reset);
   const close = () => {
     if (closed) return;
     closed = true;
-    rest(); watcher = null;
+    reset(); watcher = null;
     clearInterval(timer);
-    page.removeEventListener('visibilitychange', rest);
+    page.removeEventListener('visibilitychange', reset);
     signal?.removeEventListener('abort', close);
     stopTracks(stream); video.srcObject = null;
     release();
   };
   signal?.addEventListener('abort', close, { once: true });
-  return { video, how, hands, moving: () => amount, close, watch(items, { hold = 450, onHover } = {}) {
+  return { video, how, hands, moving: () => amount, close, watch(items, { hold = 450, rest = 600, onHover } = {}) {
     if (closed) return () => {};
     let fill;
     const run = (now, elapsed, whole, view, area) => {
@@ -187,7 +187,7 @@ function cameraEyes(video, stream, signal, ctx) {
       for (let i = 0; i < items.length && watcher === run; i++) onHover?.(items[i], hold > 0 ? levels[i] / hold : Number(i === clicked));
       if (clicked < 0 || watcher !== run) return;
       watcher = null;
-      readyAt = now + 600;
+      readyAt = now + rest;
       items[clicked].el.click();
     };
     watcher = run;
@@ -209,6 +209,7 @@ export async function openEyes(signal) {
     video.srcObject = stream;
     const playing = video.play();
     const eyes = cameraEyes(video, stream, signal, ctx);
+    allowed = true;
     playing?.catch(eyes.close);
     return eyes;
   } catch (e) {

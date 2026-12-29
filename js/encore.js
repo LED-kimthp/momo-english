@@ -2,7 +2,7 @@
 //  모모가 들려줌 → 아이가 말함 → 무대가 움직임 → 다음 상대가 기다림 → … → 뜻밖의 끝
 // 장치(gadget): { id, fits(문장, 형편), times, set(무대) → 장면, 장면.wait(몇 번째), 장면.step(몇 번째, 결과), 장면.close() }
 // 마이크나 카메라가 없어도, 조용해도 끝까지 갑니다.
-import { h, art, bump, confetti, one, shuffle, wait } from './ui.js';
+import { h, bump, confetti, one, picture, shuffle, wait } from './ui.js';
 import { fx, playVoice, preload, say } from './audio.js';
 import { SENTENCES, sentence } from './content.js';
 import { state } from './store.js';
@@ -61,7 +61,7 @@ export async function encore(root, s, { signal, crew, at = 0, times, only = '', 
     face?.classList.add('talks');
     try { await (voice ? playVoice(voice, signal, as) : say(s.id, signal, null, as === 'me' ? 'mouse' : as)); } finally { face?.classList.remove('talks'); }
   };
-  const stage = { box, momo, line, signal, s, eyes, duo: crew.duo, talk, wait: (ms) => wait(ms, signal), fx, bump, party: () => confetti(el), picture: (cls = '') => art(s.art, cls, s.ko) };
+  const stage = { box, momo, line, signal, s, eyes, duo: crew.duo, talk, wait: (ms) => wait(ms, signal), fx, bump, party: () => confetti(el), picture: (cls = '') => picture(s, cls) };
   const n = times || g.times || 2;
   let scene = null;
   try {

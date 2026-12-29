@@ -8,6 +8,7 @@ import * as sayGame from './games/say.js';
 import * as talk from './games/talk.js';
 import * as feed from './games/feed.js';
 import * as pop from './games/pop.js';
+import * as splash from './games/splash.js';
 import * as pals from './games/pals.js';
 import { badge, kids } from './crew.js';
 import { book, doorFace, doorSet, rosette, scenery, ticket } from './scenery.js';
@@ -26,13 +27,14 @@ const ROOMS = {
   talk: { play: talk.play, color: '#3CC9A7' },
   feed: { play: feed.play, color: '#FFB3CF' },
   pop: { play: pop.play, color: '#BFE9FF' },
+  splash: { play: splash.play, color: '#C9F3FA' },
   stickers: { play: stickers.play, color: '#A5E3F7' },
   pals: { play: pals.play, color: '#3CC9A7' },
   home: { play: home, color: '#7FD4F2' },
 };
 
 // 큰 화면 놀이: 놀이 몇 가지를 손대지 않고 이어서 합니다. 첫 놀이는 매번 바뀝니다.
-const LIST = ['say', 'feed', 'talk', 'pop'];
+const LIST = ['say', 'feed', 'talk', 'pop', 'splash'];
 let show = null; // { list, at }
 const ENCORES = 2; // 말로 이어서 놀 수 있는 횟수. 그다음에는 모모도 지쳐서 쉽니다
 let encores = 0;
@@ -149,7 +151,7 @@ async function home(root, { signal }) {
       root.dataset.leaving = '1';
       fx('whoosh');
       el.classList.add('opened');
-      const line = say(`go-${name}`, signal).catch(() => {});
+      const line = say(name === 'splash' ? 'together' : `go-${name}`, signal).catch(() => {});
       await Promise.all([line, wait(420, signal).catch(() => {})]);
       if (signal.aborted) return; // 그사이 어른이 멈췄음
       go(state.duo && !kids().length ? 'pals' : name, el.firstElementChild); // 동물 친구를 고르다 나갔으면 이어서 고릅니다
@@ -179,13 +181,14 @@ async function home(root, { signal }) {
         door('say', '따라 말해요', [art('parrot'), art('musical-notes', 'mini')]),
         door('talk', '묻고 답해요', h('span', { class: 'qa', lang: 'en' }, h('b', {}, '?'), h('b', {}, '!'))),
         door('feed', '냠냠 먹여요', [art('red-apple'), art('cookie', 'mini')]),
-        door('pop', '풍선 팡팡', art('balloon'))),
+        door('pop', '풍선 팡팡', art('balloon')),
+        door('splash', '방울 톡톡', art('fish'))),
       h('div', { class: 'front' }, momo.el,
         h('button', { class: 'book', onclick: (e) => { fx('tap'); go('stickers', e.currentTarget); } },
           h('span', { class: 'fan', html: book }, (n ? state.stickers.slice(-3).map((s) => art(stickers.artOf(s.id))) : [art('star')])),
           h('span', { class: 'sign' }, `스티커 나라 ${n}`)))));
   momo.el.addEventListener('click', () => { momo.act('jump').catch(() => {}); fx('boing'); });
-  preload(['go-say', 'go-talk', 'go-feed', 'go-pop', 'go-stickers']);
+  preload(['go-say', 'go-talk', 'go-feed', 'go-pop', 'together', 'go-stickers']);
 
   if (show) for (const n of show.list.slice(0, show.at)) root.querySelector(`.door.${n}`).append(h('span', { class: 'did' }, art('star')));
   if (!started) {

@@ -79,6 +79,7 @@ const otherStrings = new Set(`
   no none number p q question-pics paint pic picked plate pointercancel pointerdown pointermove pointerup pop pulse quiet replay reveal sad sad-
   said said- says says- shadow shake share size size- sizes skip sky sleepy small span squish star stopped stretch table tada tap taps
   tiny tray voice wave waving-hand what- whoosh yes yummy
+  animal ball big cheer color drops dye eat frozen function glow guess i laugh mirror paw seen spray surprise trick
 `.trim().split(/\s+/));
 
 const words = (items) => items.map(({ id }) => id);
@@ -110,6 +111,7 @@ const substitutions = {
     'w-${p.w.id}': prefixed('w', foods),
     'want-${n}-${w.id}': counted('want', [2, 3, 4], words(C.FEED_COUNTABLE)),
     'want-${w.id}': prefixed('want', foods),
+    'want-${p.w.id}': prefixed('want', foods),
     'yum-${1 + Math.floor(Math.random() * 3)}': prefixed('yum', [1, 2, 3]),
   },
   'games/pals.js': {
@@ -127,6 +129,19 @@ const substitutions = {
     'pop-${id}': prefixed('pop', colors),
     'pop-l-${L.id}': prefixed('pop-l', letters),
     'says-${w.id}': prefixed('says', sounds),
+  },
+  'games/splash.js': {
+    'want-${x.id}': prefixed('want', foods),
+    'its-${x.id}': prefixed('its', words(C.WORDS)),
+    'too-${x.id}': prefixed('too', pets),
+    'itc-${x.id}': prefixed('itc', picturedColors),
+    'likec-${x.id}': prefixed('likec', picturedColors),
+    'ask-${x.id}': prefixed('ask', words(C.TRICKS)),
+    'ans-${x.id}': prefixed('ans', words(C.TRICKS)),
+    'can-${x.id}': prefixed('can', words(C.TRICKS)),
+    'cnt-${i + 1}': prefixed('cnt', quantities),
+    '${x.id}1': [], // 몸짓 ID
+    'w-${w.id}': [], // fresh의 기억 키
   },
   'games/talk.js': {
     '${id}-${x}': moods.flatMap((id) => prefixed(id, yesNo)),
@@ -220,7 +235,7 @@ test('놀이 소스의 문장 ID와 템플릿마다 등록된 녹음 파일이 �
       const at = () => `js/${file}:${source.slice(0, index).split('\n').length}`;
       if (token.startsWith('`') && /^[a-z0-9@-]*(?:\$\{[^}]+\}[a-z0-9@-]*)+$/.test(value)) {
         found.add(value);
-        if (!Object.hasOwn(expansions, value)) failures.add(`${at()} → 템플릿의 가능한 값을 등록해 주세요: ${token}`);
+        if (!Object.hasOwn(expansions, value)) { if (!/^\$\{[^}]+\}(px|deg|s)$/.test(value)) failures.add(`${at()} → 템플릿의 가능한 값을 등록해 주세요: ${token}`); } // 길이, 각도, 시간은 소리가 아닙니다
         else for (const id of expansions[value]) checkRecording(id, at(), failures);
       } else if (!token.startsWith('/') && /^[a-z][a-z0-9-]*$/.test(value)) {
         const directClip = /\b(?:say|sentence|textOf|preload)\(\s*\[?\s*$/.test(source.slice(Math.max(0, index - 60), index));

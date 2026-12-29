@@ -7,12 +7,16 @@
 .gadget .ko { font-size: clamp(17px, calc(var(--u) * 2.6), 56px); }
 .gadget > .momo { grid-area: momo; align-self: end; width: 100%; z-index: 6; }
 .gadget .mic-box { grid-area: momo; justify-self: end; align-self: start; z-index: 7; }
-.g-who { grid-area: momo; align-self: start; justify-self: start; display: flex; z-index: 6; }
+.g-who { grid-area: momo; align-self: start; justify-self: start; display: flex; z-index: 6; margin-left: calc(var(--u) * 1); }
 .g-who .pal { width: calc(var(--u) * 11); height: calc(var(--u) * 11); }
 .g-who .pal + .pal { margin-left: calc(var(--u) * -6.5); }
 .g-box { grid-area: box; position: relative; container-type: size; --u: min(1cqw, 1.9cqh); --feet: 16%; } /* --feet: 발이 닿는 높이 */
 .g-box > * { position: absolute; }
 .g-box .art { filter: drop-shadow(0 calc(var(--u) * .5) calc(var(--u) * .5) rgb(50 27 65 / .22)); }
+/* 개수만큼 보이는 그림 */
+.g-box .flock .art { width: 44% !important; height: auto !important; margin: 0 !important; }
+.g-box .flock.n5 .art, .drop .flock.n5 .art { width: 31% !important; }
+.cabin .flock { width: calc(var(--u) * 23); height: calc(var(--u) * 26); }
 .asks { animation: beckon 1.1s ease-in-out infinite; }
 @media (orientation: portrait) {
   .gadget { grid-template: "words words" auto "box box" minmax(0, 1fr) "momo foot" calc(var(--u) * 22) / calc(var(--u) * 20) minmax(0, 1fr); }
@@ -21,7 +25,10 @@
   .g-who .pal { width: calc(var(--u) * 9); height: calc(var(--u) * 9); }
   .g-box { --feet: 5%; }
 }
-@media (orientation: landscape) and (max-height: 480px) { .gadget { padding-top: calc(12px + var(--safe-t)); } }
+@media (orientation: landscape) and (max-height: 480px) {
+  .gadget { padding-top: calc(12px + var(--safe-t)); }
+  .room:has(.gadget) .stars { visibility: hidden; }
+}
 @keyframes g-in { from { opacity: 0; transform: scale(1.06); } }
 
 /* 목소리 극장 */
@@ -167,3 +174,56 @@
 .pet.more { width: calc(var(--u) * 16); height: calc(var(--u) * 16); }
 .fall { position: absolute; left: var(--x); top: -14%; width: calc(var(--u) * 9); height: calc(var(--u) * 9); animation: g-fall 1.9s ease-in var(--d) both; }
 @keyframes g-fall { to { transform: translateY(125cqh) rotate(200deg); } }
+
+/* 방울 톡톡 (js/games/splash.js). 카메라에 비친 아이 위로 방울이 떠 있습니다 */
+.scene.tank { margin: -40px 0 0; }
+.mirror, .drops, .glow { position: absolute; inset: 7% 7% 5%; }
+.mirror { border-radius: calc(var(--u) * 4); overflow: hidden; }
+.seen .mirror { background: #321B41; border: calc(var(--u) * 1) solid var(--paper); box-shadow: var(--lift-3); }
+.mirror video { display: block; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); transition: filter .3s; }
+.frozen .mirror video { filter: saturate(.35) brightness(1.15) sepia(.2) hue-rotate(150deg); }
+.scene.tank .order { position: absolute; left: 50%; top: 5%; translate: -50% 0; width: max-content; max-width: 84%; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 30px; box-shadow: var(--lift-2); z-index: 6; pointer-events: none; }
+.scene.tank .order .ko { font-size: clamp(17px, calc(var(--u) * 2.6), 56px); }
+.scene.tank .momo { position: absolute; left: -1%; bottom: 0; width: min(calc(var(--u) * 25), 30vw); z-index: 5; pointer-events: none; }
+.scene.tank .mic-box { position: absolute; right: 1%; bottom: 0; z-index: 6; }
+.scene.tank .mic { width: clamp(76px, calc(var(--u) * 11), 220px); }
+.glow { pointer-events: none; z-index: 4; overflow: hidden; }
+.tank > .glow { inset: 0; }
+.paw { position: absolute; left: 0; top: 0; width: calc(var(--u) * 9); height: calc(var(--u) * 9); margin: calc(var(--u) * -4.5); border-radius: 50%; background: radial-gradient(circle, #fff 8%, rgb(252 213 63 / .75) 30%, transparent 68%); }
+.drops { display: flex; align-items: center; justify-content: space-evenly; padding: calc(var(--u) * 9) calc(var(--u) * 12) 0 calc(var(--u) * 21); z-index: 3; container-type: size; }
+.drop { --s: calc(var(--u) * 16.5); --fill: 0; position: relative; flex: none; width: var(--s); height: var(--s); border-radius: 50%; margin-bottom: calc(var(--u) * (mod(var(--i, 0), 2) * 12 - 2)); transition: translate .5s cubic-bezier(.3, 1.3, .5, 1), scale .45s cubic-bezier(.3, 1.8, .5, 1), opacity .4s; animation: arrive .5s cubic-bezier(.3, 1.6, .5, 1) calc(var(--i, 0) * .09s) backwards; }
+.drop::before { content: ""; position: absolute; inset: calc(var(--s) * -.07); border-radius: 50%; background: conic-gradient(var(--sun) calc(var(--fill) * 1turn), transparent 0); }
+.ball { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 32% 26%, #fff 0 7%, rgb(255 255 255 / .55) 14%, rgb(214 243 255 / .72) 58%, rgb(140 205 245 / .85) 92%, #fff); box-shadow: 0 calc(var(--u) * .8) calc(var(--u) * 1.6) rgb(50 27 65 / .28), inset 0 0 calc(var(--u) * 1.4) #fff; animation: bobble 3.4s ease-in-out calc(var(--i, 0) * -.8s) infinite; }
+.ball > .art, .ball > .flock { width: 64%; height: 64%; }
+.ball > .art:not(.shadow), .ball > .flock { filter: drop-shadow(0 calc(var(--u) * .4) calc(var(--u) * .4) rgb(50 27 65 / .25)); }
+.dyed .ball { background: radial-gradient(circle at 32% 26%, #fff 0 8%, transparent 20%), var(--tint); }
+.dye { width: 0; }
+.drop.held { z-index: 4; scale: 1.5; }
+.drop.held.big { scale: 2.15; }
+.drop.away { translate: 0 -30cqh; opacity: 0; scale: .5; pointer-events: none; }
+.drop.burst .ball { background: none; box-shadow: none; }
+.drop.burst.small, .drop.burst.rain { opacity: 0; scale: 1.5; transition-duration: .2s; }
+.drop.talk { --s: calc(var(--u) * 32); }
+.drop.small { --s: calc(var(--u) * 13); }
+.drop.rain { position: absolute; top: 104%; margin: 0; --s: calc(var(--u) * 14); animation: rise-up var(--t) linear var(--d) both; }
+@keyframes rise-up { to { transform: translateY(-140cqh); } }
+@keyframes bobble { 50% { transform: translateY(6%) rotate(3deg); } }
+.spray { position: absolute; z-index: 6; pointer-events: none; }
+.spray i { position: absolute; width: calc(var(--u) * 1.8); height: calc(var(--u) * 1.8); margin: calc(var(--u) * -.9); border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px #8FD3F7; animation: spray .6s cubic-bezier(.1, .7, .4, 1) both; }
+@keyframes spray { from { transform: rotate(var(--a)) translateY(0); } to { transform: rotate(var(--a)) translateY(var(--far)) scale(.2); opacity: 0; } }
+@media (orientation: portrait) {
+  .mirror, .drops { inset: 13% 2% calc(var(--u) * 24); }
+  .drops { display: grid; grid-template-columns: 1fr 1fr; place-items: center; padding: calc(var(--u) * 6) 0 0; }
+  .drop { --s: calc(var(--u) * 20); margin-bottom: 0; }
+  .drop.talk { --s: calc(var(--u) * 38); grid-column: 1 / -1; }
+  .drop.held { scale: 1.35; } .drop.held.big { scale: 1.8; }
+  .drops:has(.small) { display: flex; }
+  .drop.small { --s: calc(var(--u) * 9); }
+  .scene.tank .order { max-width: 96%; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .scene.tank { margin-top: -30px; }
+  .room.splash .stars { visibility: hidden; }
+  .scene.tank .order { top: 0; padding: 6px 22px 8px; }
+  .drops { padding-top: calc(var(--u) * 12); }
+}

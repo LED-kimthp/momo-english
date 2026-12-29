@@ -18,6 +18,8 @@ export function h(tag, props = {}, ...kids) {
 export const art = (name, cls = '', alt = '') =>
   h('img', { class: `art ${cls}`, src: asset(`art/${name}.svg`), alt, draggable: 'false' });
 
+// 문장 그림: 개수를 말하는 문장은 그만큼 보여 줍니다
+export const picture = (s, cls = '') => (s.n > 1 ? h('span', { class: `flock n${s.n} ${cls}` }, Array.from({ length: s.n }, () => art(s.art))) : art(s.art, cls, s.ko));
 export const aborted = () => new DOMException('stopped', 'AbortError');
 
 export function wait(ms, signal) {
