@@ -6,7 +6,7 @@ import fs from 'node:fs';
 const HOME = 'https://led-kimthp.github.io', AT = 'https://alluyuuliogbkvrwagrl.supabase.co/functions/v1/momo-helper';
 const ENV = { ANTHROPIC_API_KEY: 'TESTONLY-key', SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'TESTONLY-role' };
 const used = { understand: 0, report: 0, in: 0, out: 0 };
-const gate = { setup: 'ab12cd34', salt: null, pass: null, wrong: 0 }; // server/momo.sql의 momo_gate 흉내
+const gate = { locked: false, setup: 'ab12cd34', salt: null, pass: null, wrong: 0 }; // server/momo.sql의 momo_gate 흉내
 let toClaude = [], toStore = [], claude, storeUp = true, live = true;
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
 const says = (text, stop_reason = 'end_turn') => () => json({ stop_reason, content: [{ type: 'text', text }], usage: { input_tokens: 1000, output_tokens: 10 } });
@@ -27,11 +27,11 @@ globalThis.fetch = async (url, o = {}) => {
     toStore.push(o.body);
     assert.equal(o.headers.authorization, 'Bearer TESTONLY-role');
     if (!storeUp) return json({}, 500);
-    const open = gate.pass !== null && a.given === gate.pass;
-    if (name === 'momo_door') return json({ ready: gate.pass !== null, salt: gate.salt, shut: gate.wrong >= 10 });
+    const open = !gate.locked || (gate.pass !== null && a.given === gate.pass);
+    if (name === 'momo_door') return json({ locked: gate.locked, ready: gate.pass !== null, salt: gate.salt, shut: gate.wrong >= 10 });
     if (name === 'momo_enter') {
       if (gate.wrong >= 10) return json('wait');
-      if (!a.code && open) { gate.wrong = 0; return json('ok'); }
+      if (!a.code && gate.pass !== null && a.given === gate.pass) { gate.wrong = 0; return json('ok'); }
       if (a.code && gate.setup === a.code) { Object.assign(gate, { setup: null, salt: a.new_salt, pass: a.given, wrong: 0 }); return json('ok'); }
       gate.wrong++;
       return json('wrong');
@@ -56,7 +56,19 @@ const words = [{ id: 'cat', en: 'cat' }, { id: 'rabbit', en: 'rabbit' }];
 const none = { match: null, reply: null, about: null };
 const post = (body, headers = { origin: HOME }, method = 'POST') => serve(new Request(AT, { method, headers, body: method === 'POST' ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined }));
 
-test('비밀번호를 정하기 전에는 닫혀 있고, 설정 번호가 있어야 정할 수 있다', async () => {
+test('문이 열려 있으면 비밀번호 없이 바로 쓰고, 하루 횟수는 그대로 지킨다', async () => {
+  assert.equal(await H.needsPass(H.findHelper()), '');
+  assert.ok(H.viaOnline() && !H.byPass());
+  claude = says('{"choice":2,"reply":0}');
+  assert.equal((await H.understand(['lab bit'], words)).match.id, 'rabbit');
+  assert.equal(used.understand, 1);
+  used.understand = 600; toClaude = [];
+  assert.deepEqual(await H.understand(['lab bit'], words), none);
+  assert.equal(toClaude.length, 0);
+  Object.assign(used, { understand: 0, report: 0, in: 0, out: 0 });
+});
+test('문을 잠그면 비밀번호를 정하기 전에는 닫혀 있고, 설정 번호가 있어야 정할 수 있다', async () => {
+  gate.locked = true;
   assert.equal(await H.needsPass(H.findHelper()), 'new');
   assert.ok(!H.hasHelper());
   assert.equal(await H.openDoor('4829'), 'new');

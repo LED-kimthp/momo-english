@@ -1824,7 +1824,8 @@ const m11 = (() => {
 //  1) "모모 켜기"로 연 컴퓨터(localhost): 키는 실행 프로그램 쪽에 있고, 이 화면은 모릅니다 (tools/helper.mjs)
 //  2) 보호자 방에서 넣은 키: 이 브라우저에만 저장하고, Anthropic에만 보냅니다
 //  3) 온라인 주소: 우리 연결(server/momo.js)에 부탁합니다. 키는 그쪽 비밀 저장소에만 있고, 이 화면은 모릅니다.
-//     비밀번호를 한 번 넣은 기기만 쓸 수 있습니다. 비밀번호가 아니라 그때 받은 출입증만 이 기기에 남깁니다
+//     지금은 비밀번호 없이 열려 있고, 하루 횟수만 정해 두었습니다. 서버에서 문을 잠그면 비밀번호를 한 번 넣은 기기만 씁니다.
+//     그때도 비밀번호가 아니라 출입증만 이 기기에 남깁니다
 const { state } = m2;
 const { REPLIES } = m4;
 const { KEY_SHAPE, MODEL, PER_DAY, dollars, noUse, readChoice, reportRequest, textOf, turnDay, understandRequest } = m12;
@@ -1879,6 +1880,7 @@ const hasHelper = () => server || mine() || online;
 const helping = () => hasHelper() && state.set.helper;
 const ownKey = () => mine(); // 이 브라우저에 넣은 키로 켜졌는지
 const viaOnline = () => online && !server && !mine(); // 키 없이 우리 연결로 켜졌는지
+const byPass = () => viaOnline() && !!pass; // 비밀번호로 들어온 기기인지
 // 켤 때 답이 없었으면 놀이 뒤에서 다시 확인합니다. 하루 종일 켜 두는 화면이 도움 없이 남지 않게요
 const RETRY = [5000, 15000, 60000, 300000];
 let tries = 0, later = 0;
@@ -1897,7 +1899,7 @@ async function findHelper() {
   }
   if (location.hostname === HOME) {
     const s = await askOnline('status', {}, 6000);
-    if (!s && pass) lookAgain(); else tries = 0;
+    if (!s) lookAgain(); else tries = 0;
     online = !!s?.on;
     door = s?.door || '';
     if (door) { pass = ''; write(PASS, ''); } // 비밀번호가 바뀌었으면 다시 물어봅니다
@@ -1959,7 +1961,7 @@ async function report(kids) {
   return (server ? (await askServer('report', { kids }, 45000))?.text : viaOnline() ? (await askOnline('report', { kids }, 45000))?.text : textOf(await askClaude(reportRequest(kids), 45000))) || null;
 }
 
-return { hasHelper, helping, ownKey, viaOnline, findHelper, needsPass, openDoor, PIN, leaveDoor, saveKey, forgetKey, understand, report };
+return { hasHelper, helping, ownKey, viaOnline, byPass, findHelper, needsPass, openDoor, PIN, leaveDoor, saveKey, forgetKey, understand, report };
 })();
 const m6 = (() => {
 // 보호자 방: 톱니바퀴를 1초 넘게 꾹 눌러야 열립니다.
@@ -1969,7 +1971,7 @@ const { state, save, reset } = m2;
 const { retryMic, denied, missing } = m7;
 const { TINT } = m9;
 const { tuneMusic } = m10;
-const { findHelper, forgetKey, hasHelper, leaveDoor, ownKey, report, saveKey, viaOnline } = m11;
+const { byPass, findHelper, forgetKey, hasHelper, leaveDoor, ownKey, report, saveKey, viaOnline } = m11;
 
 const SAID = {
   ok: '연결됐어요! 이제 모모가 아이 말을 더 잘 알아들어요.',
@@ -2035,7 +2037,8 @@ function openParent(onClose, keyOnly = false) {
     let sure = false;
     const claude = [
       ...(hasHelper() ? [
-        viaOnline() && h('p', {}, '비밀번호로 들어온 기기라서 Claude 도움이 켜져 있어요. ', h('button', { class: 'link', onclick: () => { leaveDoor(); location.reload(); } }, '이 기기에서 나가기')),
+        viaOnline() && !byPass() && h('p', {}, 'Claude 도움이 켜져 있어요.'),
+        byPass() && h('p', {}, '비밀번호로 들어온 기기라서 Claude 도움이 켜져 있어요. ', h('button', { class: 'link', onclick: () => { leaveDoor(); location.reload(); } }, '이 기기에서 나가기')),
         check(state.set.helper, '못 알아들은 말을 짐작하고, 딴 이야기도 받아 주기', (viaOnline() ? '브라우저가 받아 적은 글을 이 앱의 서버(Supabase)를 거쳐 Anthropic의 Claude에게 보냅니다. 서버에는 쓴 횟수만 남고, 아이가 한 말은 남지 않습니다.' : '브라우저가 받아 적은 글을 Anthropic의 Claude에게 보냅니다.') + ' 아이 이름과 목소리는 따로 보내지 않지만, 아이가 말한 내용에 이름이 들어 있으면 함께 갈 수 있습니다. Claude는 녹음된 모모의 말 가운데서 고르기만 합니다.', (v) => { state.set.helper = v; }),
         !keyOnly && h('p', { class: 'fine' }, h('button', { class: 'plain', disabled: busy, onclick: tidy }, busy ? '정리하고 있어요…' : '연습 기록 정리해 보기')),
         note && h('p', { class: 'note', 'aria-live': 'polite' }, note),

@@ -2,7 +2,8 @@
 //  1) "모모 켜기"로 연 컴퓨터(localhost): 키는 실행 프로그램 쪽에 있고, 이 화면은 모릅니다 (tools/helper.mjs)
 //  2) 보호자 방에서 넣은 키: 이 브라우저에만 저장하고, Anthropic에만 보냅니다
 //  3) 온라인 주소: 우리 연결(server/momo.js)에 부탁합니다. 키는 그쪽 비밀 저장소에만 있고, 이 화면은 모릅니다.
-//     비밀번호를 한 번 넣은 기기만 쓸 수 있습니다. 비밀번호가 아니라 그때 받은 출입증만 이 기기에 남깁니다
+//     지금은 비밀번호 없이 열려 있고, 하루 횟수만 정해 두었습니다. 서버에서 문을 잠그면 비밀번호를 한 번 넣은 기기만 씁니다.
+//     그때도 비밀번호가 아니라 출입증만 이 기기에 남깁니다
 import { state } from './store.js';
 import { REPLIES } from './content.js';
 import { KEY_SHAPE, MODEL, PER_DAY, dollars, noUse, readChoice, reportRequest, textOf, turnDay, understandRequest } from './claude.js';
@@ -57,6 +58,7 @@ export const hasHelper = () => server || mine() || online;
 export const helping = () => hasHelper() && state.set.helper;
 export const ownKey = () => mine(); // 이 브라우저에 넣은 키로 켜졌는지
 export const viaOnline = () => online && !server && !mine(); // 키 없이 우리 연결로 켜졌는지
+export const byPass = () => viaOnline() && !!pass; // 비밀번호로 들어온 기기인지
 // 켤 때 답이 없었으면 놀이 뒤에서 다시 확인합니다. 하루 종일 켜 두는 화면이 도움 없이 남지 않게요
 const RETRY = [5000, 15000, 60000, 300000];
 let tries = 0, later = 0;
@@ -75,7 +77,7 @@ export async function findHelper() {
   }
   if (location.hostname === HOME) {
     const s = await askOnline('status', {}, 6000);
-    if (!s && pass) lookAgain(); else tries = 0;
+    if (!s) lookAgain(); else tries = 0;
     online = !!s?.on;
     door = s?.door || '';
     if (door) { pass = ''; write(PASS, ''); } // 비밀번호가 바뀌었으면 다시 물어봅니다

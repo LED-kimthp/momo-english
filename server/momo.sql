@@ -1,4 +1,5 @@
--- 모모의 문(비밀번호)과 하루 횟수. 아이가 한 말이나 이름은 적지 않습니다.
+-- 모모의 하루 횟수와 문(비밀번호). 아이가 한 말이나 이름은 적지 않습니다.
+-- 처음에는 문이 열려 있어서 비밀번호 없이 씁니다(하루 횟수는 그대로 셉니다). 비밀번호를 쓰려면: update public.momo_gate set locked = true;
 -- 여러 번 실행해도 괜찮습니다. 이미 정한 비밀번호와 세어 둔 횟수는 그대로 남습니다.
 
 create table if not exists public.momo_usage (
@@ -12,6 +13,7 @@ create table if not exists public.momo_usage (
 -- 한 줄만 있는 표. 비밀번호는 저장하지 않고, 맞는지 확인할 수 있는 흔적(pass)만 둡니다.
 create table if not exists public.momo_gate (
   only_one boolean primary key default true check (only_one),
+  locked boolean not null default false, -- true면 비밀번호를 넣은 기기만 씁니다
   setup text,        -- 비밀번호를 정할 때 한 번만 쓰는 번호. 쓰고 나면 비웁니다
   salt text,
   pass text,
@@ -34,7 +36,7 @@ on conflict do nothing;
 
 create or replace function public.momo_door() returns json
 language sql stable security invoker set search_path = '' as $$
-  select json_build_object('ready', g.pass is not null, 'salt', g.salt, 'shut',
+  select json_build_object('locked', g.locked, 'ready', g.pass is not null, 'salt', g.salt, 'shut',
     (g.wrong >= 10 and g.wrong_at > now() - interval '15 minutes')
     or (g.missed >= 30 and g.missed_on is not distinct from (now() at time zone 'Asia/Seoul')::date))
   from public.momo_gate g;
@@ -66,14 +68,14 @@ begin
   return 'wrong';
 end $$;
 
--- 비밀번호가 맞고 오늘 한 번 더 불러도 되면 세고 true, 아니면 false
+-- 문이 열려 있거나 비밀번호가 맞고, 오늘 한 번 더 불러도 되면 세고 true, 아니면 false
 create or replace function public.momo_take(given text, kind text, most integer) returns boolean
 language plpgsql security invoker set search_path = '' as $$
 declare
   today date := (now() at time zone 'Asia/Seoul')::date;
 begin
   if kind not in ('understand', 'report') then return false; end if;
-  if not exists (select 1 from public.momo_gate g where g.pass = given) then return false; end if;
+  if not exists (select 1 from public.momo_gate g where not g.locked or g.pass = given) then return false; end if;
   insert into public.momo_usage (day) values (today) on conflict (day) do nothing;
   if kind = 'report' then
     update public.momo_usage u set report = u.report + 1 where u.day = today and u.report < most;
@@ -90,10 +92,10 @@ language sql security invoker set search_path = '' as $$
   on conflict (day) do update set tokens_in = u.tokens_in + excluded.tokens_in, tokens_out = u.tokens_out + excluded.tokens_out;
 $$;
 
--- 이번 달에 쓴 만큼. 비밀번호가 다르면 null
+-- 이번 달에 쓴 만큼. 문이 잠겨 있고 비밀번호가 다르면 null
 create or replace function public.momo_month(given text) returns json
 language sql stable security invoker set search_path = '' as $$
-  select case when exists (select 1 from public.momo_gate g where g.pass = given) then (
+  select case when exists (select 1 from public.momo_gate g where not g.locked or g.pass = given) then (
     select json_build_object('calls', coalesce(sum(u.understand + u.report), 0), 'in', coalesce(sum(u.tokens_in), 0), 'out', coalesce(sum(u.tokens_out), 0))
     from public.momo_usage u
     where u.day >= date_trunc('month', now() at time zone 'Asia/Seoul')::date

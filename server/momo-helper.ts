@@ -145,8 +145,8 @@ async function handle(req, env, later = () => {}) {
       return send(200, said === 'ok' ? { said, pass: token } : { said });
     }
     if (body?.ask === 'status') {
-      const used = given ? await store('momo_month', { given }) : null;
-      if (!used) return send(200, { on: false, door: (await store('momo_door')).ready ? 'shut' : 'new' }); // 문이 닫혀 있거나, 아직 비밀번호가 없음
+      const used = await store('momo_month', { given }); // 문이 열려 있으면 비밀번호 없이도 답이 옵니다
+      if (!used) return send(200, { on: false, door: (await store('momo_door')).ready ? 'shut' : 'new' }); // 문이 잠겨 있거나, 잠갔는데 아직 비밀번호가 없음
       return send(200, { on: true, model: MODEL, calls: used.calls, dollars: dollars(used) });
     }
     if (body?.ask === 'understand') {
