@@ -9,7 +9,10 @@ export const kids = () => (state.duo && state.kids.every((k) => k.pal) ? state.k
 export const grows = (kid) => kid?.level !== 'easy';
 export const badge = (kid, i) => h('span', { class: 'pal', style: { '--tint': TINT[i] } }, art(word(kid.pal).art, '', kid.name || word(kid.pal).ko));
 
-const ARROW = '<svg viewBox="0 0 60 40" aria-hidden="true"><path d="M5 20h44M35 6l15 14-15 14" stroke="#321B41" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+const ARROW = '<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M4 17h28V4l28 20-28 20V31H4z" fill="#FF822D" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>';
+// 차례가 된 아이를 알리는 종이 꽃 리본. 색은 그 아이의 색입니다
+const petals = (r, R, turn) => Array.from({ length: 16 }, (_, i) => `<circle cx="${(Math.cos((i + turn) * Math.PI / 8) * R).toFixed(1)}" cy="${(Math.sin((i + turn) * Math.PI / 8) * R).toFixed(1)}" r="${r}"/>`).join('') + `<circle r="${R}"/>`;
+const ROSETTE = `<svg viewBox="-100 -100 200 236" aria-hidden="true"><g fill="var(--tint)"><path d="M-46 50L-60 126L-36 112L-16 130L-4 60zM46 50L60 126L36 112L16 130L4 60z"/><path d="M-46 50L-60 126L-36 112L-16 130L-4 60zM46 50L60 126L36 112L16 130L4 60z" fill="#321B41" opacity=".2"/></g><g fill="#321B41" opacity=".16" transform="translate(2 5)">${petals(17, 80, 0)}</g><g fill="var(--tint)">${petals(17, 80, 0)}</g><g fill="#321B41" opacity=".12" transform="translate(1 3)">${petals(14, 64, .5)}</g><g fill="var(--tint)">${petals(14, 64, .5)}</g><g fill="#fff" opacity=".38">${petals(14, 64, .5)}</g></svg>`;
 
 // 놀이마다 먼저 하는 아이가 바뀝니다 (first)
 export function createCrew(root, signal, first = 0) {
@@ -22,7 +25,8 @@ export function createCrew(root, signal, first = 0) {
   const show = async (list, ids, name) => {
     small.forEach((b, i) => b.classList.toggle('on', list.includes(i)));
     root.style.setProperty('--tint', list.length > 1 ? '#FF822D' : TINT[list[0]]);
-    card.replaceChildren(...list.map((i) => h('div', { class: 'turn-pal' }, badge(team[i], i), team[i].name && h('b', {}, team[i].name))));
+    card.replaceChildren(...list.map((i) => h('div', { class: 'turn-pal', style: { '--tint': TINT[i] } }, h('i', { class: 'rosette', html: ROSETTE }), badge(team[i], i), team[i].name && h('b', {}, team[i].name))));
+    root.querySelector('.mic-who')?.replaceChildren(...list.map((i) => art(word(team[i].pal).art))); // 마이크 앞에도 그 친구가 나옵니다
     card.hidden = false;
     bump(card, 'card-in');
     fx('whoosh');
