@@ -297,7 +297,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .reveal b { position: absolute; left: -4%; top: -4%; font-size: calc(var(--u) * 15); line-height: 1; color: var(--sun); -webkit-text-stroke: .16em var(--ink); paint-order: stroke fill; }
 
 /* 선물 -------------------------------------------------------------------- */
-.reward { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 2.5); padding: 16px 16px 0; background: #FFCB3D; overflow: hidden; }
+.reward { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 2.5); padding: 16px 16px 0; background: radial-gradient(circle at 0 0, #FFE58A 38%, transparent 38.15%), radial-gradient(circle at 0 0, #FFD860 72%, transparent 72.15%), #FFCB3D; overflow: hidden; }
 .prize { --gift: calc(var(--u) * 40); }
 .burst-bg { position: absolute; z-index: -1; left: 50%; top: calc(var(--gift) / 2); }
 .burst-bg svg:not(.shade-kit) { position: absolute; width: calc(var(--gift) * 2.35); translate: -50% -50%; overflow: visible; animation: bloom .7s cubic-bezier(.3, 1.4, .5, 1) backwards; }
@@ -393,7 +393,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 @media (orientation: portrait) {
   .title { --t: min(8.7vw, calc(var(--u) * 6.2)); margin-top: calc(62px + var(--u)); }
   /* 두 줄로 섭니다: 넷이면 2+2, 다섯이면 3+2 */
-  .doors { --tall: calc((100vh - 98px - var(--u) * 52) / 3); --d: min(calc((100vw - 32px - var(--gap)) / 2), var(--tall)); flex-wrap: wrap; row-gap: calc(var(--u) * 1.4); align-self: center; width: calc(var(--d) * 2 + var(--gap) + 2px); }
+  .doors { --tall: calc((100vh - 98px - var(--u) * 52 - var(--note, 0px)) / 3); --d: min(calc((100vw - 32px - var(--gap)) / 2), var(--tall)); flex-wrap: wrap; row-gap: calc(var(--u) * 1.4); align-self: center; width: calc(var(--d) * 2 + var(--gap) + 2px); }
   .doors:has(.door:nth-child(5)) { --d: min(calc((100vw - 32px - var(--gap) * 2) / 3), var(--tall)); width: calc(var(--d) * 3 + var(--gap) * 2 + 2px); }
   .yard { gap: calc(var(--u) * 7.5); }
   .front .momo { width: calc(var(--u) * 21); }
@@ -547,6 +547,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .crew.house .pal { box-shadow: 0 0 0 max(3px, calc(var(--u) * .35)) #fff, var(--lift-2); }
 .crew.cheer { position: absolute; left: 18px; top: 18px; }
 .crew.cheer .pal { --p: clamp(56px, calc(var(--u) * 11), 220px); animation: nod .5s ease-in-out infinite alternate; }
+.crew.cheer .pal { box-shadow: 0 0 0 max(3px, calc(var(--u) * .35)) #fff, var(--lift-2); }
 .crew.cheer .pal + .pal { animation-delay: .25s; }
 /* 지금 말하면 돼요: 화면 테두리가 그 아이 색으로 빛납니다 */
 .room::after { content: ""; position: absolute; inset: 0; z-index: 25; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 max(8px, calc(var(--u) * 1.3)) var(--tint), inset 0 0 calc(var(--u) * 7) var(--tint); transition: opacity .25s; }
@@ -558,10 +559,13 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .scene.pop .mic { width: clamp(76px, calc(var(--u) * 11), 220px); }
 @media (orientation: landscape) { .scene.pop .mic-box { left: auto; right: calc(var(--u) * 6); translate: none; } }
 .did { position: absolute; width: 44%; right: -10%; top: 8%; filter: drop-shadow(.4vmin .8vmin .7vmin rgb(50 27 65 / .36)); animation: arrive .5s cubic-bezier(.3, 1.8, .5, 1); }
-.play-all { position: absolute; z-index: 8; left: 50%; top: 25%; translate: -50% 0; width: 7.4em; padding: .42em 0 .48em; font-size: clamp(26px, calc(var(--u) * 5), 110px); }
+.play-all { position: absolute; z-index: 8; left: 50%; top: 25%; translate: -50% 0; width: 7.9em; padding: .42em 0 .48em; font-size: clamp(26px, calc(var(--u) * 5), 110px); }
 .play-all svg:not(.ticket) { width: .9em; }
-@media (orientation: portrait) { .play-all { top: auto; bottom: calc(var(--u) * 23 + 16px); } }
-.mic-note { position: absolute; z-index: 7; left: 50%; bottom: 10px; translate: -50% 0; background: var(--paper); border-radius: 14px; box-shadow: var(--lift-1); padding: 8px 18px; font-size: clamp(15px, calc(var(--u) * 1.7), 34px); max-width: 94vw; text-align: center; word-break: keep-all; }
+@media (orientation: portrait) { .play-all { top: auto; bottom: calc(var(--u) * 21 + 4px + var(--note, 0px)); font-size: max(26px, calc(var(--u) * 4.2)); } }
+.mic-note { position: absolute; z-index: 7; left: 50%; bottom: 10px; translate: -50% 0; background: var(--paper); border-radius: 14px; box-shadow: var(--lift-1); padding: 8px 18px; font-size: clamp(15px, calc(var(--u) * 1.7), 34px); width: max-content; max-width: 94vw; text-align: center; word-break: keep-all; }
+/* 세운 화면에서는 안내가 앉을 자리만큼 모두 위로 올라섭니다 */
+@media (orientation: portrait) { .room.home:has(.mic-note) { --note: 52px; } .room.home:has(.mic-note) .yard { padding-bottom: var(--note); } }
+@media (orientation: landscape) and (max-height: 480px) { .mic-note { bottom: 1px; padding: 2px 14px; border-radius: 9px; } }
 .nap { position: absolute; inset: 0; z-index: 60; display: grid; place-content: center; gap: 14px; background: radial-gradient(circle at 21.5% 17%, #7568BE 8vmin, transparent 8.2vmin), radial-gradient(circle at 19% 20%, var(--sun) 9vmin, #7568BE 9.2vmin 34vmin, #6257AC 34.2vmin 64vmin, #51479A 64.2vmin 100vmin, #433A88 100.2vmin); color: var(--paper); text-align: center; padding: 24px; word-break: keep-all; font-size: clamp(18px, calc(var(--u) * 2.6), 56px); }
 .nap b { font-weight: 400; font-size: 2.4em; color: var(--sun); }
 .kids { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }

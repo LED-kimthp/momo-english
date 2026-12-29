@@ -1,10 +1,13 @@
 // 놀이방마다 다른 무대. 종이를 겹겹이 세운 작은 극장입니다: 뒤로 갈수록 밝고, 가운데는 비워 둡니다.
 // 장(ply)은 뒤에서 앞으로 쌓이고, 저마다 아주 천천히 흔들립니다. 색은 방 색에서 가져옵니다.
 import { h } from './ui.js';
-import { SHADE, at, bird, bunting, burst, cloud, cut, deep, flower, foam, frond, hole, leaf, lite, mix, monstera, over, pleats, ply, put, row, scallop, stem, sun, tree, tuft, wide } from './paper.js';
+import { SHADE, at, bird, bunting, burst, cloud, cut, deep, flower, foam, frond, hole, leaf, lite, mix, monstera, over, ply, put, row, scallop, stem, sun, tree, tuft, wide } from './paper.js';
 
 const critter = (cls, w, hgt, inner) => `<div class="critter ${cls}"><svg viewBox="0 0 ${w} ${hgt}" overflow="visible">${inner}</svg></div>`;
 const birdie = (cls, c, wing) => critter(`birdie ${cls}`, 120, 90, put(60, 56, bird(c, wing)));
+// 눕힌 화면에서는 모모가 위쪽에 서므로 바닥을 올려 발이 땅에 닿게 합니다
+const wider = () => innerWidth > innerHeight;
+const lift = (y, inner) => `<g transform="translate(0 ${y})">${inner}</g>`;
 const beam = '<svg class="beam" viewBox="0 0 100 100" preserveAspectRatio="none"><linearGradient id="beam-fade" x1="0" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".85" stop-color="#fff" stop-opacity="0"/></linearGradient><path d="M-6-6H7L52 106H20zM12-6H17L78 106H64zM25-6H40L128 106H96z" fill="url(#beam-fade)"/></svg>'; // 왼쪽 위에서 드는 빛
 
 const ROOM = {
@@ -28,7 +31,7 @@ const ROOM = {
     birdie('b1', '#FF87B7', '#F2559B'),
     ply('drift-a', at('tl', 50, 62, [700, 620], burst(-40, -20, 96, 186, 7, 560, 170, '#9AD3FB')) + at('tr', 50, 62, [700, 620], burst(740, -20, -96, -186, 7, 560, 170, '#9AD3FB', 2))
       + at('bl', 44, 60, [620, 600], burst(-60, 560, -8, 88, 7, 430, 130, '#9AD3FB', 3)) + at('br', 44, 60, [620, 600], burst(680, 560, 8, -88, 7, 430, 130, '#9AD3FB', 1))),
-    ply('', `${wide(cut('M-100 738C200 696 520 712 820 718S1400 700 1700 732V1100H-100z', '#C9EDA0', 7))}${at('tl', 46, 58, [640, 580], `${over(burst(-50, -30, 100, 178, 6, 440, 150, '#63B7F4', 4))}${over(frond(-40, 200, 84, 400, 130, '#4BA6EA'))}`)}${at('tr', 46, 58, [640, 580], `${over(burst(690, -30, -100, -178, 6, 440, 150, '#63B7F4', 2))}${over(frond(680, 200, -84, 400, 130, '#4BA6EA'))}`)}
+    ply('', `${wide(lift(wider() ? -168 : 0, cut('M-100 738C200 696 520 712 820 718S1400 700 1700 732V1400H-100z', '#C9EDA0', 7)))}${at('tl', 46, 58, [640, 580], `${over(burst(-50, -30, 100, 178, 6, 440, 150, '#63B7F4', 4))}${over(frond(-40, 200, 84, 400, 130, '#4BA6EA'))}`)}${at('tr', 46, 58, [640, 580], `${over(burst(690, -30, -100, -178, 6, 440, 150, '#63B7F4', 2))}${over(frond(680, 200, -84, 400, 130, '#4BA6EA'))}`)}
       ${over(wide(cut('M-100 946C240 916 520 930 800 934S1380 920 1700 946V1100H-100z', '#A5DD7C', 8)))}${at('bl', 40, 44, [600, 480], over(burst(-50, 470, 0, 76, 5, 300, 110, '#4BA6EA', 2)))}${at('br', 40, 44, [600, 480], over(burst(650, 470, 0, -76, 5, 300, 110, '#4BA6EA', 4)))}`),
     beam,
     ply('sway-l corner', at('tl', 100, 100, [600, 540], `${over(monstera(-40, -10, 128, 340, 270, '#23A565'))}${over(leaf(150, -60, 158, 300, 130, '#1B8F56'))}${over(leaf(-40, 150, 112, 250, 116, '#2FBC79'))}${over(monstera(60, -70, 146, 270, 220, '#38C983', 4))}`)),
@@ -40,7 +43,7 @@ const ROOM = {
   talk: () => [
     ply('', wide('<rect x="-200" y="-200" width="2000" height="1400" fill="#C4F4E6"/>') + at('tl', 100, 100, [1000, 1000], '<circle cx="360" cy="280" r="380" fill="#E4FCF5"/>')),
     ply('drift-a', wide(hole('M190 700V330C190 60 480-40 800-40S1410 60 1410 330V700z', '#8FE6D0', 6))),
-    ply('', wide(cut('M-100 650H1700V1100H-100z', '#5FD6BA', 8)) + `<svg viewBox="0 0 1600 1000" preserveAspectRatio="none" width="100%" height="100%">${over('<ellipse cx="800" cy="850" rx="690" ry="128" fill="#F3FFFB"/><ellipse cx="803" cy="856" rx="688" ry="126" fill="#7FE3CB"/>')}<ellipse cx="803" cy="856" rx="560" ry="96" fill="#A4EEDB"/></svg>`),
+    ply('', wide(lift(wider() ? -114 : -70, cut('M-100 650H1700V1400H-100z', '#5FD6BA', 8))) + `<svg viewBox="0 0 1600 1000" preserveAspectRatio="none" width="100%" height="100%">${over('<ellipse cx="800" cy="850" rx="690" ry="128" fill="#F3FFFB"/><ellipse cx="803" cy="856" rx="688" ry="126" fill="#7FE3CB"/>')}<ellipse cx="803" cy="856" rx="560" ry="96" fill="#A4EEDB"/></svg>`),
     ply('far', at('tc', 72, 40, [1200, 400], over(put(0, 0, bunting(1200, 120, 60, 13, ['#FFFFFF', '#FCD53F', '#FF9CBD', '#8FD0FB'], 27))))),
     critter('hang h1', 100, 300, over(`<path d="M50-200V190" stroke="#fff" stroke-width="4"/>${put(50, 212, star(44, '#FCD53F'))}`)),
     critter('hang h2', 100, 300, over(`<path d="M50-200V150" stroke="#fff" stroke-width="4"/>${put(62, 196, moon('#FCD53F'))}`)),

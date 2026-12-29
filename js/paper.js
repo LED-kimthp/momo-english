@@ -98,8 +98,6 @@ export function bunting(w, y0, dip, n, colors, size = 34, y1 = y0) {
   const y = (t) => y0 + (y1 - y0) * t + 4 * dip * t * (1 - t);
   return `<path d="M0 ${y0}Q${w / 2} ${r1((y0 + y1) / 2 + dip * 2)} ${w} ${y1}" fill="none" stroke="#fff" stroke-width="5" stroke-opacity=".9"/>${row(n, (i) => { const t = (i + .5) / n, a = Math.atan(((y1 - y0) + 4 * dip * (1 - 2 * t)) / w) * 57.3, c = colors[i % colors.length]; return put(r1(t * w), r1(y(t)), `<path d="M${-size} 0H0V${size * 1.9}z" fill="${lite(c, .2)}"/><path d="M0 0H${size}L0 ${size * 1.9}z" fill="${c}"/>`, r1(a)); })}`;
 }
-// 주름 잡은 종이 막
-export const pleats = (x, y, w, h, n, c) => row(n, (i) => `<path d="M${r1(x + i * w / n)} ${y}h${r1(w / n / 2 + .6)}v${h}h${r1(-w / n / 2 - .6)}z" fill="${lite(c, .2)}"/><path d="M${r1(x + (i + .5) * w / n)} ${y}h${r1(w / n / 2 + .6)}v${h}h${r1(-w / n / 2 - .6)}z" fill="${deep(c, .06)}"/>`);
 // 물결무늬로 오린 아래 단 (위는 곧은 선)
 export const scallop = (w, y, n, r, x = 0) => `M${x} ${y - 400}H${x + w}V${y}${row(n, (i) => `Q${r1(x + w - (i + .5) * w / n)} ${y + r * 2} ${r1(x + w - (i + 1) * w / n)} ${y}`)}z`;
 
