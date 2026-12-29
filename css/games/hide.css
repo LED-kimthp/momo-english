@@ -1,0 +1,124 @@
+/* 달빛 아래 펼치는 잠옷 파티 */
+.room.hide {
+  background: #62569f;
+}
+
+.room.hide .hide-wall > svg,
+.room.hide .hide-floor > svg {
+  filter: none;
+}
+
+.room.hide .hide-furniture > svg {
+  filter: drop-shadow(.2vmin .45vmin .55vmin #30204840);
+}
+
+.room.hide .hide-cushion .fig > .cutout {
+  filter: drop-shadow(0 .5cqmin .45cqmin #462a682e);
+}
+
+.room.hide .hide-base .fig > .cutout {
+  filter: drop-shadow(.6cqmin 1.3cqmin .8cqmin #38204a55);
+}
+
+.room.hide .hide-cover .fig > .cutout,
+.room.hide .hide-clue .fig > .cutout {
+  filter: drop-shadow(.35cqmin .75cqmin .55cqmin #38204a50);
+}
+
+.room.hide .hide-sock .fig {
+  transform-origin: 62% 18%;
+}
+
+.room.hide .hide-cord .fig {
+  transform-origin: 50% 0;
+}
+
+.room.hide .hide-carrot .fig > .art {
+  rotate: -61deg;
+}
+
+.room.hide .hide-carrot::after {
+  content: "";
+  position: absolute;
+  inset: auto 16% 20% 21%;
+  height: 9%;
+  background: radial-gradient(circle closest-side, #644164 90%, transparent) left / 28% 100% no-repeat,
+    radial-gradient(circle closest-side, #644164 90%, transparent) right / 28% 100% no-repeat;
+}
+
+.room.hide .hide-house .fig {
+  animation: hide-house-in .9s cubic-bezier(.28, 1.35, .55, 1) both;
+}
+
+@keyframes hide-house-in {
+  from { opacity: 0; transform: translateY(5cqmin) scale(.76); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 귀, 꼬리, 부리의 몸짓은 목소리를 기다릴 때도 보여요. */
+.room.hide .hide-clue:not(.hears) .fig {
+  animation: hide-twitch 2.1s ease-in-out infinite;
+}
+
+@keyframes hide-twitch {
+  0%, 48%, 78%, 100% { transform: none; }
+  56% { transform: translateY(-1cqmin) rotate(-9deg); }
+  65% { transform: translateY(-.5cqmin) rotate(7deg); }
+}
+
+.room.hide .hide-sock:not(.hears) .fig {
+  animation: hide-sock-rock 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes hide-sock-rock {
+  0%, 20% { transform: rotate(-8deg); }
+  75%, 100% { transform: rotate(8deg); }
+}
+
+.room.hide .hide-guest.hears::before,
+.room.hide .hide-cover.hears::before,
+.room.hide .hide-clue.hears::before,
+.room.hide .hide-sock.hears::before {
+  background: repeating-conic-gradient(#fff1be 0 8deg, transparent 8deg 24deg);
+  inset: -22%;
+}
+
+/* 작은 코와 양말도 화면을 눌러 넘길 수 있어요. */
+.room.hide .prop.hears::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: max(64px, 100%);
+  height: max(64px, 100%);
+}
+
+.room.hide .hide-cushion,
+.room.hide .hide-beard,
+.room.hide .hide-carrot,
+.room.hide .hide-cord {
+  pointer-events: none;
+}
+
+@media (orientation: portrait) {
+  .room.hide .hide-furniture {
+    inset-inline: -13%;
+  }
+  .room.hide .hide-wall > svg {
+    opacity: .94;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room.hide .hide-house .fig,
+  .room.hide .hide-clue:not(.hears) .fig,
+  .room.hide .hide-sock:not(.hears) .fig {
+    animation: none;
+  }
+
+  .room.hide .prop,
+  .room.hide .prop::before {
+    transition: none;
+  }
+}

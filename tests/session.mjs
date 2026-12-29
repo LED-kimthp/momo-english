@@ -41,8 +41,8 @@ function pretend({ how, hand, again, claude, fast, store }) {
     pop: reply(text('.order .line')),
     talk: $('.duet.answer') ? ['yes', 'no'][k % 2] : $('.choice.picked') || $('.duet') ? text('.says .line') : ['yes', 'two', 'happy', 'red', 'jump', 'cat', 'five', 'big'][k % 8],
     splash: /want to eat/.test(text('.order .line')) ? 'pizza apple banana bread' : reply(text('.order .line')),
-    home: again ? 'yes' : 'hello',
-    pals: /name/.test(text('.says .line')) ? text('.says .line') : ['cat dog', 'lion bear rabbit frog', 'pig monkey elephant'][k % 3] })[$('.room')?.dataset.room] || 'hello';
+    home: $('.which') ? text('.which .sign') : again ? 'yes' : 'hello',
+    pals: /name/.test(text('.says .line')) ? text('.says .line') : ['cat dog', 'lion bear rabbit frog', 'pig monkey elephant'][k % 3] })[$('.room')?.dataset.room] || ($('.pick-row') ? [...document.querySelectorAll('.pick-row')][k % 2].textContent : text('.order:not(.empty) .line')) || 'hello';
   class Fake {
     start() {
       T.heard++;
@@ -63,9 +63,9 @@ function pretend({ how, hand, again, claude, fast, store }) {
   }
   globalThis.SpeechRecognition = globalThis.webkitSpeechRecognition = Fake;
   navigator.mediaDevices.getUserMedia = async () => { if (how === 'none') throw new DOMException('no mic', 'NotFoundError'); return { getTracks: () => [{ stop() {} }] }; };
-  if (claude) setInterval(() => { if ($('.encore')) T.end = true; }, 100); // 가짜 Claude는 아무 말이나 "네"로 고를 수 있어서 여기까지만 봅니다
+  if (claude) setInterval(() => { if ($('.encore:not(.which)')) T.end = true; }, 100); // 가짜 Claude는 아무 말이나 "네"로 고를 수 있어서 여기까지만 봅니다
   if (again) setInterval(() => { // "Again?"에 말로 "Yes!" 하면 저절로 한 바퀴 더 시작해야 합니다
-    if ($('.encore')) T.asked = true; else if (T.asked && $('.room:not(.home)')) T.end = true;
+    if ($('.encore:not(.which)')) T.asked = true; else if (T.asked && $('.room:not(.home)')) T.end = true;
     if ($('.play-all') && !T.end && !T.errors.length) T.errors.push('말로 이어서 놀지 못함');
   }, 100);
   if (!hand) return;
@@ -99,40 +99,46 @@ function look() {
     if (d.height && l.height && d.bottom > l.top + 4) bad.push('친구 그림이 글자를 덮음');
     if (line.scrollWidth > $(".bubble").offsetWidth + 4) bad.push('글자가 말풍선 밖으로 나감');
   }
-  return { room: $('.room').dataset.room + ($('.reward') ? ' 선물' : ''), card: !!$('.turn-card:not([hidden])'), ready: document.body.classList.contains('hearing'), mark: $('.gadget') ? ` 무대 ${$('.gadget').dataset.gadget}` : $('.encore') ? ' 또놀기' : $('.duet') ? ($('.duet.answer') ? ' 친구대답' : ' 친구질문') : $('.bubble .name') ? ' 이름확인' : ([[/^What color do/, ' 색묻기'], [/^Pop the letter/, ' 글자'], [/^Pop the/, ' 터뜨리기'], [/^(Guess|Who says)/, ' 맞히기'], [/^(It's|They're)/, ' 맞힌문장'], [/^Pop, pop/, ' 마지막판'], [/want to eat|animal do you|want me to/, ' 고르기'], [/please!$/, ' 부탁'], [/hungry/, ' 메뉴'], [/^Here/, ' 건네기'], [/^(No, no|Yes!)/, ' 반응'], [/^(Do you|Can you|What does|Is a|What color is)/, ' 이어묻기'], [/^What's your name/, ' 이름']].find(([re]) => re.test($('.room.pop .order:not(.empty) .line, .room.feed .order .line, .room.splash .order:not(.empty) .line, .room.pals .says .line')?.textContent || ($('.room.say') && /^(Do you|Can you|What does|Is a|What color)/.test($('.room.say .en')?.textContent) ? $('.room.say .en').textContent : '')))?.[1]) || ($('.momo.thinking') ? ' 생각' : $('.says .both') ? ' 문장' : $('.w.said') ? ' 불' : ''), cover: !!$('.cover'),
+  return { room: $('.room').dataset.room + ($('.reward') ? ' 선물' : ''), card: !!$('.turn-card:not([hidden])'), ready: document.body.classList.contains('hearing'), mark: $('.gadget') ? ` 무대 ${$('.gadget').dataset.gadget}` : $('.which') ? ' 고르기' : $('.encore') ? ' 또놀기' : $('.duet') ? ($('.duet.answer') ? ' 친구대답' : ' 친구질문') : $('.bubble .name') ? ' 이름확인' : ([[/^What color do/, ' 색묻기'], [/^Pop the letter/, ' 글자'], [/^Pop the/, ' 터뜨리기'], [/^(Guess|Who says)/, ' 맞히기'], [/^(It's|They're)/, ' 맞힌문장'], [/^Pop, pop/, ' 마지막판'], [/want to eat|animal do you|want me to/, ' 고르기'], [/please!$/, ' 부탁'], [/hungry/, ' 메뉴'], [/^Here/, ' 건네기'], [/^(No, no|Yes!)/, ' 반응'], [/^(Do you|Can you|What does|Is a|What color is)/, ' 이어묻기'], [/^What's your name/, ' 이름']].find(([re]) => re.test($('.room.pop .order:not(.empty) .line, .room.feed .order .line, .room.splash .order:not(.empty) .line, .room.pals .says .line')?.textContent || ($('.room.say') && /^(Do you|Can you|What does|Is a|What color)/.test($('.room.say .en')?.textContent) ? $('.room.say .en').textContent : '')))?.[1]) || ($('.momo.thinking') ? ' 생각' : $('.says .both') ? ' 문장' : $('.w.said') ? ' 불' : ''), cover: !!$('.cover'),
     moving: !!$('.act-fly, .act-fly1'), bad, end: T.end || !!($('.play-all') && !$('.cover')), T: { ...T, log: T.log.slice(-6) } };
 }
 
 const kids = (a, b) => [{ name: '하나', pal: 'rabbit', level: a, met: true, sure: true, words: {} }, { name: '두리', pal: 'lion', level: b, met: true, sure: true, words: {} }];
 const TV = [1920, 1080], TABLET = [1180, 820], PHONE = [390, 844], WIDE = [844, 390];
-const duo = (show, more = {}) => ({ show, metName: true, plays: { say: 3, talk: 2, feed: 3, pop: 1 }, kids: kids('easy', 'grow'), ...more, set: { auto: true, games: 2, ...more.set } });
+// 덜 해 본 놀이부터 나오니, 보고 싶은 놀이만 덜 한 것으로 적어 둡니다
+const first = (list) => Object.fromEntries(['say', 'talk', 'feed', 'pop', 'splash', 'day', 'race', 'hide', 'magic', 'make', 'shop', 'moves'].map((g) => [g, list.includes(g) ? list.indexOf(g) + 1 : 9]));
+const A = ['say', 'feed'], B = ['talk', 'pop'];
+const duo = (list, more = {}) => ({ show: 0, metName: true, plays: first(list), kids: kids('easy', 'grow'), ...more, set: { auto: true, games: 2, ...more.set } });
 const byHand = (more = {}) => ({ duo: false, ...more, set: { auto: false } });
 const CASES = [
   ['큰화면-이름고치기', TV, { how: 'name' }, { set: { auto: true, games: 1 } }],
   ['큰화면-첫날', TV, { how: 'mix' }, { set: { auto: true, games: 2 } }],
-  ['큰화면-뒤', TV, { how: 'mix' }, duo(2)],
-  ['큰화면-한번더', TV, { how: 'good', again: true }, duo(0, { set: { games: 1 } })],
-  ['큰화면-마이크없음', TV, { how: 'none' }, duo(0, { plays: { say: 0, talk: 1, feed: 0, pop: 0 } })],
-  ['큰화면-마이크없음-뒤', TV, { how: 'none' }, duo(2, { plays: { say: 0, talk: 1, feed: 0, pop: 0 } })],
+  ['큰화면-뒤', TV, { how: 'mix' }, duo(B)],
+  ['큰화면-한번더', TV, { how: 'good', again: true }, duo(A, { set: { games: 1 } })],
+  ['큰화면-마이크없음', TV, { how: 'none' }, duo(A)],
+  ['큰화면-마이크없음-뒤', TV, { how: 'none' }, duo(B)],
+  ['큰화면-새놀이-뒤', TV, { how: 'mix' }, duo(['day', 'shop'])],
+  ['휴대폰-새놀이-뒤', PHONE, { how: 'good' }, duo(['make', 'moves'])],
+  ['태블릿-새놀이-뒤', TABLET, { how: 'mix' }, duo(['hide', 'race'])],
   ['큰화면-옛기록', TV, { how: 'good' }, { show: 1, plays: { say: 5, talk: 2 }, words: { cat: { t: 2, o: 1 } }, stickers: [{ id: 'cat', x: 0.3, y: 0.7 }], set: { korean: true, mic: 'hear', auto: true, games: 2 } }],
-  ['태블릿', TABLET, { how: 'mix' }, duo(0)],
-  ['태블릿-뒤', TABLET, { how: 'good' }, duo(2)],
-  ['휴대폰', PHONE, { how: 'good' }, duo(0)],
-  ['휴대폰-뒤', PHONE, { how: 'good' }, duo(2)],
-  ['눕힌휴대폰', WIDE, { how: 'good' }, duo(0)],
-  ['눕힌휴대폰-뒤', WIDE, { how: 'good' }, duo(2)],
+  ['태블릿', TABLET, { how: 'mix' }, duo(A)],
+  ['태블릿-뒤', TABLET, { how: 'good' }, duo(B)],
+  ['휴대폰', PHONE, { how: 'good' }, duo(A)],
+  ['휴대폰-뒤', PHONE, { how: 'good' }, duo(B)],
+  ['눕힌휴대폰', WIDE, { how: 'good' }, duo(A)],
+  ['눕힌휴대폰-뒤', WIDE, { how: 'good' }, duo(B)],
   ['손으로-첫날-마이크없음', TABLET, { how: 'none', hand: 'talk' }, { set: { auto: false } }],
-  ['손으로-둘이', PHONE, { how: 'good', hand: 'say,feed' }, duo(0, { set: { auto: false } })],
-  ['손으로-둘이-뒤', PHONE, { how: 'good', hand: 'pop,talk' }, duo(0, { set: { auto: false } })],
+  ['손으로-둘이', PHONE, { how: 'good', hand: 'say,feed' }, duo(A, { set: { auto: false } })],
+  ['손으로-둘이-뒤', PHONE, { how: 'good', hand: 'pop,talk' }, duo(A, { set: { auto: false } })],
   ['손으로-혼자', TABLET, { how: 'mix', hand: 'say,feed' }, byHand()],
   ['손으로-혼자-뒤', TABLET, { how: 'mix', hand: 'pop,talk' }, byHand()],
-  ['방울-큰화면', TV, { how: 'mix' }, duo(4, { set: { games: 1 } })],
-  ['방울-휴대폰', PHONE, { how: 'good' }, duo(4, { set: { games: 1 } })],
-  ['방울-눕힌휴대폰', WIDE, { how: 'none' }, duo(4, { set: { games: 1 } })],
+  ['방울-큰화면', TV, { how: 'mix' }, duo(['splash'], { set: { games: 1 } })],
+  ['방울-휴대폰', PHONE, { how: 'good' }, duo(['splash'], { set: { games: 1 } })],
+  ['방울-눕힌휴대폰', WIDE, { how: 'none' }, duo(['splash'], { set: { games: 1 } })],
   ['방울-손으로', TABLET, { how: 'mix', hand: 'splash' }, byHand()],
-  ['도움-큰화면', TV, { how: 'mix', claude: true }, duo(0)],
-  ['도움-큰화면-뒤', TV, { how: 'mix', claude: true }, duo(2)],
-  ['도움-휴대폰-뒤', PHONE, { how: 'mix', claude: true }, duo(2, { topic: 1 })],
+  ['도움-큰화면', TV, { how: 'mix', claude: true }, duo(A)],
+  ['도움-큰화면-뒤', TV, { how: 'mix', claude: true }, duo(B)],
+  ['도움-휴대폰-뒤', PHONE, { how: 'mix', claude: true }, duo(B, { topic: 1 })],
 ].filter(([n]) => n.startsWith(match));
 
 const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', svg: 'image/svg+xml', mp3: 'audio/mpeg', woff2: 'font/woff2', png: 'image/png', json: 'application/json' };

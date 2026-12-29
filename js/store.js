@@ -4,7 +4,7 @@ const KEY = 'momo-english-1';
 // sure: 이름이 맞다고 확인했는지
 const kid = () => ({ name: '', sure: false, pal: null, level: 'grow', met: false, words: {} });
 const blank = () => ({
-  plays: { say: 0, talk: 0, feed: 0, pop: 0, splash: 0 },
+  plays: { say: 0, talk: 0, feed: 0, pop: 0, splash: 0, day: 0, race: 0, hide: 0, magic: 0, make: 0, shop: 0, moves: 0 },
   words: {},      // id → { t: 말해 본 횟수, o: 알아들은 횟수 }
   stickers: [],   // { id, x, y } (x, y는 0~1)
   theme: 0,       // 따라 말해요에서 다음에 할 테마

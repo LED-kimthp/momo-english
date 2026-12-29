@@ -1,0 +1,124 @@
+/* 하루 놀이의 종이 무대 */
+.room.day .day-wall {
+  background: #ffe9cd;
+}
+
+.room.day .day-floor {
+  filter: drop-shadow(0 calc(var(--u) * -.35) calc(var(--u) * .45) rgb(64 40 75 / .14));
+}
+
+.room.day .day-piece {
+  --day-ink: rgb(57 36 72 / .25);
+  isolation: isolate;
+}
+
+.room.day .day-piece .art,
+.room.day .day-piece .cutout {
+  filter: drop-shadow(calc(var(--u) * .2) calc(var(--u) * .48) calc(var(--u) * .36) var(--day-ink));
+}
+
+.room.day .day-piece.hears::before {
+  inset: -17%;
+  background: repeating-conic-gradient(#fff7cd 0deg 11deg, #fff9 11deg 15deg, transparent 15deg 30deg);
+}
+
+.room.day .day-piece.hears::after {
+  position: absolute;
+  content: "";
+  width: max(100%, 64px);
+  height: max(100%, 64px);
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  cursor: pointer;
+}
+
+.room.day .day-delighted .fig {
+  animation: day-delight 1.7s ease-in-out 3;
+}
+
+.room.day .day-delighted.talks .fig {
+  animation: b-talks .3s ease-in-out infinite alternate;
+}
+
+.room.day .board .momo {
+  transition: left .4s, bottom .4s, width .4s;
+}
+
+.room.day .momo.day-listener.hears::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -8% -4%;
+  border-radius: 49% 51% 52% 48%;
+  background: radial-gradient(closest-side, #fffdd6dd 54%, transparent);
+  animation: day-halo 1.7s ease-in-out infinite;
+}
+
+.room.day .day-seat {
+  transform-origin: 50% 0;
+}
+
+.room.day .day-rider {
+  --day-ink: rgb(57 36 72 / .18);
+}
+
+.room.day .day-drop .fig {
+  animation: day-drip 1.25s ease-in-out infinite alternate;
+}
+
+.room.day .day-drop:nth-child(2n) .fig {
+  animation-delay: -.55s;
+}
+
+.room.day .day-bubble .fig {
+  animation: day-float 2.1s ease-in-out infinite alternate;
+}
+
+.room.day .day-bubble:nth-child(2n) .fig {
+  animation-delay: -.85s;
+}
+
+.room.day .day-snore .fig {
+  transform-origin: 12% 70%;
+  animation: day-snore 2s ease-in-out infinite;
+}
+
+.room.day .day-reflection .fig {
+  opacity: .48;
+  clip-path: ellipse(46% 37% at 50% 55%);
+  animation: day-ripple 1.35s ease-in-out infinite alternate;
+}
+
+@keyframes day-delight {
+  20% { transform: rotate(-6deg) scale(1.045, 1.025); }
+  46% { transform: rotate(4deg) scale(.98, 1.035); }
+  68% { transform: rotate(-2deg); }
+}
+
+@keyframes day-halo {
+  50% { scale: 1.11; opacity: .64; }
+}
+
+@keyframes day-drip {
+  to { transform: translateY(1.7cqh) scale(.88, 1.14); }
+}
+
+@keyframes day-float {
+  to { transform: translate(.8cqw, -1.6cqh) rotate(8deg); }
+}
+
+@keyframes day-snore {
+  25%, 75% { transform: scale(.78); }
+  50% { transform: scale(1.19); }
+}
+
+@keyframes day-ripple {
+  to { transform: skewX(8deg) scaleX(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room.day .board .momo,
+  .room.day .day-piece { transition-duration: .01s; }
+  .room.day .day-piece .fig,
+  .room.day .momo.day-listener.hears::before { animation: none; }
+}

@@ -8,7 +8,8 @@ import crypto from 'node:crypto';
 const root = path.resolve(import.meta.dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f));
 const list = (dir) => fs.readdirSync(path.join(root, dir)).sort().map((f) => `${dir}/${f}`);
-const shell = ['index.html', 'css/style.css', 'css/gadgets.css', 'manifest.webmanifest', ...list('js').filter((f) => f.endsWith('.js')), ...list('js/games'), ...list('js/gadgets'), ...list('fonts').filter((f) => f.endsWith('.woff2')), ...list('icons'), ...list('art')];
+const styles = ['css/style.css', 'css/gadgets.css', 'css/board.css', ...list('css/games')]; // index.html의 순서와 같게
+const shell = ['index.html', ...styles, 'manifest.webmanifest', ...list('js').filter((f) => f.endsWith('.js')), ...list('js/games'), ...list('js/gadgets'), ...list('fonts').filter((f) => f.endsWith('.woff2')), ...list('icons'), ...list('art')];
 const audio = list('audio');
 const hash = crypto.createHash('sha1');
 for (const f of [...shell, ...audio]) hash.update(f).update(read(f));
@@ -42,11 +43,11 @@ const mod = (file) => {
 };
 const ref = (file, p) => seen.get(path.posix.join(path.posix.dirname(file), p));
 const js = order.map(mod).join('\n');
-const css = `${read('css/style.css')}\n${read('css/gadgets.css')}`.replace(/url\(\.\.\/(.+?)\)/g, (_, f) => `url(${data(f)})`);
+const css = styles.map(read).join('\n').replace(/url\(\.\.\/(.+?)\)/g, (_, f) => `url(${data(f)})`);
 const html = read('index.html').toString()
   .replace(/^<link rel="(manifest|apple-touch-icon)".*\n/gm, '')
   .replace('href="icons/icon.svg"', () => `href="${data('icons/icon.svg')}"`)
-  .replace('<link rel="stylesheet" href="css/style.css">\n<link rel="stylesheet" href="css/gadgets.css">', () => `<style>\n${css}</style>`)
+  .replace(/(<link rel="stylesheet" href="css\/.+">\n)+/, () => `<style>\n${css}</style>\n`)
   .replace('<script type="module" src="js/main.js"></script>', () => `<script>globalThis.__PACK__ = ${JSON.stringify(pack)};</script>\n<script>\n'use strict';\n${js.replace(/<\/script/g, '<\\/script')}\n</script>`);
 // 온라인 연결(Supabase)에 올릴 한 파일. 모모의 말 가운데 필요한 것만 넣습니다
 const { REPLIES, THINGS } = await import('../js/content.js');

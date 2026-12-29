@@ -221,9 +221,26 @@ const substitutions = {
   },
 };
 
+// 이야기 놀이(js/board.js)는 무대 소품 이름이 많아서, 이 놀이 문장의 머리말이 붙은 ID와 직접 말하는 자리만 봅니다
+const PLAYS = ['day', 'race', 'hide', 'magic', 'make', 'shop', 'moves'];
+test('이야기 놀이가 말하는 문장마다 녹음이 있다', () => {
+  const failures = new Set();
+  for (const name of PLAYS) {
+    const source = readFileSync(new URL(`../js/games/${name}.js`, import.meta.url), 'utf8').replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');
+    const css = readFileSync(new URL(`../css/games/${name}.css`, import.meta.url), 'utf8'); // 무대 모양 이름은 뺍니다
+    const ids = [...source.matchAll(/'((?:race|hide|magic|make|shop|moves|day|play|q|ask|say|its|want)-[a-z0-9-]+)'/g)].map((m) => m[1])
+      .filter((id) => recordings.has(id) || !(pictures.has(id) || new RegExp(`\\.${id}(?![a-z0-9-])`).test(css) || new RegExp(`(?:cls: [^,}]*|ply\\(|pair\\([^\n]*, )'${id}'`).test(source)));
+    ids.push(...[...source.matchAll(/\.(?:tell|speak)\(\[?((?:\s*'[a-z0-9-]+',?)+)/g)].flatMap((m) => [...m[1].matchAll(/'([a-z0-9-]+)'/g)].map((x) => x[1])));
+    assert.ok(ids.length > 4, `${name}: 말하는 문장이 너무 적어요`);
+    for (const id of new Set(ids)) checkRecording(id, `js/games/${name}.js`, failures);
+    assert.doesNotMatch(source, /\bimport\s*\{[^}]*\n/, `${name}: import는 한 줄로`);
+  }
+  assert.deepEqual([...failures], []);
+});
+
 test('놀이 소스의 문장 ID와 템플릿마다 등록된 녹음 파일이 있다', () => {
   const sources = readdirSync(new URL('../js/games/', import.meta.url))
-    .filter((file) => file.endsWith('.js')).map((file) => `games/${file}`);
+    .filter((file) => file.endsWith('.js') && !PLAYS.includes(file.slice(0, -3))).map((file) => `games/${file}`);
   sources.push('frame.js', 'chat.js', 'name.js');
   const failures = new Set();
   for (const file of sources) {

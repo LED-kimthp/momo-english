@@ -1,0 +1,146 @@
+/* 부릉부릉의 종이 풍경과 움직이는 조각 */
+.room.race .race-strip {
+  overflow: hidden;
+  pointer-events: none;
+}
+.race-strip > svg {
+  animation: race-scroll var(--race-speed) linear infinite paused;
+}
+.race-clouds { --race-speed: 20s; }
+.race-trees { --race-speed: 7.6s; }
+.race-roadmarks, .race-verge { --race-speed: 3.2s; }
+.room.race.race-rolling .race-strip > svg { animation-play-state: running; }
+@keyframes race-scroll {
+  to { transform: translateX(-100%); }
+}
+
+/* 듣는 그림은 작은 화면에서도 손가락 하나만큼 넓어요. */
+.room.race .hears { cursor: pointer; }
+.room.race .hears::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(64px, 100%);
+  height: max(64px, 100%);
+  translate: -50% -50%;
+}
+.race-chassis, .race-wheel, .race-lamp, .race-dust, .race-bulb {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.race-lamp { opacity: .75; }
+.race-ready .race-lamp { animation: race-blink .52s 2; }
+@keyframes race-blink {
+  50% { scale: 1.65; fill: #FFFBD7; filter: drop-shadow(0 0 8px #FFE361); }
+}
+.race-dust, .race-moustache { opacity: 0; }
+.race-muddy .race-moustache { opacity: 1; }
+.race-rolling .race-wheel { animation: race-turn .43s linear infinite; }
+.race-rolling .race-chassis { animation: race-rattle .32s ease-in-out infinite alternate; }
+.race-rolling .race-dust { animation: race-puff .75s ease-out infinite; }
+@keyframes race-turn {
+  to { rotate: 360deg; }
+}
+@keyframes race-rattle {
+  from { translate: 0 -1%; rotate: -1deg; }
+  to { translate: 0 3%; rotate: 1deg; }
+}
+@keyframes race-puff {
+  20% { opacity: .95; }
+  to { opacity: 0; transform: translate(-120%, -55%) scale(1.8); }
+}
+
+/* 셔터가 감기고 횡단보도의 불이 바뀌어요. */
+.race-shutter {
+  transform-box: fill-box;
+  transform-origin: center top;
+  transition: transform .65s cubic-bezier(.35, .7, .3, 1);
+}
+.race-open .race-shutter { transform: scaleY(.09); }
+.race-red { fill: #FF6867; }
+.race-green { fill: #377462; }
+.race-clear .race-red { fill: #924854; }
+.race-clear .race-green { fill: #87FA8E; }
+.race-mama-duck .art { animation: race-wing .85s ease-in-out infinite alternate; }
+.race-backstep .art { animation: race-waddle .34s ease-in-out 4 alternate; }
+@keyframes race-wing {
+  to { rotate: -10deg; translate: 0 -8%; }
+}
+@keyframes race-waddle {
+  from { rotate: 9deg; }
+  to { rotate: -12deg; }
+}
+
+.race-closed { opacity: .58; }
+.race-closed .fig::after {
+  content: "";
+  position: absolute;
+  inset: auto 3% 14%;
+  height: 15%;
+  rotate: -12deg;
+  border-radius: 1cqmin;
+  background: repeating-linear-gradient(120deg, #FFDA75 0 12%, #AA688E 12% 23%);
+  box-shadow: 0 .6cqmin 0 #663B6177;
+}
+.race-bulb { fill: #927FAF; }
+.race-bulb path { opacity: 0; }
+.race-lit .race-bulb {
+  animation: race-light .65s var(--race-delay) ease-out both;
+}
+.race-lit .race-bulb path { animation: race-beam .65s var(--race-delay) ease-out both; }
+@keyframes race-light {
+  to { fill: #FFF1A0; scale: 1.2; }
+}
+@keyframes race-beam {
+  to { opacity: .26; }
+}
+.race-wings .art { animation: race-flap .45s ease-in-out 5 alternate; }
+@keyframes race-flap {
+  from { transform: scaleX(.6) rotate(-8deg); }
+  to { transform: scaleX(1.16) rotate(8deg); }
+}
+
+/* 주유 바늘이 올라가고 버스가 앞장서요. */
+.race-needle {
+  transform-origin: 50% 74.7%;
+  transform: rotate(-75deg);
+  transition: transform 2.7s cubic-bezier(.38, .02, .24, 1.25);
+}
+.race-full .race-needle { transform: rotate(68deg); }
+.race-hose .fig { animation: race-unfold .55s ease-out both; }
+.race-bus .art { animation: race-indicator .68s ease-in-out infinite alternate; }
+.race-bus-go .art { animation: race-rattle .3s ease-in-out infinite alternate; }
+@keyframes race-indicator {
+  to { filter: drop-shadow(.6cqmin .45cqmin 0 #FFC44F); }
+}
+
+/* 모모가 무대에 올라와 차를 소풍 탁자로 펼쳐요. */
+.room.race .race-host .momo {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+.race-fold .fig { animation: race-fold-car .65s ease-in both; }
+.race-table .fig { animation: race-unfold .75s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes race-fold-car {
+  52% { transform: rotate(-8deg) scale(1.09, .72); }
+  to { transform: scale(.84, .26); }
+}
+@keyframes race-unfold {
+  from { transform: scale(.82, .36); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room.race .race-strip > svg,
+  .room.race .race-car svg *,
+  .room.race .race-bulb,
+  .room.race .race-bulb path,
+  .room.race .fig > .art,
+  .room.race :is(.race-fold, .race-table, .race-hose) .fig { animation: none; }
+  .room.race .race-lit .race-bulb { fill: #FFF1A0; }
+  .room.race .race-lit .race-bulb path { opacity: .26; }
+  .race-shutter, .race-needle { transition: none; }
+}

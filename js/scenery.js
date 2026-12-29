@@ -104,7 +104,7 @@ const ROOM = {
 };
 
 // 무대 소품 ---------------------------------------------------------------------
-function star(r, c) {
+export function star(r, c) {
   return row(5, (i) => put(0, 0, `<path d="M0 0V${-r}L${(-r * .3).toFixed(1)} ${(-r * .4).toFixed(1)}z" fill="${lite(c, i > 2 || !i ? .45 : .1)}"/><path d="M0 0V${-r}L${(r * .3).toFixed(1)} ${(-r * .4).toFixed(1)}z" fill="${i > 2 ? lite(c, .15) : deep(c, .1)}"/>`, i * 72));
 }
 function moon(c) { return `<path d="M14-44C-22-40-34 18 2 38C-46 40-64-36-14-50C-4-52 6-50 14-44z" fill="${lite(c, .5)}" transform="translate(-2 -3)"/><path d="M14-44C-22-40-34 18 2 38C-46 40-64-36-14-50C-4-52 6-50 14-44z" fill="${c}"/>`; }
@@ -151,6 +151,23 @@ const FACE = {
   pop: () => `${over(`${put(44, 52, balloon('#F8312F'), -16)}${put(158, 44, balloon('#1E9BF0'), 14)}`)}${front('#FFBE2E', '#FFF3C4')}${over(put(100, 50, cut(CAP, '#FFFFFF', 3, '#FFFFFF')))}`,
   splash: () => `${front('#8D65C5', '#E4D6FA')}${over(put(100, 82, row(9, (i) => put(0, 0, `<path d="M0 0L-13-60Q0-82 13-60z" fill="${i % 2 ? '#FFD9E6' : '#FF87B7'}"/>`, -72 + i * 18))))}${over(`<circle cx="100" cy="80" r="11" fill="#fff"/><circle cx="101" cy="82" r="9" fill="#FCE4F0"/>`)}${ball(24, 62, 12)}${ball(176, 50, 9)}${ball(186, 78, 6)}`,
 };
+const pin = (x, y, r, c) => put(x, y, star(r, c)); // 종이 별 하나
+Object.assign(FACE, {
+  // 해가 떠오르는 집
+  day: () => `${over(put(100, 50, `${row(11, (i) => put(0, 0, '<path d="M0 0L-10-74Q0-88 10-74z" fill="' + (i % 2 ? '#FF822D' : '#FFC23E') + '"/>', -80 + i * 16))}<circle r="44" fill="#FFE27A"/>`))}${front('#FF9B54', '#FFF0D2')}${over(`<path d="M100 8L-2 78L14 92L100 34L186 92L202 78z" fill="${lite('#D9552B', .1)}"/><path d="M100 8L202 78L186 92L100 34z" fill="#C2451F"/>`)}`,
+  // 바둑판 깃발과 신호등
+  race: () => `${front('#F8443F', '#FFE3DF')}${over(`<path d="M4 30H196V62H4z" fill="#FFFFFF"/>${row(12, (i) => row(2, (j) => ((i + j) % 2 ? '' : `<rect x="${4 + i * 16}" y="${30 + j * 16}" width="16" height="16" fill="#3B2B52"/>`)))}`)}${over(`<rect x="66" y="-18" width="68" height="30" rx="15" fill="#4A3A63"/><circle cx="82" cy="-3" r="8" fill="#FF6F6A"/><circle cx="100" cy="-3" r="8" fill="#FCD53F"/><circle cx="118" cy="-3" r="8" fill="#4FD37F"/>`)}`,
+  // 초승달이 뜬 밤 지붕
+  hide: () => `${front('#5A5FC0', '#D9DBFF')}${over(put(100, 34, '<path d="M14-44A46 46 0 1 0 40 26A38 38 0 1 1 14-44z" fill="#FCD53F"/>', 12))}${over(pin(30, 70, 15, '#FFF3C4') + pin(172, 62, 18, '#FFF3C4') + pin(158, 20, 10, '#FFF3C4'))}`,
+  // 마술 모자
+  magic: () => `${over(pin(34, 34, 20, '#FCD53F') + pin(170, 26, 15, '#FF9CC5') + pin(178, 70, 11, '#FCD53F'))}${front('#8E62D9', '#EBDDFF')}${over(`<path d="M58 44L50-30Q100-44 150-30L142 44z" fill="#4A2F7A"/><path d="M100-40Q126-38 150-30L142 44H100z" fill="#3B2466"/><path d="M57 34L55 14Q100 4 145 14L143 34Q100 24 57 34z" fill="#FF6FA8"/><path d="M22 46Q100 20 178 46Q174 62 100 58Q26 62 22 46z" fill="#5A3A90"/>`)}`,
+  // 뿔 달린 괴물 입
+  make: () => `${over('<path d="M34 66Q8 40 18-2Q44 16 66 50z" fill="#FFF0D2"/><path d="M166 66Q192 40 182-2Q156 16 134 50z" fill="#F5DDB0"/>')}${front('#22B39A', '#FFFFFF')}${over('<circle cx="74" cy="42" r="23" fill="#FFFFFF"/><circle cx="126" cy="42" r="23" fill="#FFFFFF"/><circle cx="79" cy="46" r="11" fill="#3B2B52"/><circle cx="121" cy="46" r="11" fill="#3B2B52"/><circle cx="75" cy="42" r="4" fill="#fff"/><circle cx="117" cy="42" r="4" fill="#fff"/>')}${over(row(5, (i) => `<path d="M${46 + i * 22} ${[108, 82, 74, 82, 108][i]}l10 22l11-${[24, 24, 22, 20, 18][i]}z" fill="#FFFFFF"/>`))}`,
+  // 줄무늬 차양을 친 가게
+  shop: () => `${front('#3AA0E8', '#E2F3FF', 'M10 288V70H190V288z')}${over(row(8, (i) => `<path d="M${10 + i * 22.500} 26h22.500L${-6 + (i + 1) * 26.500} 84q-13 18-26.500 0z" fill="${i % 2 ? '#FFFFFF' : '#FF6F61'}"/>`))}${over('<circle cx="100" cy="8" r="25" fill="#FCD53F"/><circle cx="102" cy="10" r="18" fill="#FFE99A"/>')}${over(pin(101, 10, 12, '#FFB02E'))}`,
+  // 전구가 빙 둘러 켜진 춤 무대
+  moves: () => `${front('#EE4F92', '#FFE0EE')}${over(row(9, (i) => { const a = (-160 + i * 17.500) * Math.PI / 180; return `<circle cx="${(100 + Math.cos(a) * 84).toFixed(1)}" cy="${(138 + Math.sin(a) * 84).toFixed(1)}" r="9" fill="${i % 2 ? '#FFFFFF' : '#FFE27A'}"/>`; }))}${over('<path d="M84 34V-14L132-24V22" fill="none" stroke="#5B2A86" stroke-width="7"/><ellipse cx="74" cy="36" rx="14" ry="10" fill="#5B2A86" transform="rotate(-18 74 36)"/><ellipse cx="122" cy="25" rx="14" ry="10" fill="#5B2A86" transform="rotate(-18 122 25)"/>')}`,
+});
 const CAP = 'M-82 26C-104 24-104-2-82-4C-84-30-50-36-40-18C-30-46 14-50 24-24C40-44 74-34 70-10C96-14 104 22 80 26z';
 const balloon = (c) => `<path d="M0 0C-24-14-30-34-26-50C-22-68 22-68 26-50C30-34 24-14 0 0z" fill="${lite(c, .2)}"/><path d="M0 0C10-20 10-50 0-63C14-64 24-60 26-50C30-34 24-14 0 0z" fill="${c}"/>`;
 const SET = {
@@ -160,6 +177,15 @@ const SET = {
   pop: () => `<rect width="140" height="210" fill="#B4E7FC"/><circle cx="24" cy="30" r="70" fill="#D6F4FE"/><circle cx="24" cy="30" r="40" fill="#F1FCFF"/>${over(cloud(112, 66, .3, 0))}${over(cut('M-10 166C30 146 84 158 150 150V220H-10z', '#8FE0A8', 3))}${over(cut('M-10 190C40 172 100 186 150 178V220H-10z', '#58CF8C', 3))}`,
   splash: () => `<rect width="140" height="210" fill="#BDEFF8"/><circle cx="30" cy="40" r="62" fill="#E6FBFF"/>${over(weed(18, 210, 120, '#8D65C5', 1) + weed(126, 212, 100, '#A483DA', -1))}${over(cut('M-10 184C40 172 100 180 150 176V220H-10z', '#8EA0F2', 3))}${over(shell(104, 188, .24, '#FCD53F'))}${ball(48, 46, 11)}${ball(92, 28, 7)}${ball(100, 74, 14)}`,
 };
+Object.assign(SET, {
+  day: () => `<rect width="140" height="210" fill="#FFF0C2"/><circle cx="30" cy="40" r="62" fill="#FFF8DF"/>${over(cut('M-10 150H150V220H-10z', '#FFC98A', 3))}<ellipse cx="70" cy="184" rx="58" ry="14" fill="#FFE3B8"/>`,
+  race: () => `<rect width="140" height="210" fill="#BFE9FF"/><circle cx="30" cy="34" r="50" fill="#E9F8FF"/>${over(cut('M-10 130C30 112 90 118 150 126V220H-10z', '#7ED99A', 3))}<path d="M46 122H94L150 214H-10z" fill="#6B6784"/><path d="M67 128h6l2 16h-10zM64 154h12l3 22H61z" fill="#FFFFFF"/>`,
+  hide: () => `<rect width="140" height="210" fill="#373C8C"/><circle cx="36" cy="40" r="60" fill="#474DA6"/>${over(pin(34, 40, 9, '#FFE99A') + pin(100, 26, 7, '#FFE99A') + pin(116, 70, 6, '#FFE99A'))}${over(cut('M-10 168C40 156 100 160 150 170V220H-10z', '#6C74D6', 3))}`,
+  magic: () => `<rect width="140" height="210" fill="#C9B4F7"/><path d="M70-10L-20 210H160z" fill="#E4D8FC"/>${over(pin(26, 46, 9, '#FCD53F') + pin(112, 38, 8, '#FFFFFF') + pin(120, 96, 7, '#FCD53F'))}${over(cut('M-10 172H150V220H-10z', '#F4B65F', 3))}`,
+  make: () => `<rect width="140" height="210" fill="#FFD9B0"/><circle cx="30" cy="40" r="62" fill="#FFECD6"/>${over(cut('M-10 166C40 150 100 156 150 168V220H-10z', '#FF9F7A', 3))}`,
+  shop: () => `<rect width="140" height="210" fill="#FFF3D6"/>${row(3, (i) => `<rect x="-4" y="${44 + i * 36}" width="148" height="7" fill="#E8B77A"/>${row(4, (j) => `<rect x="${8 + j * 34}" y="${26 + i * 36}" width="${18 + (i + j) % 2 * 5}" height="18" rx="4" fill="${['#FF9CBD', '#8EDBF5', '#A6E8B4', '#FCD53F'][(i + j) % 4]}"/>`)}`)}${over(cut('M-10 166H150V220H-10z', '#58B4F5', 3))}`,
+  moves: () => `<rect width="140" height="210" fill="#5D3FA3"/><path d="M24-10L-30 214H70z" fill="#8463CC"/><path d="M116-10L72 214H172z" fill="#8463CC"/>${over(cut('M-10 172H150V220H-10z', '#FF9CC5', 3))}`,
+});
 export const doorFace = (name) => `<svg viewBox="0 0 200 300">${FACE[name]?.() || ''}</svg>`;
 export const doorSet = (name) => `<svg viewBox="0 0 140 210" preserveAspectRatio="xMidYMax slice">${SET[name]?.() || ''}</svg>`;
 // 시작 단추: 극장 입장권

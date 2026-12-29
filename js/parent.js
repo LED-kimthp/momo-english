@@ -101,7 +101,7 @@ export function openParent(onClose, keyOnly = false) {
       h('h3', {}, '큰 화면 놀이'),
       check(state.set.auto, '손대지 않고 저절로 이어 하기', '모모의 말이 끝나면 마이크가 켜지고, 놀이가 끝나면 다음 놀이로 넘어갑니다.', (v) => { state.set.auto = v; }),
       h('label', { class: 'fine' }, '한 번에 할 놀이 ', h('select', { onchange: (e) => { state.set.games = Number(e.target.value); save(); } },
-        [2, 3, 4, 5].map((n) => h('option', { value: n, selected: state.set.games === n }, `${n}가지`)))),
+        [1, 2, 3, 4, 5, 6].map((n) => h('option', { value: n, selected: state.set.games === n }, `${n}가지`)))),
       check(state.set.camera, '카메라 놀이', '손을 움직여 빛을 비추거나, 말한 그림이 손 위에 내려앉습니다. 그 무대에서만 켜지고, 화면은 이 기기 안에서만 봅니다. 저장하거나 보내지 않습니다.', (v) => { state.set.camera = v; }),
       check(state.set.music, '피아노 배경음악', '모모가 말할 때는 작아지고, 아이 말을 들을 때는 꺼집니다.', (v) => { state.set.music = v; tuneMusic(); }),
       h('h3', {}, '아이 말소리 듣기'),

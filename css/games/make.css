@@ -1,0 +1,149 @@
+/* 모모의 작업실. 색칠한 종이의 왼쪽 위에 밝은 단면이 남아요. */
+.room.make .make-friend {
+  --make-body: #ffbd67;
+  --make-light: #ffe4ad;
+  --make-limb: #eda265;
+}
+.room.make .make-blue {
+  --make-body: #69c6f4;
+  --make-light: #cbf1ff;
+  --make-limb: #53b2e9;
+}
+.room.make .make-pink {
+  --make-body: #f986b3;
+  --make-light: #ffcde2;
+  --make-limb: #ed78a8;
+}
+.make-skin, .make-edge, .make-limbs path {
+  transition: fill .65s ease;
+}
+.make-skin { fill: var(--make-body); }
+.make-edge { fill: var(--make-light); }
+.make-limbs path:first-child { fill: var(--make-light); }
+.make-limbs path:nth-child(2) { fill: var(--make-limb); }
+.make-choice {
+  min-width: 64px;
+  min-height: 64px;
+  cursor: pointer;
+}
+.make-choice.lit .cutout {
+  filter: drop-shadow(0 0 1.3cqmin #fff1a2) drop-shadow(.4cqmin 1cqmin .65cqmin #56376455);
+}
+.room.make .b-box:has(.make-easy.lit) .make-easy:not(.lit) .fig { opacity: .24; }
+.make-peek .fig::after {
+  content: "";
+  position: absolute;
+  width: 18%;
+  height: 11%;
+  left: 74%;
+  top: 37%;
+  border-radius: 95% 75% 85% 60%;
+  background: #ffc677;
+  box-shadow: inset .45cqmin .4cqmin #ffe4ad;
+  transform-origin: left center;
+  animation: make-wave .85s ease-in-out 4 alternate;
+}
+@keyframes make-wave {
+  from { transform: rotate(28deg); }
+  to { transform: rotate(-42deg) translateY(-12%); }
+}
+
+/* 발끝의 눈이 두리번거리고 얼굴을 올려다봐요. */
+.make-pupil { transition: transform .2s ease; }
+.make-loose .make-pupil { animation: make-looking .75s ease-in-out infinite alternate; }
+.make-look-down .fig { transform: rotate(8deg) scale(1.07, .89); }
+@keyframes make-looking {
+  from { transform: translate(-5px, 4px); }
+  to { transform: translate(6px, -3px); }
+}
+.make-eye .make-open {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform .28s cubic-bezier(.12, 1.48, .63, 1) var(--make-lag);
+}
+.make-lid { opacity: 0; }
+.make-asleep .make-open {
+  transform: scaleY(0);
+  transition-delay: 0s;
+}
+.make-asleep .make-lid { opacity: 1; }
+.make-asleep .fig { transform: rotate(5deg); }
+.make-mirror.make-asleep .fig { transform: none; }
+
+/* 웃을 때는 몸이, 말을 되돌려 줄 때는 입이 먼저 움직여요. */
+.make-mouth {
+  transform-box: fill-box;
+  transform-origin: center top;
+}
+.make-laugh .make-mouth, .make-friend.talks .make-mouth {
+  animation: make-chatter .27s ease-in-out infinite alternate;
+}
+.make-laugh .fig { animation: make-giggle .47s ease-in-out 5; }
+@keyframes make-chatter {
+  from { transform: scale(1.18, .55); }
+  to { transform: scale(.92, 1.33); }
+}
+@keyframes make-giggle {
+  36% { transform: translateY(-6%) rotate(-8deg) scale(.92, 1.07); }
+  70% { transform: rotate(5deg) scale(1.11, .91); }
+}
+
+/* 귀와 뿔을 까딱이고 팔과 발로 인사해요. */
+.make-ear-left, .make-ear-right { transform-origin: 86px 92px; }
+.make-arm-left, .make-arm-right { transform-origin: 64px 143px; }
+.make-foot-left, .make-foot-right { transform-origin: 129px 235px; }
+.make-wag .make-ear-left, .make-wag .make-ear-right { animation: make-flap .7s ease-in-out 4 alternate; }
+.make-wag .make-ear-right { animation-delay: .21s; }
+.make-handshake .make-arm-left, .make-handshake .make-arm-right { animation: make-shake-hand .8s ease-in-out 3; }
+.make-handshake .make-arm-right { animation-delay: .25s; }
+.make-highfive .make-foot-left, .make-highfive .make-foot-right { animation: make-tap-foot .68s ease-in-out 4; }
+.make-highfive .make-arm-left, .make-highfive .make-arm-right { animation: make-flap .67s ease-in-out 4 alternate; }
+@keyframes make-flap {
+  50% { transform: rotate(-30deg) scale(1.11); }
+  90% { transform: rotate(15deg); }
+}
+@keyframes make-shake-hand {
+  36% { transform: translate(28px, 16px) rotate(-29deg); }
+  57% { transform: translate(36px, 18px) rotate(-45deg); }
+  71% { transform: translate(25px, 13px) rotate(-28deg); }
+}
+@keyframes make-tap-foot {
+  55% { transform: translate(24px, -21px) rotate(37deg); }
+  75% { transform: translate(7px, -7px) rotate(-13deg); }
+}
+.make-painted .fig { animation: make-splash .78s ease-in-out 2; }
+@keyframes make-splash {
+  32% { transform: scale(1.16, .82); }
+  64% { transform: scale(.91, 1.13); }
+}
+.make-hat {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+.make-foot-hat .make-hat {
+  transform: translate(-48px, 215px) rotate(-18deg) scale(.79);
+  animation: make-hat-flip .8s cubic-bezier(.32, .02, .34, 1) both;
+}
+@keyframes make-hat-flip {
+  from { transform: none; }
+  34% { transform: translate(-67px, -39px) rotate(-108deg); }
+  65% { transform: translate(-99px, 99px) rotate(-238deg) scale(.92); }
+  to { transform: translate(-48px, 215px) rotate(-378deg) scale(.79); }
+}
+
+@media (orientation: portrait) {
+  .room.make .pick-row {
+    padding-block: .06em;
+    font-size: clamp(20px, 6vw, 44px);
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .room.make .pick-row { font-size: clamp(17px, 2.8cqh, 24px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room.make :is(.make-friend, .make-mirror, .make-loose) *,
+  .room.make .make-peek .fig::after {
+    animation: none;
+    transition: none;
+  }
+}

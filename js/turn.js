@@ -97,16 +97,17 @@ function cue(mic, kind) {
 // 방금 한 말을 아이 목소리로 바로 되돌려줍니다. 가끔은 생쥐나 거인이 되어서
 const AS = ['me', 'me', 'mouse', 'me', 'giant', 'me', 'cave', 'me', 'robot'];
 let plays = 0;
-async function playBack(voice, { mic, momo, signal }) {
+async function playBack(voice, { mic, momo, signal, as: want }) {
   if (!voice || voice.duration > 5) return;
   if (!plays) await say('that-is-you', signal); // 처음 한 번만 "That's you! Listen!"
   mic?.set('play');
-  const as = AS[plays++ % AS.length];
+  const as = want || AS[plays % AS.length];
+  plays++;
   if (as !== 'me') momo?.act('peek').catch(() => {});
   try { await playVoice(voice, signal, as); } finally { mic?.set('rest'); }
 }
 
-// kind: ask(대답할 차례) | echo(따라 말할 차례), replay: 아이 목소리를 되돌려줄지 (무대에서는 무대가 직접)
+// kind: ask(대답할 차례) | echo(따라 말할 차례), replay: 아이 목소리를 되돌려줄지 (무대에서는 무대가 직접), as: 되돌려줄 때의 목소리(me|mouse|giant|cave|robot)
 // question: 모모가 한 말, chat: 딴 이야기를 하면 모모가 받아 줄지 (Claude 도움이 켜졌을 때 r.reply = { id, act })
 // → { by: 'voice', heard, match, text, blob, voice, changed, reply } | { by: 'tap', id } | { by: 'button' } | { by: 'auto' } | { by: 'skip' }
 //   auto: 마이크 없이 말할 시간만 준 경우, more: 대답에 덧붙인 말을 뒤에서 알아보는 중이면 그 결과(Promise)

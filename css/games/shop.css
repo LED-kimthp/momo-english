@@ -1,0 +1,120 @@
+/* 쿠키 가게의 종이 인형과 작은 몸짓 */
+.room.shop {
+  --shop-cream: #fff5dd;
+  --shop-shadow: #583856;
+}
+
+.room.shop .shop-clerk .momo {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-width: none;
+}
+
+.room.shop .shop-clerk .fig {
+  filter: drop-shadow(.4cqmin .8cqmin .55cqmin color-mix(in srgb, var(--shop-shadow) 24%, transparent));
+}
+
+.room.shop .shop-sign .fig {
+  position: relative;
+  isolation: isolate;
+}
+
+.room.shop .shop-sign .fig::before {
+  content: "";
+  position: absolute;
+  inset: -14%;
+  z-index: -1;
+  border-radius: 47% 50% 44% 52%;
+  background: var(--shop-cream);
+  box-shadow: inset .55cqmin .55cqmin #fff, .45cqmin .7cqmin 0 #e3b570, .6cqmin 1.2cqmin 1.5cqmin #58385636;
+  rotate: -8deg;
+}
+
+.room.shop .shop-sign .fig > .art {
+  scale: .78;
+}
+
+.room.shop .shop-scenery > svg {
+  filter: drop-shadow(0 .45vh .75vh #58385621);
+}
+
+.room.shop .shop-offer .fig {
+  animation: shop-offer 1.95s ease-in-out infinite;
+}
+
+.room.shop .shop-wave .fig {
+  transform-origin: 70% 88%;
+  animation: shop-wave 1s ease-in-out infinite;
+}
+
+.room.shop .shop-fold {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  transform: scaleY(.76) skewX(-5deg);
+  transition: transform .55s cubic-bezier(.2, 1.5, .5, 1);
+}
+
+.room.shop .shop-packed .shop-fold {
+  transform: scaleY(1) skewX(0);
+}
+
+.room.shop .shop-reflection {
+  pointer-events: none;
+}
+
+.room.shop .shop-reflection .fig {
+  opacity: .46;
+  transform: scaleX(-1) skewY(-7deg);
+}
+
+.room.shop .shop-reflection .art {
+  filter: saturate(.65) brightness(1.1);
+}
+
+@keyframes shop-offer {
+  0%, 65%, 100% { transform: none; }
+  22% { transform: translateY(-1.8cqmin) rotate(9deg); }
+  42% { transform: translateY(-.35cqmin) rotate(-5deg); }
+}
+
+@keyframes shop-wave {
+  0%, 100% { transform: rotate(-19deg); }
+  35% { transform: rotate(16deg); }
+  69% { transform: rotate(-13deg); }
+}
+
+@media (orientation: portrait) {
+  .room.shop .shop-scenery > svg {
+    filter: drop-shadow(0 .35vh .5vh #58385624);
+  }
+
+  .room.shop .shop-sign .fig::before {
+    inset: -10%;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .room.shop .shop-sign .fig::before {
+    inset: -8%;
+  }
+
+  .room.shop .shop-clerk .fig {
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room.shop .shop-offer .fig,
+  .room.shop .shop-wave .fig {
+    animation: none;
+  }
+
+  .room.shop .shop-fold {
+    transition: none;
+  }
+
+  .room.shop .shop-reflection .fig {
+    transform: scaleX(-1);
+  }
+}

@@ -9,6 +9,13 @@ import * as talk from './games/talk.js';
 import * as feed from './games/feed.js';
 import * as pop from './games/pop.js';
 import * as splash from './games/splash.js';
+import * as day from './games/day.js';
+import * as race from './games/race.js';
+import * as hide from './games/hide.js';
+import * as magic from './games/magic.js';
+import * as make from './games/make.js';
+import * as shop from './games/shop.js';
+import * as moves from './games/moves.js';
 import * as pals from './games/pals.js';
 import { strangers } from './name.js';
 import { badge, kids } from './crew.js';
@@ -16,7 +23,7 @@ import { book, doorFace, doorSet, rosette, scenery, ticket } from './scenery.js'
 import { askMic, missing } from './speech.js';
 import { askCamera } from './eyes.js';
 import { auto, isGo, micButton, takeTurn } from './turn.js';
-import { YESNO } from './content.js';
+import { YESNO, sentence } from './content.js';
 import { startMusic } from './music.js';
 import { findHelper, needsPass } from './helper.js';
 import { passScreen } from './door.js';
@@ -29,20 +36,28 @@ const ROOMS = {
   feed: { play: feed.play, color: '#FFB3CF' },
   pop: { play: pop.play, color: '#BFE9FF' },
   splash: { play: splash.play, color: '#C9F3FA' },
+  day: { play: day.play, color: '#FFE3A8' },
+  race: { play: race.play, color: '#BFE9FF' },
+  hide: { play: hide.play, color: '#4B4F9E' },
+  magic: { play: magic.play, color: '#8E7BE0' },
+  make: { play: make.play, color: '#FFD0A6' },
+  shop: { play: shop.play, color: '#FFD9E6' },
+  moves: { play: moves.play, color: '#3F3B7A' },
   stickers: { play: stickers.play, color: '#A5E3F7' },
   pals: { play: pals.play, color: '#3CC9A7' },
   home: { play: home, color: '#7FD4F2' },
 };
 
-// 큰 화면 놀이: 놀이 몇 가지를 손대지 않고 이어서 합니다. 첫 놀이는 매번 바뀝니다.
-const LIST = ['say', 'feed', 'talk', 'pop', 'splash'];
+// 큰 화면 놀이: 놀이 몇 가지를 손대지 않고 이어서 합니다. 덜 해 본 놀이부터, 비슷한 것이 붙지 않게 섞은 차례로 갑니다.
+const LIST = ['say', 'magic', 'feed', 'race', 'talk', 'hide', 'pop', 'shop', 'splash', 'make', 'day', 'moves'];
 let show = null; // { list, at }
 const ENCORES = 2; // 말로 이어서 놀 수 있는 횟수. 그다음에는 모모도 지쳐서 쉽니다
 let encores = 0;
 function newShow() {
   const k = state.show++ % LIST.length;
   save();
-  show = { list: [...LIST.slice(k), ...LIST.slice(0, k)].slice(0, state.set.games), at: 0 };
+  const list = [...LIST.slice(k), ...LIST.slice(0, k)].sort((a, b) => state.plays[a] - state.plays[b]);
+  show = { list: list.slice(0, state.set.games), more: list.slice(state.set.games), at: 0, asked: -1 };
 }
 
 const newcomers = () => state.duo && (!kids().length || strangers().length > 0); // 이름이나 동물 친구를 아직 모를 때
@@ -142,19 +157,15 @@ const garland = (text) => h('span', { 'aria-hidden': 'true', html: '<svg class="
 
 async function home(root, { signal }) {
   const momo = createMomo(signal);
-  const door = (name, title, inside) => {
-    const el = h('button', { class: `door ${name}`, 'data-go': name },
-      h('span', { class: 'arch' }, // 작은 극장: 안쪽 무대, 인형, 양쪽으로 걷히는 막, 앞면
-        h('span', { class: 'well' }, h('span', { class: 'set', html: doorSet(name) }), h('span', { class: 'inside' }, inside), h('span', { class: 'leaf' }, h('i')), h('span', { class: 'leaf two' }, h('i'))),
-        h('span', { class: 'face', html: doorFace(name) })),
-      h('span', { class: 'sign' }, title));
+  const door = (name, i) => {
+    const el = h('button', { class: `door ${name}`, 'data-go': name, style: { '--i': i } }, arch(name), h('span', { class: 'sign' }, DOORS[name][0]));
     el.addEventListener('click', async () => {
       if (root.dataset.leaving) return;
       if (show && show.list[show.at] !== name) show = null; // 직접 고르면 고른 놀이만
       root.dataset.leaving = '1';
       fx('whoosh');
       el.classList.add('opened');
-      const line = say(name === 'splash' ? 'together' : `go-${name}`, signal).catch(() => {});
+      const line = say(`play-${name}`, signal).catch(() => {});
       await Promise.all([line, wait(420, signal).catch(() => {})]);
       if (signal.aborted) return; // 그사이 어른이 멈췄음
       go(newcomers() ? 'pals' : name, el.firstElementChild); // 동물 친구를 고르다 나갔으면 이어서 고릅니다
@@ -181,17 +192,13 @@ async function home(root, { signal }) {
     ...(team.length ? [h('div', { class: 'crew house' }, team.map(badge))] : []), // append는 false도 글자로 적습니다
     h('div', { class: 'yard' },
       h('div', { class: 'doors' },
-        door('say', '따라 말해요', [art('parrot'), art('musical-notes', 'mini')]),
-        door('talk', '묻고 답해요', h('span', { class: 'qa', lang: 'en' }, h('b', {}, '?'), h('b', {}, '!'))),
-        door('feed', '냠냠 먹여요', [art('red-apple'), art('cookie', 'mini')]),
-        door('pop', '풍선 팡팡', art('balloon')),
-        door('splash', '방울 톡톡', art('fish'))),
+        Object.keys(DOORS).map(door)),
       h('div', { class: 'front' }, momo.el,
         h('button', { class: 'book', onclick: (e) => { fx('tap'); go('stickers', e.currentTarget); } },
           h('span', { class: 'fan', html: book }, (n ? state.stickers.slice(-3).map((s) => art(stickers.artOf(s.id))) : [art('star')])),
           h('span', { class: 'sign' }, `스티커 나라 ${n}`)))));
   momo.el.addEventListener('click', () => { momo.act('jump').catch(() => {}); fx('boing'); });
-  preload(['go-say', 'go-talk', 'go-feed', 'go-pop', 'together', 'go-stickers']);
+  preload(auto() && show ? ['q-play', ...show.list, ...show.more.slice(0, 1)].map((n) => (n === 'q-play' ? n : `play-${n}`)) : ['go-stickers']);
 
   if (show) for (const n of show.list.slice(0, show.at)) root.querySelector(`.door.${n}`).append(h('span', { class: 'did' }, art('star')));
   if (!started) {
@@ -206,6 +213,7 @@ async function home(root, { signal }) {
   if (missing()) root.append(h('p', { class: 'mic-note' }, '마이크가 없어서 말할 시간만 드려요. 마이크를 꽂고 새로고침하면 말을 알아들어요.'));
   if (show && show.at < show.list.length) {
     await wait(missing() && show.at === 0 ? 4000 : 1100, signal);
+    if (!missing() && show.more.length && show.asked !== show.at) await which(root, momo, signal);
     root.querySelector(`.door.${show.list[show.at]}`).click();
     return;
   }
@@ -229,6 +237,51 @@ async function home(root, { signal }) {
   more.addEventListener('click', () => { encores = 0; newShow(); fx('star'); go('home'); });
   addEventListener('keydown', (e) => { if (isGo(e)) { e.preventDefault(); more.click(); } }, { signal });
   root.append(more);
+}
+// 작은 극장: 안쪽 무대, 인형, 양쪽으로 걷히는 막, 앞면
+const DOORS = { // 이름: 간판, 안에 선 인형
+  say: ['따라 말해요', () => [art('parrot'), art('musical-notes', 'mini')]],
+  talk: ['묻고 답해요', () => h('span', { class: 'qa', lang: 'en' }, h('b', {}, '?'), h('b', {}, '!'))],
+  feed: ['냠냠 먹여요', () => [art('red-apple'), art('cookie', 'mini')]],
+  pop: ['풍선 팡팡', () => art('balloon')],
+  splash: ['방울 톡톡', () => art('fish')],
+  magic: ['마법 뿅', () => art('magic-wand')],
+  day: ['하루 놀이', () => art('teddy-bear')],
+  race: ['부릉부릉', () => art('automobile')],
+  hide: ['꼭꼭 숨어라', () => art('see-no-evil-monkey')],
+  make: ['괴물 친구', () => art('octopus')],
+  shop: ['가게 놀이', () => art('shopping-cart')],
+  moves: ['흔들흔들', () => art('kangaroo')],
+};
+const arch = (name) => h('span', { class: 'arch' },
+  h('span', { class: 'well' }, h('span', { class: 'set', html: doorSet(name) }), h('span', { class: 'inside' }, DOORS[name][1]()), h('span', { class: 'leaf' }, h('i')), h('span', { class: 'leaf two' }, h('i'))),
+  h('span', { class: 'face', html: doorFace(name) }));
+
+// "What do you want to play?" 두 문 가운데 아이가 말한 놀이로 갑니다. 조용하면 차례대로 갑니다
+async function which(root, momo, signal) {
+  show.asked = show.at;
+  const mic = micButton(), team = kids(), kid = team[show.at % (team.length || 1)];
+  const two = [show.list[show.at], show.more[0]].map((name) => { const s = sentence(`play-${name}`); return { name, s, el: h('button', { class: `door ${name}` }, arch(name), h('span', { class: 'sign', lang: 'en' }, s.en)) }; });
+  const box = h('div', { class: 'encore which' }, h('p', { class: 'line', lang: 'en' }, 'What do you want to play?'), h('div', { class: 'pair' }, two.map((x) => x.el)), mic.el);
+  const light = (i) => { two.forEach((x, k) => { x.el.classList.toggle('lit', k === i); x.el.classList.toggle('opened', k === i); }); if (i >= 0) bump(two[i].el, 'hop'); };
+  root.append(box);
+  if (kid) box.append(h('div', { class: 'asks' }, badge(kid)));
+  let name = null, pulse = 0;
+  const beat = setInterval(() => { if (document.body.classList.contains('hearing')) light(++pulse % 2); }, 1200);
+  try {
+    for (let i = 0, prompt = ['q-play', two[0].s.id, two[1].s.id]; i < 2 && !name; i++, prompt = [two[0].s.id, two[1].s.id, 'your-turn']) {
+      const r = await takeTurn({ kind: 'ask', mic, momo, answers: two.map((x) => ({ ...x.s.key, id: x.name, say: x.s.en })), choices: two.map((x) => ({ id: x.name, el: x.el })), prompt, signal, question: 'What do you want to play?', onPlay: (id) => { const k = two.findIndex((x) => x.s.id === id); if (k >= 0) light(k); } });
+      name = r.by === 'tap' ? r.id : r.match?.id ?? (r.blob || r.heard ? two[pulse % 2].name : null); // 못 알아들었으면 말할 때 열려 있던 문으로
+    }
+  } finally { clearInterval(beat); }
+  light(two.findIndex((x) => x.name === (name || two[0].name)));
+  if (name) fx('star');
+  await wait(500, signal);
+  box.remove();
+  if (name === two[1].name) { // 고르지 않은 놀이는 다음 차례로 미룹니다
+    show.more.splice(0, 1, show.list[show.at]);
+    show.list[show.at] = name;
+  } else show.more.push(show.more.shift());
 }
 // "Again?" 손대지 않고 말로 대답합니다. 조용하면 그만 놉니다
 async function oneMore(root, momo, signal) {

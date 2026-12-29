@@ -1,5 +1,6 @@
 // 앱에 나오는 모든 낱말과 말. 음성 파일 이름(clip id)도 여기서 정해집니다.
 // 낱말을 더하거나 바꾼 뒤에는 tools/voice.py 로 음성을 다시 만드세요.
+import { SAYS, TELLS } from './plays.js';
 
 const a = (w) => (/^[aeiou]/.test(w) ? `an ${w}` : `a ${w}`);
 
@@ -243,6 +244,7 @@ export const LINES = {
   'q-likecolor': 'What color do you like?',
   'q-where': 'Now you hide! Where are you?',
   'found-you': 'There you are! Peekaboo!',
+  ...TELLS,
 };
 
 // 따라 말할 문장 ----------------------------------------------------------
@@ -266,6 +268,7 @@ export const SENTENCES = [
   ...COLORS.map((c) => doLine(`pop-${c.id}`, 'balloon', `Pop the ${c.id} balloons!`, `${c.ko} 풍선을 터뜨려요!`, { ...c, en: c.id })),
   ...LETTERS.map((l) => doLine(`pop-l-${l.id}`, l.art, `Pop the letter ${l.L}!`, `${l.L} 글자를 터뜨려요!`, { en: 'letter', hear: ['later', 'ladder', 'better', 'lettuce', 'let her', l.L] })),
   doLine('go-pop', 'balloon', LINES['go-pop'], '팡, 팡, 풍선!', { en: 'pop', hear: ['balloon', 'balloons', 'pup', 'pub', 'hop', 'up', 'papa', 'pap', 'top'] }),
+  ...SAYS.map(([id, art, en, ko, key, hear]) => doLine(id, art, en, ko, { en: key, hear })),
   doLine('here-you-are', 'wrapped-gift', LINES['here-you-are'], '여기 있어요!', { en: 'here', hear: ['hear', 'you are', 'hair', 'he', 'ear', 'hi', 'here you go'] }),
   ...WORDS.map(itsLine), ...byTheme('food').map(wantLine), ...COUNTABLE.flatMap((w) => [1, 2, 3, 4, 5].map((n) => countLine(w, n))),
   ...COLORS.map((c) => colorLine(COLORED.find((x) => x[1] === c.id))), ...SOUNDS.map(cryLine), ...ASKS.map(askLine),
@@ -357,5 +360,6 @@ export function clips() {
     add(`ans-${q.id}`, q.a);
   }
   for (const [id, text] of Object.entries(LINES)) add(id, text);
+  for (const [id, , en] of SAYS) add(id, en);
   return out;
 }
