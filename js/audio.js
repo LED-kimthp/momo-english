@@ -51,45 +51,116 @@ export const preload = (ids) => ids.forEach((id) => load(id).catch(() => {}));
 
 export function hush() { now?.(); }
 
-function mouth(on) {
-  if (!on) { levels.forEach((f) => f(0)); return; }
+function mouth(playing) {
   const buf = new Uint8Array(meter.fftSize);
+  let frame;
   const tick = () => {
-    if (!now) { levels.forEach((f) => f(0)); return; }
+    if (now !== playing) return;
     meter.getByteTimeDomainData(buf);
     let sum = 0;
     for (const v of buf) sum += ((v - 128) / 128) ** 2;
     const v = Math.min(1, Math.sqrt(sum / buf.length) * 4.5);
     levels.forEach((f) => f(v));
-    requestAnimationFrame(tick);
+    if (now === playing) frame = requestAnimationFrame(tick);
   };
-  tick();
+  frame = requestAnimationFrame(tick);
+  return () => { cancelAnimationFrame(frame); levels.forEach((f) => f(0)); };
 }
 
-function playBuffer(buffer, signal, lips) {
+const voiceRate = (as) => as === 'mouse' ? 1.45 : as === 'giant' ? 0.72 : 1;
+const echoes = [[0.17, 0.28], [0.34, 0.14]];
+const voiceDuration = (buffer, as) => buffer.duration / voiceRate(as) + (as === 'cave' ? echoes.at(-1)[0] : 0);
+
+function voiceGain(buffer) {
+  let peak = 0, sum = 0;
+  for (let i = 0; i < buffer.numberOfChannels; i++) {
+    for (const v of buffer.getChannelData(i)) {
+      peak = Math.max(peak, Math.abs(v));
+      sum += v * v;
+    }
+  }
+  const rms = Math.sqrt(sum / (buffer.length * buffer.numberOfChannels));
+  // 작은 말은 살리고, 메아리가 겹쳐도 갑자기 커지지 않게 합니다.
+  return peak ? Math.min(3, 0.10 / rms, 0.32 / peak) : 1;
+}
+
+function playBuffer(buffer, signal, lips, as) {
   return new Promise((ok, no) => {
     if (signal?.aborted) return no(aborted());
     hush();
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    src.connect(voiceBus);
+    const duration = voiceDuration(buffer, as);
+    const taps = as === 'cave' ? [[0, 1], ...echoes] : [[0, 1]];
+    const nodes = [], sources = [];
+    let output = voiceBus, envelope, gain, robot, timer, shutMouth;
+    if (as !== undefined) {
+      output = ctx.createGain();
+      envelope = output.gain;
+      gain = voiceGain(buffer);
+      nodes.push(output);
+      output.connect(voiceBus);
+    }
+    if (as === 'robot') {
+      const mod = ctx.createGain(), depth = ctx.createGain();
+      robot = ctx.createOscillator();
+      robot.frequency.value = 38;
+      mod.gain.value = 0.55;
+      depth.gain.value = 0.45;
+      robot.connect(depth).connect(mod.gain);
+      mod.connect(output);
+      output = mod;
+      nodes.push(robot, depth, mod);
+    }
+    for (const [delay, volume] of taps) {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.playbackRate.value = voiceRate(as);
+      if (delay) {
+        const echo = ctx.createGain();
+        echo.gain.value = volume;
+        src.connect(echo).connect(output);
+        nodes.push(echo);
+      } else src.connect(output);
+      nodes.push(src);
+      sources.push({ src, delay });
+    }
+    const last = sources.at(-1).src;
     const end = () => {
       if (now !== end) return;
       now = null;
-      talk(false);
-      try { src.stop(); } catch { /* 이미 끝남 */ }
+      clearTimeout(timer);
+      last.onended = null;
       signal?.removeEventListener('abort', end);
+      for (const { src } of sources) { try { src.stop(); } catch { /* 이미 끝남 */ } }
+      try { robot?.stop(); } catch { /* 이미 끝남 */ }
+      nodes.forEach((node) => node.disconnect());
+      shutMouth?.();
+      talk(false);
       signal?.aborted ? no(aborted()) : ok();
     };
     now = end;
     talk(true);
-    src.onended = end;
+    if (now !== end || signal?.aborted) return end();
+    last.onended = end;
     // 소리 장치가 멈춰 있어도 놀이가 멈추지 않게
-    setTimeout(end, buffer.duration * 1000 + 700);
+    timer = setTimeout(end, duration * 1000 + 700);
     signal?.addEventListener('abort', end, { once: true });
-    src.start();
-    if (lips) mouth(true);
+    const at = ctx.currentTime;
+    try {
+      if (envelope) {
+        envelope.setValueAtTime(0, at);
+        envelope.linearRampToValueAtTime(gain, at + Math.min(0.012, duration / 3));
+        envelope.setValueAtTime(gain, at + duration - Math.min(0.025, duration / 3));
+        envelope.linearRampToValueAtTime(0, at + duration);
+      }
+      robot?.start(at);
+      for (const { src, delay } of sources) src.start(at + delay);
+      if (lips) shutMouth = mouth(end);
+    } catch (error) { no(error); end(); }
   });
+}
+
+export function playVoice(buffer, signal, as = 'me') {
+  return playBuffer(buffer, signal, false, as);
 }
 
 function robot(text, signal) { // 음성 파일을 못 읽을 때만 기기의 목소리를 씁니다
@@ -146,13 +217,13 @@ export function callName(name, signal, ask = false) {
 // say('w-cat', signal) 또는 say(['yes-1', 'its-cat'], signal)
 // onPlay(id, 초): 소리가 나기 시작할 때
 export const textOf = (ids) => [ids].flat().map((id) => TEXT.get(id)).filter(Boolean).join(' ');
-export async function say(ids, signal, onPlay) {
+export async function say(ids, signal, onPlay, as) {
   for (const id of [ids].flat()) {
     let buffer = null;
     try { buffer = await load(id); } catch { /* 아래에서 대신 말함 */ }
     if (signal?.aborted) throw aborted();
-    onPlay?.(id, buffer?.duration || 1.5);
-    if (buffer) await playBuffer(buffer, signal, !id.startsWith('ask-'));
+    onPlay?.(id, buffer ? voiceDuration(buffer, as) : 1.5);
+    if (buffer) await playBuffer(buffer, signal, !id.startsWith('ask-'), as);
     else await robot(TEXT.get(id), signal);
   }
 }

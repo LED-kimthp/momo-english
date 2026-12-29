@@ -16,12 +16,14 @@ const HEAR_LIMIT = 8000; // 음성 인식을 듣는 최대 시간
 const STOP_GRACE = 900; // 듣기를 멈춘 뒤 결과를 기다리는 시간
 const RECORD_PAUSE = 750; // 녹음 중 말소리 뒤 조용한 시간
 const RECORD_LIMIT = 6000; // 녹음하는 최대 시간
+const VOICE_WAIT = 200; // 녹음을 멈춘 뒤 소리를 꺼내는 최대 시간
 
 const SR = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 const canRecord = () => !!(navigator.mediaDevices?.getUserMedia && globalThis.MediaRecorder);
 let srBroken = false;
 let micDenied = false;
 let noMic = false;
+let keepFailed = false, keepSilent = 0;
 
 export function mode() {
   if (state.set.mic === 'off' || micDenied) return 'none';
@@ -31,6 +33,15 @@ export function mode() {
 export const denied = () => micDenied;
 export const missing = () => noMic;
 export function retryMic() { micDenied = false; srBroken = false; noMic = false; }
+
+export function canKeep() {
+  if (keepFailed || keepSilent >= 2 || mode() !== 'hear' || !canRecord()) return false;
+  if (!globalThis.AudioContext && !globalThis.webkitAudioContext) return false;
+  const { userAgent = '', userAgentData, maxTouchPoints } = navigator;
+  const device = `${userAgent} ${userAgentData?.platform || ''}`;
+  // iPad는 데스크톱 사이트에서 Mac으로 보일 수 있습니다.
+  return !/Android|iPhone|iPad|iPod/i.test(device) && !(/Mac/i.test(device) && maxTouchPoints > 1);
+}
 
 // 큰 화면 놀이를 시작할 때 어른이 있는 동안 허용을 받고, 마이크가 있는지도 봅니다
 export async function askMic() {
@@ -44,20 +55,23 @@ export async function askMic() {
   }
 }
 
-// → { heard, match, text, blob, changed }  changed: 듣는 방식이 바뀌었으니 다시 물어봐 주세요
+// → { heard, match, text, blob, voice, changed }  changed: 듣는 방식이 바뀌었으니 다시 물어봐 주세요
 // onText(글): 듣는 동안 받아 적은 말, enough(글들): 이만하면 다 말한 것인지 (문장을 기다릴 때)
 // lang: 아이 이름을 들을 때만 ko-KR
-export async function listen({ answers = [], signal, onLevel, onText, enough, lang = 'en-US' } = {}) {
+export async function listen({ answers = [], signal, onLevel, onText, enough, lang = 'en-US', keep = false } = {}) {
   const how = mode();
   route('play-and-record');
   try {
-    if (how === 'hear') return await recognize(answers, signal, onText, enough, lang);
+    if (how === 'hear') {
+      if (keep && canKeep() && !signal?.aborted) return await recognizeAndKeep(answers, signal, onText, enough, lang, onLevel);
+      return { ...await recognize(answers, signal, onText, enough, lang), voice: null };
+    }
     if (how === 'echo') return await record(signal, onLevel);
-    return { heard: false, match: null, changed: true };
+    return { heard: false, match: null, voice: null, changed: true };
   } finally { route('playback'); }
 }
 
-function recognize(answers, signal, onText, enough, lang) {
+function recognize(answers, signal, onText, enough, lang, recording) {
   return new Promise((resolve) => {
     const r = new SR();
     r.lang = lang;
@@ -72,6 +86,7 @@ function recognize(answers, signal, onText, enough, lang) {
       clearTimeout(limit); clearTimeout(silence); clearTimeout(settle); clearTimeout(kill);
       signal?.removeEventListener('abort', abort);
       try { r.abort(); } catch { /* 이미 끝남 */ }
+      if (!signal?.aborted && !extra.changed && !extra.keepConflict) recording?.finish();
       resolve({ heard, match: last, text, guesses, ...extra });
     };
     const abort = () => done();
@@ -79,6 +94,7 @@ function recognize(answers, signal, onText, enough, lang) {
       clearTimeout(limit); clearTimeout(silence); clearTimeout(settle);
       kill = setTimeout(done, STOP_GRACE);
       try { r.stop(); } catch { done(); }
+      if (!signal?.aborted) recording?.finish();
     };
     const limit = setTimeout(stop, HEAR_LIMIT);
     if (signal?.aborted) return done();
@@ -118,62 +134,217 @@ function recognize(answers, signal, onText, enough, lang) {
       }
     };
     r.onnomatch = () => { if (!over) heard = true; };
+    r.onspeechend = () => { if (!over) recording?.finish(); };
     r.onerror = (e) => {
       if (over) return;
       if (e.error === 'not-allowed') { micDenied = true; done({ changed: true }); }
+      else if (e.error === 'audio-capture' && recording?.active()) done({ keepConflict: true });
       else if (['service-not-allowed', 'network', 'language-not-supported', 'audio-capture'].includes(e.error)) { srBroken = true; done({ changed: true }); }
       else done(); // no-speech, aborted
     };
     r.onend = () => done();
     try { r.start(); } catch { srBroken = true; done({ changed: true }); }
+    if (!over) recording?.start();
   });
 }
 
-async function record(signal, onLevel) {
-  let stream;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-  } catch {
-    micDenied = true;
-    return { heard: false, match: null, changed: true };
-  }
+const stopMic = (stream) => stream.getTracks().forEach((t) => t.stop());
+
+function openMic(signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return resolve(null);
+    const stop = () => resolve(null);
+    signal?.addEventListener('abort', stop, { once: true });
+    Promise.resolve().then(() => {
+      if (signal?.aborted) return null;
+      return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    }).then((stream) => {
+      signal?.removeEventListener('abort', stop);
+      if (signal?.aborted) { if (stream) stopMic(stream); resolve(null); }
+      else resolve(stream);
+    }, (error) => {
+      signal?.removeEventListener('abort', stop);
+      reject(error);
+    });
+  });
+}
+
+function capture(stream, onLevel, onFrame) {
   const ctx = context();
-  let rec;
-  try { rec = new MediaRecorder(stream); rec.start(); } catch {
-    micDenied = true;
-    stream.getTracks().forEach((t) => t.stop());
-    return { heard: false, match: null, changed: true };
-  }
-  const src = ctx.createMediaStreamSource(stream);
-  const an = ctx.createAnalyser();
-  an.fftSize = 1024;
-  src.connect(an);
   const parts = [];
-  rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
-  const buf = new Float32Array(an.fftSize);
-  const t0 = performance.now();
-  let floor = 0.01, loudMs = 0, voicedAt = 0, prev = t0;
-  await new Promise((ok) => {
-    const tick = () => {
-      if (signal?.aborted) return ok();
-      an.getFloatTimeDomainData(buf);
-      const v = Math.sqrt(buf.reduce((s, x) => s + x * x, 0) / buf.length);
+  let rec, src, an, tick, ended = false, settle;
+  const result = new Promise((resolve) => { settle = resolve; });
+  const stop = () => {
+    if (ended) return;
+    ended = true;
+    clearInterval(tick);
+    src?.disconnect(); an?.disconnect();
+    try { if (rec && rec.state !== 'inactive') rec.stop(); } catch { /* 이미 끝남 */ }
+    stopMic(stream);
+  };
+  const finish = (blob) => {
+    if (rec) rec.onstop = rec.onerror = rec.ondataavailable = null;
+    parts.length = 0;
+    settle(blob);
+  };
+  const discard = () => { stop(); finish(null); };
+  try {
+    rec = new MediaRecorder(stream);
+    if (onLevel || onFrame) {
+      src = ctx.createMediaStreamSource(stream);
+      an = ctx.createAnalyser();
+      an.fftSize = 1024;
+      src.connect(an);
+    }
+    rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+    rec.onstop = () => {
+      if (!ended) return discard();
+      finish(parts.length ? new Blob(parts, { type: rec.mimeType }) : null);
+    };
+    rec.onerror = discard;
+    rec.start();
+    if (an) {
+      const buf = new Float32Array(an.fftSize);
+      tick = setInterval(() => {
+        an.getFloatTimeDomainData(buf);
+        const v = Math.sqrt(buf.reduce((s, x) => s + x * x, 0) / buf.length);
+        onFrame?.(v);
+        onLevel?.(Math.min(1, v * 9));
+      }, 40);
+    }
+  } catch (e) { discard(); throw e; }
+  return { ctx, result, stop, discard, active: () => !ended };
+}
+
+function trimSpeech(ctx, buffer) {
+  // 짧게 나눠 말소리가 있는 첫 구간과 마지막 구간을 찾습니다.
+  const { length, sampleRate, numberOfChannels } = buffer;
+  const step = Math.ceil(sampleRate * 0.02);
+  const rms = new Float32Array(Math.ceil(length / step));
+  const channels = Array.from({ length: numberOfChannels }, (_, i) => buffer.getChannelData(i));
+  let peak = 0;
+  for (let i = 0; i < rms.length; i++) {
+    const start = i * step, end = Math.min(length, start + step);
+    for (const data of channels) {
+      let sum = 0;
+      for (let j = start; j < end; j++) sum += data[j] ** 2;
+      rms[i] = Math.max(rms[i], Math.sqrt(sum / (end - start)));
+    }
+    peak = Math.max(peak, rms[i]);
+  }
+  const threshold = Math.max(0.003, Math.min(0.018, peak * 0.12));
+  const first = rms.findIndex((v) => v >= threshold);
+  if (first < 0) return null;
+  const last = rms.findLastIndex((v) => v >= threshold);
+  const pad = Math.ceil(sampleRate * 0.12);
+  const start = Math.max(0, first * step - pad), end = Math.min(length, (last + 1) * step + pad);
+  if (start === 0 && end === length) return buffer;
+  const trimmed = ctx.createBuffer(numberOfChannels, end - start, sampleRate);
+  channels.forEach((data, i) => trimmed.copyToChannel(data.subarray(start, end), i));
+  return trimmed;
+}
+
+function finishRecording(mic, signal, trim) {
+  return new Promise((resolve) => {
+    const deadline = performance.now() + VOICE_WAIT;
+    let blob = null, over = false;
+    const end = (voice, decoded = false) => {
+      if (over) return;
+      over = true;
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
+      mic.discard();
+      resolve({ blob, voice, decoded });
+    };
+    const cancel = () => { blob = null; end(null); };
+    const timer = setTimeout(() => end(null), VOICE_WAIT);
+    if (signal?.aborted) return cancel();
+    signal?.addEventListener('abort', cancel, { once: true });
+    mic.stop();
+    mic.result.then(async (data) => {
+      if (over || !data) return end(null);
+      blob = data;
+      const bytes = await blob.arrayBuffer();
+      if (over || performance.now() >= deadline) return end(null);
+      const buffer = await mic.ctx.decodeAudioData(bytes);
+      if (over || performance.now() >= deadline) return end(null);
+      const voice = trim ? trimSpeech(mic.ctx, buffer) : buffer;
+      if (performance.now() >= deadline) return end(null);
+      end(voice, true);
+    }).catch(() => end(null));
+  });
+}
+
+async function recognizeAndKeep(answers, signal, onText, enough, lang, onLevel) {
+  const ac = new AbortController();
+  let mic, saved, opening = false, tookPart = false;
+  const cancel = () => { ac.abort(); mic?.discard(); };
+  const finish = () => {
+    if (saved || ac.signal.aborted) return;
+    if (!mic) { if (opening) keepFailed = true; cancel(); return; } // 늦게 열린 마이크를 기다리지 않습니다.
+    tookPart = mic.active();
+    saved = finishRecording(mic, ac.signal, true);
+  };
+  const start = () => {
+    opening = true;
+    openMic(ac.signal).then((stream) => {
+      if (!stream) return;
+      if (ac.signal.aborted) return stopMic(stream);
+      mic = capture(stream, onLevel);
+    }).catch(() => { if (!ac.signal.aborted) keepFailed = true; }).finally(() => { opening = false; });
+  };
+  const active = () => opening || mic?.active() || tookPart;
+  signal?.addEventListener('abort', cancel, { once: true });
+  try {
+    const r = await recognize(answers, signal, onText, enough, lang, { start, finish, active });
+    if (r.keepConflict) {
+      keepFailed = true;
+      cancel();
+      // 마이크가 부딪히면 같은 차례에 음성 인식만 다시 켭니다.
+      return { ...await recognize(answers, signal, onText, enough, lang), voice: null };
+    }
+    if (r.changed) return { ...r, voice: null };
+    if (tookPart && !signal?.aborted) keepSilent = r.heard ? 0 : keepSilent + 1;
+    const recording = await saved;
+    if (recording && !recording.decoded && !signal?.aborted) keepFailed = true;
+    return { ...r, voice: signal?.aborted ? null : recording?.voice ?? null };
+  } finally {
+    signal?.removeEventListener('abort', cancel);
+    cancel();
+  }
+}
+
+async function record(signal, onLevel) {
+  const empty = { heard: false, match: null, blob: null, voice: null };
+  let mic;
+  try {
+    const stream = await openMic(signal);
+    if (!stream) return empty;
+    if (signal?.aborted) { stopMic(stream); return empty; }
+    const t0 = performance.now();
+    let floor = 0.01, loudMs = 0, voicedAt = 0, prev = t0, stop;
+    const quiet = new Promise((resolve) => { stop = resolve; });
+    mic = capture(stream, onLevel, (v) => {
       const t = performance.now();
       if (t - t0 < 250) floor = Math.max(floor, Math.min(v, 0.04));
       else if (v > Math.max(0.018, floor * 2.2)) { loudMs += t - prev; voicedAt = t; }
       prev = t;
-      onLevel?.(Math.min(1, v * 9));
-      const heard = loudMs > 140;
-      if ((heard && t - voicedAt >= RECORD_PAUSE) || t - t0 >= RECORD_LIMIT) return ok();
-      setTimeout(tick, 40);
-    };
-    tick();
-  });
-  const stopped = new Promise((ok) => { rec.onstop = ok; });
-  rec.stop();
-  await stopped;
-  stream.getTracks().forEach((t) => t.stop());
-  src.disconnect();
-  const heard = loudMs > 140;
-  return { heard, match: null, blob: heard ? new Blob(parts, { type: rec.mimeType }) : null };
+      if (loudMs > 140 && t - voicedAt >= RECORD_PAUSE) stop();
+    });
+    const limit = setTimeout(stop, RECORD_LIMIT);
+    signal?.addEventListener('abort', stop, { once: true });
+    try { await Promise.race([quiet, mic.result]); } finally {
+      clearTimeout(limit);
+      signal?.removeEventListener('abort', stop);
+    }
+    if (signal?.aborted) return empty;
+    if (!mic.active()) throw new Error('녹음이 멈췄어요');
+    if (loudMs <= 140) return empty;
+    const { blob, voice } = await finishRecording(mic, signal, false);
+    return signal?.aborted ? empty : { ...empty, heard: true, blob, voice };
+  } catch {
+    if (signal?.aborted) return empty;
+    micDenied = true;
+    return { ...empty, changed: true };
+  } finally { mic?.discard(); }
 }
