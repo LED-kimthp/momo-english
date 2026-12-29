@@ -5,7 +5,7 @@
 import { h, topBar, bump, picture, wait } from '../ui.js';
 import { SCENES } from '../content.js';
 import { state, save, practice, tried } from '../store.js';
-import { say, playBlob, preload, fx, textOf } from '../audio.js';
+import { say, preload, fx, textOf } from '../audio.js';
 import { again, praise } from '../today.js';
 import { askOn, converse } from '../chat.js';
 import { encore, keepLine, recall } from '../encore.js';
@@ -62,7 +62,7 @@ export async function play(root, { signal, home, finish }) {
     let misses = 0, chats = 0;
     for (;;) {
       line.clear();
-      const r = await takeTurn({ mic, momo, answers: target(s), choices: [{ id: 'replay', el: pic }], prompt, again: s.id, skip, signal,
+      const r = await takeTurn({ kind: 'echo', mic, momo, answers: target(s), choices: [{ id: 'replay', el: pic }], prompt, again: s.id, skip, signal,
         onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99), question: s.en, chat: chats < 1 });
       if (r.by === 'tap') { prompt = [s.id]; continue; }
       if (r.changed) { prompt = ['your-turn']; continue; }
@@ -83,7 +83,7 @@ export async function play(root, { signal, home, finish }) {
         continue;
       }
       if (r.by === 'button' || r.by === 'auto' || r.blob || r.match || all) {
-        if (r.blob) { await say('that-is-you', signal); await playBlob(r.blob, signal); await say(s.id, signal, line.sing); }
+        if (r.blob) await say(s.id, signal, line.sing);
         line.full();
         fx('star');
         bar.add();

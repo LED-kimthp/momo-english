@@ -1111,3 +1111,30 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .encore::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--u) * 2.5) calc(var(--u) * 3) calc(var(--u) * 2.5) var(--board); background: radial-gradient(circle at 0 0, #FFF3C4 34%, transparent 34.2%), radial-gradient(circle at 0 0, #FFE88F 66%, transparent 66.2%), var(--sun); border-radius: calc(var(--u) * 3); box-shadow: var(--lift-3), var(--edge); animation: arrive .5s cubic-bezier(.3, 1.3, .5, 1); }
 .encore .line { padding: .1em .7em; font-size: clamp(40px, calc(var(--u) * 10), 190px); line-height: 1.2; animation: arrive .5s cubic-bezier(.3, 1.6, .5, 1); }
 @media (orientation: portrait) { .encore, .encore::before { --board: calc(var(--u) * 2.5); } .encore { padding-bottom: calc(var(--u) * 26); } .encore::before { bottom: calc(var(--u) * 28); } }
+
+/* 지금 무엇을 하는 차례인지: 노란 종이와 물음표는 모모가 묻는 말, 하늘색 종이와 앵무새는 따라 할 말 */
+.cue { position: absolute; z-index: 3; left: calc(var(--u) * -6.6); top: calc(var(--u) * -3.8); width: calc(var(--u) * 9.5); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50% 47% 52% 48% / 48% 52% 47% 53%; border: calc(var(--u) * .55) solid var(--paper); box-shadow: var(--lift-2); font-style: normal; pointer-events: none; animation: cue-in .5s cubic-bezier(.3, 1.8, .5, 1) both; }
+.cue.ask { background: #FF822D; }
+.cue.ask b { font: 400 calc(var(--u) * 8) / 1 var(--kr); color: #fff; animation: wonder .8s ease-in-out infinite alternate; }
+.cue.echo { background: #1E9BF0; }
+.cue.echo .art { width: 84%; height: auto; margin: 0; animation: parrot 1s ease-in-out infinite; }
+.bubble:has(> .cue.ask) { --paper: #FFF0B8; }
+.bubble:has(> .cue.echo), .card:has(> .cue.echo) .pic { --paper: #D4EEFF; }
+.bubble > .cue { --paper: #FFFFFF; }
+.card { position: relative; }
+.scene.say .cue { left: max(calc(var(--u) * -1), calc(50% - var(--u) * 21)); top: calc(var(--u) * 1); }
+@keyframes cue-in { from { transform: scale(0) rotate(-50deg); } }
+@keyframes parrot { 0%, 60%, 100% { transform: none; } 20% { transform: translateY(-8%) rotate(-9deg); } 40% { transform: translateY(0) rotate(7deg); } }
+/* 아이 목소리를 되돌려주는 동안: 그 아이의 친구가 커져서 노래하듯 */
+.mic-box[data-s=play] .mic { scale: 1.12; }
+.mic-box[data-s=play] .mic-disc { background: var(--sun); }
+.mic-box[data-s=play] .mic-icon { display: none; }
+.mic-box[data-s=play] .mic-who:empty + .mic-icon { display: block; }
+.mic-box[data-s=play] .mic-who, .mic-box[data-s=play] .mic-who:empty + .mic-icon { animation: heard-kf .34s ease-in-out infinite; }
+.mic-box[data-s=play] .ring { opacity: 1; animation: wave-kf .34s ease-in-out infinite alternate; }
+.mic-box[data-s=play] .ring.two { animation-delay: .17s; }
+/* 어른이 이름을 직접 적을 때 */
+.pen { font-size: 20px; min-height: 64px; padding: 12px 24px; border-radius: 99px; background: var(--paper); box-shadow: var(--lift-1); align-self: center; }
+.write { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.6); }
+.write input { width: 6em; max-width: 80vw; font-size: clamp(32px, calc(var(--u) * 6), 120px); text-align: center; border: 3px solid var(--ink); border-radius: 18px; padding: .1em .2em; background: #fff; user-select: text; }
+.write .big { font-size: 24px; min-height: 64px; }

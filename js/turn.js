@@ -1,7 +1,7 @@
 // "이제 네 차례!" — 마이크로 말하기, 그림 누르기, 리모컨·키보드를 한꺼번에 기다립니다.
 // 큰 화면 놀이(auto)에서는 모모의 말이 끝나면 마이크가 저절로 켜집니다.
-import { h, aborted, bump, wait } from './ui.js';
-import { fx, hush, say } from './audio.js';
+import { h, aborted, art, bump, wait } from './ui.js';
+import { fx, hush, playVoice, say } from './audio.js';
 import { listen, mode } from './speech.js';
 import { state } from './store.js';
 import { tuneMusic } from './music.js';
@@ -41,10 +41,11 @@ export function micButton() {
   const btn = h('button', { class: 'mic' }, h('i', { class: 'mic-sun', html: SUN }), h('i', { class: 'ring two', html: WAVE }), h('i', { class: 'ring', html: WAVE }), h('i', { class: 'mic-disc' }),
     h('i', { class: 'mic-ear', html: EAR }), who, icon, h('i', { class: 'mic-dots' }, h('b'), h('b'), h('b')), h('i', { class: 'mic-loop', html: LOOP }), h('i', { class: 'mic-tap', html: HAND }));
   const el = h('div', { class: 'mic-box' }, btn, label);
-  let t;
+  let t, turn = '';
   const m = {
     el, btn,
-    set(s) { // rest(쉬는 중) | think(생각하는 중) | ready(눌러 주세요) | listen(듣는 중)
+    turn(kind) { turn = kind; el.dataset.turn = kind; }, // ask(모모가 묻는 말에 대답) | echo(따라 말하기)
+    set(s) { // rest(쉬는 중) | think(생각하는 중) | ready(눌러 주세요) | listen(듣는 중) | play(아이 목소리를 되돌려주는 중)
       const none = mode() === 'none';
       const caught = s === 'rest' && el.classList.contains('heard'); // 말을 잘 받았다는 표시를 잠깐 보여 주고 쉽니다
       el.classList.remove('heard', 'again', 'got');
@@ -53,7 +54,8 @@ export function micButton() {
       if (caught) { el.classList.add('got'); t = setTimeout(() => el.classList.remove('got'), 850); } // 움직임을 줄인 기기에서도 잠깐 머물게
       el.dataset.s = s;
       icon.innerHTML = none ? TALK : MIC;
-      label.textContent = s === 'listen' ? (none ? '크게 말해 봐요' : '듣고 있어요')
+      label.textContent = s === 'listen' ? (turn === 'echo' ? '따라 말해요' : turn === 'ask' ? '대답해요' : none ? '크게 말해 봐요' : '듣고 있어요')
+        : s === 'play' ? '내 목소리!'
         : s === 'think' ? '생각하고 있어요'
         : s === 'ready' && !auto() ? (none ? '말하고 눌러요' : '누르고 말해요') : '';
       btn.setAttribute('aria-label', none ? '말했어요' : '마이크');
@@ -83,11 +85,45 @@ function nap(signal) {
   });
 }
 
+// 지금 모모가 묻는 건지, 따라 말해 달라는 건지. 글을 몰라도 알 수 있게 그림(물음표 | 앵무새)과 종이 색, 소리로 알려 줍니다
+let kindBefore = '', taught = false;
+function cue(mic, kind) {
+  mic?.turn?.(kind);
+  const room = mic?.el?.closest?.('.gadget, .room');
+  room?.querySelectorAll('.cue').forEach((x) => x.remove());
+  const paper = room && [...room.querySelectorAll('.order:not(.empty), .says .bubble, .card')][0];
+  paper?.append(h('i', { class: `cue ${kind}`, 'aria-hidden': 'true' }, kind === 'echo' ? art('parrot') : h('b', {}, '?')));
+}
+// 방금 한 말을 아이 목소리로 바로 되돌려줍니다. 가끔은 생쥐나 거인이 되어서
+const AS = ['me', 'me', 'mouse', 'me', 'giant', 'me', 'cave', 'me', 'robot'];
+let plays = 0;
+async function playBack(voice, { mic, momo, signal }) {
+  if (!voice || voice.duration > 5) return;
+  if (!plays) await say('that-is-you', signal); // 처음 한 번만 "That's you! Listen!"
+  mic?.set('play');
+  const as = AS[plays++ % AS.length];
+  if (as !== 'me') momo?.act('peek').catch(() => {});
+  try { await playVoice(voice, signal, as); } finally { mic?.set('rest'); }
+}
+
+// kind: ask(대답할 차례) | echo(따라 말할 차례), replay: 아이 목소리를 되돌려줄지 (무대에서는 무대가 직접)
 // question: 모모가 한 말, chat: 딴 이야기를 하면 모모가 받아 줄지 (Claude 도움이 켜졌을 때 r.reply = { id, act })
 // → { by: 'voice', heard, match, text, blob, voice, changed, reply } | { by: 'tap', id } | { by: 'button' } | { by: 'auto' } | { by: 'skip' }
 //   auto: 마이크 없이 말할 시간만 준 경우, more: 대답에 덧붙인 말을 뒤에서 알아보는 중이면 그 결과(Promise)
 export async function takeTurn(options) {
-  const r = await once(options);
+  const { kind = 'ask', answers = [], replay = true, mic, signal } = options;
+  let { prompt = [] } = options;
+  prompt = [prompt].flat();
+  cue(mic, kind);
+  const first = !AGAIN.test(prompt[0]) && prompt[0] !== 'your-turn';
+  if (kind === 'echo' && first && prompt[0] === answers[0]?.id && (kindBefore !== 'echo' || prompt[0].startsWith('ask-'))) { // 묻다가 따라 말하기로 바뀔 때, 그리고 따라 할 말이 질문일 때
+    prompt = [taught ? 'say-this' : 'go-say', ...prompt];
+    taught = true;
+  }
+  kindBefore = kind;
+  if (first && prompt.length && !signal.aborted) prompt = [() => { fx(kind); return wait(kind === 'ask' ? 330 : 300, signal); }, ...prompt];
+  const r = await once({ ...options, prompt });
+  if (replay && r.heard && !r.changed) await playBack(r.voice, options);
   if (r.by !== 'voice' || r.heard) silent = naps = 0;
   else if (!r.changed && ++silent >= NAP_AFTER && auto()) await nap(options.signal);
   return r;
@@ -107,7 +143,7 @@ function listenFor(r, answers, question, signal) {
   return understand(r.guesses, answers, { question, signal }).then((x) => { if (signal.aborted) return null; remember(x.about); return x; }).catch(() => null);
 }
 
-function once({ mic, momo, answers = [], choices = [], prompt = [], again = null, skip = null, signal, needMic = true, onText, enough, onPlay, question = '', chat = false, lang, keep = false }) {
+function once({ mic, momo, answers = [], choices = [], prompt = [], again = null, skip = null, signal, needMic = true, onText, enough, onPlay, question = '', chat = false, lang, keep = true }) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(aborted());
     const ac = new AbortController();
@@ -154,7 +190,7 @@ function once({ mic, momo, answers = [], choices = [], prompt = [], again = null
       ac.signal.addEventListener('abort', () => talk.abort(), { once: true });
       quiet = () => talk.abort();
       try {
-        await say(prompt, talk.signal, playing);
+        for (const p of prompt) await (typeof p === 'function' ? p(talk.signal) : say(p, talk.signal, playing)); // 녹음 이름이나, 직접 소리를 내는 일
         if (needMic) mic?.set('ready');
         if (needMic && auto()) { tuneMusic({ hearing: true }); await wait(HUSH, talk.signal); begin(); return; }
         for (let i = 0; i < 3 && again; i++) { await wait(9000, talk.signal); await say(again, talk.signal, onPlay); }

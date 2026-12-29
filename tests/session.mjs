@@ -34,7 +34,9 @@ function pretend({ how, hand, again, claude, fast, store }) {
   Object.defineProperty(globalThis, 'speechSynthesis', { value: { getVoices: () => (hand ? [] : [{ lang: 'ko-KR', localService: true }]), speak(u) { T.log.push(`부름: ${u.text}`); setTimeout(() => u.onend?.(), 600); }, cancel() {} } });
   const reply = (l) => (/^Is a/.test(l) ? 'big' : /^What color/.test(l) ? ['purple', 'my daddy has a red car', 'green'][k % 3] : /^(Guess|Who)/.test(l) ? ['cat', 'pizza', 'rocket sun'][k % 3] : /^(Do you|Can you|What does)/.test(l) ? ['no', l, 'yes'][k % 3] : l);
   let k = 0;
-  const right = (ko) => ($('.gadget') ? text('.gadget .line') : ko ? ($('.bubble .name') ? ['네', '아니요 두리예요', '응'][k % 3] : ['김하나예요', '몰라요', '제 이름은 두리'][k % 3]) : { say: reply(text('.scene .en')),
+  // 이름이 "그름이"로만 받아 적히는 아이. 모모가 "구름이?" 하고 물을 때만 "네"라고 합니다
+  const named = () => (/^구름이\?/.test(text('.bubble .name')) ? '네' : $('.bubble .name') ? ['아니야', '아니 그름이'][k % 2] : '그름이예요');
+  const right = (ko) => (ko && how === 'name' && !JSON.parse(localStorage.getItem('momo-english-1')).kids[0].sure ? named() : ko && how === 'name' ? ($('.bubble .name') ? '네' : '두리예요') : $('.gadget') ? text('.gadget .line') : ko ? ($('.bubble .name') ? ['네', '아니요 두리예요', '응'][k % 3] : ['김하나예요', '몰라요', '제 이름은 두리'][k % 3]) : { say: reply(text('.scene .en')),
     feed: /hungry/.test(text('.order .line')) ? ['milk carrot', 'pizza egg bread cheese apple banana cookie grapes strawberry watermelon'][k % 2] : text('.order .line'),
     pop: reply(text('.order .line')),
     talk: $('.duet.answer') ? ['yes', 'no'][k % 2] : $('.choice.picked') || $('.duet') ? text('.says .line') : ['yes', 'two', 'happy', 'red', 'jump', 'cat', 'five', 'big'][k % 8],
@@ -101,11 +103,12 @@ function look() {
     moving: !!$('.act-fly, .act-fly1'), bad, end: T.end || !!($('.play-all') && !$('.cover')), T: { ...T, log: T.log.slice(-6) } };
 }
 
-const kids = (a, b) => [{ name: '하나', pal: 'rabbit', level: a, met: true, words: {} }, { name: '두리', pal: 'lion', level: b, met: true, words: {} }];
+const kids = (a, b) => [{ name: '하나', pal: 'rabbit', level: a, met: true, sure: true, words: {} }, { name: '두리', pal: 'lion', level: b, met: true, sure: true, words: {} }];
 const TV = [1920, 1080], TABLET = [1180, 820], PHONE = [390, 844], WIDE = [844, 390];
 const duo = (show, more = {}) => ({ show, metName: true, plays: { say: 3, talk: 2, feed: 3, pop: 1 }, kids: kids('easy', 'grow'), ...more, set: { auto: true, games: 2, ...more.set } });
 const byHand = (more = {}) => ({ duo: false, ...more, set: { auto: false } });
 const CASES = [
+  ['큰화면-이름고치기', TV, { how: 'name' }, { set: { auto: true, games: 1 } }],
   ['큰화면-첫날', TV, { how: 'mix' }, { set: { auto: true, games: 2 } }],
   ['큰화면-뒤', TV, { how: 'mix' }, duo(2)],
   ['큰화면-한번더', TV, { how: 'good', again: true }, duo(0, { set: { games: 1 } })],

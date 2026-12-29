@@ -23,7 +23,7 @@ export async function lead({ mic, momo, line, signal }, s, { prompt = [s.id], sa
   let all = whole(said, s, need), tries = 0, chats = 0, r = null;
   while (!all) {
     line.clear();
-    r = await takeTurn({ mic, momo, answers: target(s), choices, prompt, again: s.id, signal, onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99), question: s.en, chat: chats < 1 });
+    r = await takeTurn({ kind: 'echo', mic, momo, answers: target(s), choices, prompt, again: s.id, signal, onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99), question: s.en, chat: chats < 1 });
     if (r.changed) { prompt = ['your-turn']; continue; }
     if (r.reply) { chats++; await answerBack({ momo, signal }, r.reply); prompt = [s.id]; continue; }
     if (r.by !== 'voice' || r.blob) break;

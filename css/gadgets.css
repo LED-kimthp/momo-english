@@ -156,8 +156,8 @@
 .cabin .art:not(:only-child) { width: calc(var(--u) * 15); height: calc(var(--u) * 19); }
 .cabin .art.main { width: calc(var(--u) * 21); height: calc(var(--u) * 25); }
 .cabin .talks { animation: g-munch .22s infinite; }
-.gate { position: absolute; top: calc(var(--u) * 9); bottom: calc(var(--u) * 2); width: calc(50% - var(--u) * 3); background: linear-gradient(90deg, #D5D9E6, #F5F7FC 60%, #C3C9DA); transition: transform .42s ease-in-out; }
-.gate.l { left: calc(var(--u) * 3); border-right: 2px solid #8D7BB8; } .gate.r { right: calc(var(--u) * 3); }
+.lift .gate { position: absolute; top: calc(var(--u) * 9); bottom: calc(var(--u) * 2); width: calc(50% - var(--u) * 3); background: linear-gradient(90deg, #D5D9E6, #F5F7FC 60%, #C3C9DA); transition: transform .42s ease-in-out; }
+.lift .gate.l { left: calc(var(--u) * 3); border-right: 2px solid #8D7BB8; } .lift .gate.r { right: calc(var(--u) * 3); }
 .lift.open .gate.l { transform: translateX(-94%); } .lift.open .gate.r { transform: translateX(94%); }
 .lift.moving { animation: chug .18s infinite; }
 

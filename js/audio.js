@@ -195,6 +195,15 @@ function robot(text, signal) { // 음성 파일을 못 읽을 때만 기기의 �
 const korean = () => globalThis.speechSynthesis?.getVoices().find((v) => /^ko/i.test(v.lang) && v.localService);
 try { korean(); } catch { /* 목소리 목록은 한 번 물어봐야 채워집니다 */ }
 export const canCall = () => !!korean();
+// 글로 못 알아듣는 이름은 아이가 말한 목소리 그대로 부릅니다. 창을 닫으면 사라지고, 어디에도 저장하지 않습니다
+const voices = new WeakMap();
+export const keepVoice = (kid, voice) => { if (kid && voice) voices.set(kid, voice); else if (kid) voices.delete(kid); };
+export async function callKid(kid, signal, ask) {
+  const own = kid && voices.get(kid);
+  if (!own) return kid?.name && canCall() ? callName(kid.name, signal, ask) : false;
+  await playVoice(own, signal);
+  return true;
+}
 // → 정말로 불렀는지
 export function callName(name, signal, ask = false) {
   return new Promise((ok, no) => {
@@ -282,6 +291,8 @@ const FX = {
   star: () => [784, 988, 1319].forEach((f, i) => tone(f, { at: i * 0.08, t: 0.28, type: 'triangle', v: 0.4 })),
   no: () => tone(260, { to: 200, t: 0.18, type: 'triangle', v: 0.35 }),
   mic: () => tone(660, { to: 990, t: 0.12, v: 0.3 }),
+  ask: () => { tone(523, { t: 0.13, type: 'triangle', v: 0.34 }); tone(659, { to: 988, at: 0.13, t: 0.24, type: 'triangle', v: 0.36 }); }, // 응? 하고 올라가는 소리
+  echo: () => { tone(1250, { to: 2000, t: 0.08, v: 0.22 }); tone(1500, { to: 2500, at: 0.11, t: 0.09, v: 0.24 }); tone(2100, { to: 1300, at: 0.22, t: 0.1, v: 0.2 }); }, // 앵무새 짹짹
   munch: () => [0, 0.17, 0.34].forEach((at) => noise({ at, t: 0.1, f: 900, v: 1.4, q: 1.4 })),
   boing: () => tone(180, { to: 560, t: 0.24, type: 'triangle', v: 0.45 }),
   whoosh: () => noise({ t: 0.45, f: 600, v: 0.7, q: 0.5 }),

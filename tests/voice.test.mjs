@@ -339,7 +339,7 @@ test('말하기 차례가 keep을 보내고 같은 voice를 돌려줍니다', as
   const btn = new EventTarget();
   const signal = new AbortController().signal;
   let heard = 0;
-  const result = takeTurn({ answers, signal, keep: true, mic: { btn, set() {}, level() {}, cue() {}, heard() { heard++; } } });
+  const result = takeTurn({ answers, signal, keep: true, replay: false, mic: { btn, set() {}, level() {}, cue() {}, heard() { heard++; } } });
   btn.dispatchEvent(new Event('click'));
   await flush();
   FakeRecognition.latest.onspeechstart();

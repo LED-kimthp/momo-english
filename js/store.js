@@ -1,7 +1,8 @@
 // 이 기기(브라우저) 안에만 저장합니다. (Claude 도움을 켰을 때 보내는 것은 helper.js에 있습니다)
 const KEY = 'momo-english-1';
 // pal: 동물 친구, level: grow(조금씩 어렵게) | easy(짧은 문장), name: 화면에만 보이고 이 기기에만 저장
-const kid = () => ({ name: '', pal: null, level: 'grow', met: false, words: {} });
+// sure: 이름이 맞다고 확인했는지
+const kid = () => ({ name: '', sure: false, pal: null, level: 'grow', met: false, words: {} });
 const blank = () => ({
   plays: { say: 0, talk: 0, feed: 0, pop: 0, splash: 0 },
   words: {},      // id → { t: 말해 본 횟수, o: 알아들은 횟수 }
@@ -36,7 +37,7 @@ export function save() {
 }
 export function reset() {
   const { set, duo } = state;
-  const kids = state.kids.map(({ name, level }) => ({ ...kid(), name, level }));
+  const kids = state.kids.map(({ name, sure, level }) => ({ ...kid(), name, sure, level }));
   Object.assign(state, blank(), { set, duo, kids });
   save();
 }

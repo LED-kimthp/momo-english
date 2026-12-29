@@ -80,6 +80,7 @@ const otherStrings = new Set(`
   no none number p q question-pics paint pic picked plate pointercancel pointerdown pointermove pointerup pop pulse quiet replay reveal sad sad-
   said said- says says- shadow shake share size size- sizes skip sky sleepy small span squish star stopped stretch table tada tap taps
   tiny tray voice wave waving-hand what- whoosh yes yummy
+  echo form input off pen submit text write
   animal ball big cheer color drops dye eat frozen function glow guess i laugh mirror paw seen spray surprise trick
 `.trim().split(/\s+/));
 

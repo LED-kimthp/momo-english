@@ -2,6 +2,7 @@
 import { h } from './ui.js';
 import { WORDS, SENTENCES } from './content.js';
 import { state, save, reset } from './store.js';
+import { keepVoice } from './audio.js';
 import { retryMic, denied, missing } from './speech.js';
 import { TINT } from './crew.js';
 import { tuneMusic } from './music.js';
@@ -60,7 +61,7 @@ export function openParent(onClose, keyOnly = false) {
     const called = (k, i) => k.name || (i ? '두 번째 아이' : '첫 번째 아이');
     const person = (k, i) => h('fieldset', { class: 'kid', style: { '--tint': TINT[i] } },
       h('legend', {}, i ? '두 번째 아이' : '첫 번째 아이'),
-      h('label', {}, '이름 ', h('input', { type: 'text', maxlength: '8', value: k.name, autocomplete: 'off', oninput: (e) => { k.name = e.target.value.trim(); save(); } })),
+      h('label', {}, '이름 ', h('input', { type: 'text', maxlength: '8', value: k.name, autocomplete: 'off', oninput: (e) => { k.name = e.target.value.trim(); k.sure = !!k.name; keepVoice(k, null); save(); } })),
       h('label', {}, '말하기 ', h('select', { onchange: (e) => { k.level = e.target.value; save(); } },
         h('option', { value: 'easy', selected: k.level === 'easy' }, '짧은 문장 (4세 추천)'),
         h('option', { value: 'grow', selected: k.level !== 'easy' }, '긴 문장도 (5세 추천)'))));

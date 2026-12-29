@@ -10,6 +10,7 @@ import * as feed from './games/feed.js';
 import * as pop from './games/pop.js';
 import * as splash from './games/splash.js';
 import * as pals from './games/pals.js';
+import { strangers } from './name.js';
 import { badge, kids } from './crew.js';
 import { book, doorFace, doorSet, rosette, scenery, ticket } from './scenery.js';
 import { askMic, missing } from './speech.js';
@@ -43,6 +44,8 @@ function newShow() {
   save();
   show = { list: [...LIST.slice(k), ...LIST.slice(0, k)].slice(0, state.set.games), at: 0 };
 }
+
+const newcomers = () => state.duo && (!kids().length || strangers().length > 0); // 이름이나 동물 친구를 아직 모를 때
 
 let running = null;
 let lock = null;
@@ -154,7 +157,7 @@ async function home(root, { signal }) {
       const line = say(name === 'splash' ? 'together' : `go-${name}`, signal).catch(() => {});
       await Promise.all([line, wait(420, signal).catch(() => {})]);
       if (signal.aborted) return; // 그사이 어른이 멈췄음
-      go(state.duo && !kids().length ? 'pals' : name, el.firstElementChild); // 동물 친구를 고르다 나갔으면 이어서 고릅니다
+      go(newcomers() ? 'pals' : name, el.firstElementChild); // 동물 친구를 고르다 나갔으면 이어서 고릅니다
     });
     return el;
   };
@@ -197,8 +200,8 @@ async function home(root, { signal }) {
     if (door) await passScreen(root, door, signal);
     await start(root, momo, signal);
     if (auto()) newShow();
-    if (state.duo && !kids().length) { go('pals'); return; }
-  } else if (show && state.duo && !kids().length) { go('pals'); return; }
+    if (newcomers()) { go('pals'); return; }
+  } else if (show && newcomers()) { go('pals'); return; }
   if (!auto()) return;
   if (missing()) root.append(h('p', { class: 'mic-note' }, '마이크가 없어서 말할 시간만 드려요. 마이크를 꽂고 새로고침하면 말을 알아들어요.'));
   if (show && show.at < show.list.length) {
@@ -235,7 +238,7 @@ async function oneMore(root, momo, signal) {
   root.append(box);
   let id = null;
   for (let i = 0; i < 2 && id == null; i++) {
-    const r = await takeTurn({ mic, momo, answers: open, choices: open, prompt: ['q-again'], again: 'q-again', signal, question: 'Again?' });
+    const r = await takeTurn({ replay: false, mic, momo, answers: open, choices: open, prompt: ['q-again'], again: 'q-again', signal, question: 'Again?' });
     id = r.by === 'tap' ? r.id : r.match?.id ?? null;
     if (r.by === 'button') id = 'yes';
   }

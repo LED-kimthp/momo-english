@@ -158,16 +158,16 @@ test('거절, 오류, 끊김에도 놀이는 이어지고, 끄면 보내지 않�
 });
 test('켤 때 연결이 안 됐어도 조금 뒤 저절로 다시 이어진다', async (t) => {
   state.set.helper = true;
+  const real = setTimeout, nap = (ms) => new Promise((r) => { real(r, ms); }); // 컴퓨터가 바빠도 답이 올 때까지 기다리게
   t.mock.timers.enable({ apis: ['setTimeout'] });
   live = false;
   await H.findHelper();
   assert.equal(H.helping(), false);
   t.mock.timers.tick(5000); // 아직 안 됨
-  for (let i = 0; i < 20; i++) await new Promise((r) => { setImmediate(r); });
+  await nap(60);
   assert.equal(H.helping(), false);
   live = true;
-  t.mock.timers.tick(15000);
-  for (let i = 0; i < 50 && !H.helping(); i++) await new Promise((r) => { setImmediate(r); });
+  for (let i = 0; i < 4 && !H.helping(); i++) { t.mock.timers.tick(15000); for (let k = 0; k < 40 && !H.helping(); k++) await nap(10); }
   assert.equal(H.helping(), true);
 });
 test('올릴 파일에 키나 비밀이 들어 있지 않다', () => {

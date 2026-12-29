@@ -129,7 +129,7 @@ const train = {
 
 // 엘리베이터: 문이 열릴 때마다 다른 층, 다른 친구. 친구가 내 목소리를 따라 합니다
 const lift = {
-  id: 'lift', times: 3, fits: () => true,
+  id: 'lift', times: 3, sings: (i, n) => i < n - 1, fits: () => true,
   set({ box, momo, signal, talk, wait, picture, fx, bump, party }) {
     const guests = others({ art: '' }, 2), cabin = h('div', { class: 'cabin' }), num = h('b', { class: 'floor-no', lang: 'en' }, '1');
     const frame = h('div', { class: 'lift' }, h('div', { class: 'dial' }, num, h('i')), cabin, h('i', { class: 'gate l' }), h('i', { class: 'gate r' }));

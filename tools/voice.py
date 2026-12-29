@@ -9,7 +9,7 @@
 "Listen: tree!"처럼 문장으로 만든 뒤 뒷부분만 잘라 씁니다. 받아쓰기로 확인해 고른
 앞말과 속도는 tools/takes.json 에 있습니다.
 """
-import json, os, re, subprocess, sys, tempfile
+import io, json, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
@@ -49,17 +49,17 @@ def finish(a, sr, path):
     n = int(sr * 0.008)
     a[:n] *= np.linspace(0, 1, n)
     a[-n * 4:] *= np.linspace(1, 0, n * 4)
-    with tempfile.NamedTemporaryFile(suffix=".wav") as t:
-        sf.write(t.name, a, sr)
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", t.name, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
-                        "-ar", "24000", "-ac", "1", "-b:a", "40k", path], check=True)
+    wav = io.BytesIO()
+    sf.write(wav, a, sr, format="WAV")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "-", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+                    "-ar", "24000", "-ac", "1", "-b:a", "40k", path], input=wav.getvalue(), check=True)
     return len(a) / sr
 
 
 if __name__ == "__main__":
     src, model, voices, out, *only = sys.argv[1:]
-    clips = [c for c in json.load(open(src)) if not only or c["id"] in only]
-    takes = json.load(open(TAKES)) if os.path.exists(TAKES) else {}
+    clips = [c for c in json.load(open(src, encoding="utf-8")) if not only or c["id"] in only]
+    takes = json.load(open(TAKES, encoding="utf-8")) if os.path.exists(TAKES) else {}
     os.makedirs(out, exist_ok=True)
     k = Kokoro(model, voices)
 

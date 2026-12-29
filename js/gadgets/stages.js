@@ -12,7 +12,7 @@ export const move = (el, frames, ms, signal, easing = 'ease-in-out') => { // 끝
 // 목소리 극장: 인형이 내 목소리로 말합니다. 다음에는 다른 인형이 생쥐 목소리로, 끝에는 모모가 거인 목소리로
 const CAST = ['frog', 'rabbit-face', 'bear', 'duck', 'cat-face', 'monkey-face', 'pig-face', 'lion', 'octopus', 'parrot'];
 const dub = {
-  id: 'dub', times: 3, fits: () => true,
+  id: 'dub', times: 3, sings: () => true, fits: () => true,
   set({ box, momo, signal, s, talk, wait, picture, fx, bump, party }) {
     const [a, b] = shuffle(CAST.filter((x) => x !== s.art)).slice(0, 2).map((p) => h('div', { class: 'doll' }, art(p), h('i')));
     const show = h('div', { class: 'prop' }, picture());
@@ -41,7 +41,7 @@ const dub = {
 const LEFT = ['duck', 'elephant', 'kangaroo', 'whale', 'fish', 'automobile', 'bus', 'fire-engine', 'locomotive', 'zebra', 'bicycle'];
 // 되감기: 미끄러져 첨벙! 다시 말하면 거꾸로 감기고, 끝에는 웅덩이가 썰매가 됩니다
 const rewind = {
-  id: 'rewind', times: 3, fits: (s) => /^(its|itc|said)-/.test(s.id),
+  id: 'rewind', times: 3, sings: (i) => i === 1, fits: (s) => /^(its|itc|said)-/.test(s.id),
   set({ box, momo, signal, s, wait, picture, fx, bump, talk, party }) {
     const hero = h('div', { class: `hero ${LEFT.includes(s.art) ? 'turned' : ''}` }, picture()), pool = h('div', { class: 'pool' }), arrow = h('div', { class: 'back-arrow', hidden: true, html: '<svg viewBox="0 0 120 100" aria-hidden="true"><path d="M104 78A46 46 0 1 0 24 58" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M4 44l20 30 26-24z" fill="#fff"/></svg>' });
     const drops = h('div', { class: 'drops-up' }, Array.from({ length: 7 }, (_, i) => h('i', { style: { '--a': `${-78 + i * 26}deg`, '--i': i } })));
@@ -78,7 +78,7 @@ const rewind = {
 
 // 로켓: 하나 둘 셋 하고 말하면 불이 붙고, 다시 말하면 날개가 펴지고, 끝에는 달에 닿아 문이 열립니다
 const rocket = {
-  id: 'rocket', times: 3, fits: () => true,
+  id: 'rocket', times: 3, sings: (i) => i === 1, fits: () => true,
   set({ box, momo, signal, wait, picture, fx, bump, talk, party }) {
     const ship = h('div', { class: 'ship' }, art('rocket'), h('i', { class: 'fire' })), moon = h('div', { class: 'moon' }, h('div', { class: 'port' }, picture()));
     const sky = h('div', { class: 'climb' }, moon, ...[18, 38, 60, 80].map((x, i) => h('div', { class: 'puff', style: { left: `${x}%`, top: `${[34, 62, 44, 70][i]}%` } }, art('cloud'))));

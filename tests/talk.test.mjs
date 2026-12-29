@@ -7,7 +7,7 @@ globalThis.localStorage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) 
 globalThis.matchMedia = () => ({ matches: false });
 globalThis.location = { hostname: 'test' };
 globalThis.document = { addEventListener() {}, body: { classList: { toggle() {} } } };
-const { names, sure } = await import('../js/name.js');
+const { names, near, sure } = await import('../js/name.js');
 const T = await import('../js/today.js');
 const { WORDS, byTheme } = await import('../js/content.js');
 
@@ -16,6 +16,13 @@ test('대답에서 이름만 골라낸다', () => {
     ['저는 박하나예요', '하나'], ['하나요', '하나'], ['안녕하세요 저는 두리입니다', '두리'], ['민준이요', '민준이'], ['My name is Emma', 'Emma']]) assert.equal(names([said])[0], first, said);
   assert.deepEqual(names(['김서준']), ['서준이', '김서준']); // "서준이?"가 아니면 "김서준?"
   for (const said of ['네', '몰라요', '아니야', '모모', '', '음', '싫어', 'Hello', '안녕하세요', '헬로', 'cat', 'Hi']) assert.deepEqual(names([said]), [], said);
+});
+test('비슷한 소리로 잘못 받아 적힌 이름은 다른 소리로도 물어본다', () => {
+  assert.ok(near('그름이').includes('구름이'));
+  assert.ok(near('소준이').includes('서준이'));
+  assert.ok(near('세봄이').includes('새봄이'));
+  assert.deepEqual(near('하나'), []);
+  assert.ok(!near('구름이').includes('구름이'));
 });
 test('네와 아니요를 구별한다', () => {
   for (const s of ['네', '네!', '응', '맞아요', 'yes', '예스', '네 맞아요', '맞아요', '맞아', '네네']) assert.equal(sure([s]), 'yes', s);

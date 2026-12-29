@@ -264,7 +264,7 @@ async function askFriend(ui, q) {
   ko.textContent = `친구한테 물어봐요: ${q.ko}`;
   let prompt = [s.id];
   for (let i = 0; ; i++) {
-    const r = await takeTurn({ mic, momo, answers: target(s), prompt, again: s.id, signal, onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99), question: s.en });
+    const r = await takeTurn({ kind: 'echo', mic, momo, answers: target(s), prompt, again: s.id, signal, onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99), question: s.en });
     if (r.changed) { prompt = ['your-turn']; i--; continue; }
     if (r.by === 'voice' && r.match) tried(s.id, !!r.match.guessed || whole(r.guesses || [], s), crew.kid(n));
     if (r.by !== 'voice' || r.blob || whole(r.guesses || [], s, full(crew.kid(n))) || i >= 1) break; // 낱말만 말했으면 질문을 끝까지 한 번 더
@@ -493,7 +493,7 @@ async function kidAsks(ui) {
   }
   for (;;) {
     const r = await takeTurn({
-      mic, momo, answers: list, choices: list, prompt, signal,
+      kind: chosen ? 'echo' : 'ask', mic, momo, answers: list, choices: list, prompt, signal,
       again: chosen ? `ask-${chosen.id}` : 'ask-me', needMic: !!chosen || mode() === 'hear',
       onText: speech.light, onPlay: speech.sing, enough: (l) => list.some((q) => whole(l, C.sentence(`ask-${q.id}`), 0.99)),
       question: 'Now you ask me!', chat: chats < 2,

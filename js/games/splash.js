@@ -96,7 +96,7 @@ export async function play(root, { signal, home, finish }) {
     if (name === 'trick') await body(x, kid);
     else {
       const about = m.secret ? { q: { key: s.id, thing: x.id } } : { q: question(m.ask), said: x.id };
-      await converse(ui, nextAfter(about), { kid, show: talkAbout });
+      await converse(ui, nextAfter(about), { turns: 1, kid, show: talkAbout }); // 목소리를 되돌려 듣는 시간이 있어서 한 번만 묻습니다
     }
     fx('star');
     bar.add();
@@ -160,16 +160,16 @@ export async function play(root, { signal, home, finish }) {
     setTimeout(() => box.remove(), 700);
   }
 
-  // 몸 놀이: "How about you? Can you jump?" → 같이 다섯까지 → 음악이 멈추면 얼음!
+  // 몸 놀이: "How about you? Can you jump?" → 같이 셋까지 → 음악이 멈추면 얼음!
   async function body(x, kid) {
     const q = { ...question(`can-${x.id}`), lead: ['about-you'] };
     await follow(ui, q, { kid, choices: talkAbout(q) });
     order.classList.add('empty');
-    const balls = Array.from({ length: 5 }, (_, i) => h('span', { class: 'drop small', style: { '--i': i } }, h('span', { class: 'ball' }, art(word('star').art))));
+    const balls = Array.from({ length: 3 }, (_, i) => h('span', { class: 'drop small', style: { '--i': i } }, h('span', { class: 'ball' }, art(word('star').art))));
     drops.replaceChildren(...balls);
     for (const [i, el] of balls.entries()) { // 움직일수록 빨리 터집니다. 가만히 있어도 조금 뒤에는 넘어갑니다
       let power = 0;
-      for (let t = 0; t < 2200 && power < 1; t += 100) { await wait(100, signal); power += (eyes ? eyes.moving() * 1.6 : 0.12) + 0.02; el.style.setProperty('--fill', Math.min(1, power).toFixed(2)); }
+      for (let t = 0; t < 1600 && power < 1; t += 100) { await wait(100, signal); power += (eyes ? eyes.moving() * 1.6 : 0.12) + 0.02; el.style.setProperty('--fill', Math.min(1, power).toFixed(2)); }
       fx('pop');
       el.classList.add('burst');
       spray(el, 8);
@@ -180,7 +180,7 @@ export async function play(root, { signal, home, finish }) {
     try {
       await say('sleepy-no', signal); // "Okay! Shh! Let's rest."
       let moved = 0, n = 0;
-      for (let t = 0; t < 3000; t += 100) { await wait(100, signal); n++; moved += eyes ? eyes.moving() : 0; }
+      for (let t = 0; t < 2400; t += 100) { await wait(100, signal); n++; moved += eyes ? eyes.moving() : 0; }
       scene.classList.remove('frozen');
       fx('tada');
       await Promise.all([say(!eyes ? 'yes-1' : moved / n < 0.06 ? 'yes-4' : 'nice-1', signal), momo.act('laugh')]);
@@ -196,14 +196,14 @@ export async function play(root, { signal, home, finish }) {
     order.classList.add('empty');
     drops.replaceChildren();
     const live = new Set(), box = drops.getBoundingClientRect();
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 12; i++) {
       const w = one(WORDS), el = h('button', { class: 'drop rain', 'aria-label': w.ko, style: { left: `${4 + ((i * 37) % 84)}%`, '--y': `${8 + ((i * 29) % 66)}%`, '--t': `${5 + Math.random() * 2.5}s`, '--d': `${(i * 0.45).toFixed(2)}s` } }, h('span', { class: 'ball' }, art(w.art)));
       const d = { el };
       el.addEventListener('click', () => { if (!live.delete(d)) return; fx('pop'); spray(el, 8); el.classList.add('burst'); setTimeout(() => el.remove(), 260); });
       live.add(d);
       drops.append(el);
     }
-    const end = performance.now() + 13000;
+    const end = performance.now() + 9500;
     let stop = () => {};
     const inside = (d) => { const r = d.el.getBoundingClientRect(); return r.bottom > box.top + 20 && r.top < box.bottom - 20; };
     while (live.size && performance.now() < end) { // 손이 닿는 것부터 터집니다. 카메라가 없으면 모모가 도와줍니다

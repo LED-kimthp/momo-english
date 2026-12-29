@@ -5,7 +5,7 @@ import { word, PALS } from '../content.js';
 import { state, save } from '../store.js';
 import { createMomo } from '../momo.js';
 import { TINT, badge } from '../crew.js';
-import { askMomoName, meet } from '../name.js';
+import { askMomoName, meet, strangers } from '../name.js';
 import { micButton } from '../turn.js';
 import { momoAsks, pics } from './talk.js';
 
@@ -23,7 +23,9 @@ export async function play(root, { signal, home, next }) {
   const ui = { bar, momo, mic, bubble, ko, tray, signal, star: true };
   for (const [i, kid] of state.kids.entries()) {
     root.style.setProperty('--tint', TINT[i]);
-    if (!kid.met) await meet(ui, kid, state.kids[1 - i].name);
+    const other = state.kids[1 - i];
+    if (strangers().includes(kid)) await meet(ui, kid, other.sure ? other.name : '');
+    if (kid.pal) { crew.append(badge(kid, i)); continue; }
     const free = PALS.filter((id) => id !== state.kids[1 - i].pal || i === 0);
     kid.pal = await momoAsks(ui, {
       ask: ['q-animal'], ko: `${kid.name || (i ? '두 번째 친구' : '첫 번째 친구')}, 어떤 동물이 좋아요?`,

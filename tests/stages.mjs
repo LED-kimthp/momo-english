@@ -18,8 +18,9 @@ function pretend(how) {
   addEventListener('unhandledrejection', (e) => __errors.push(`${e.reason?.message || e.reason}`));
   const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
   navigator.mediaDevices.getUserMedia = async (c) => { if (how === 'none' && c.audio) throw new DOMException('no mic', 'NotFoundError'); return real(c); };
+  const said = () => { const l = document.querySelector('.tank .order .line')?.textContent; return document.querySelector('.tank .cue.ask') && /^(Is|Are|Do|Can)\b/.test(l) ? 'yes' : l || globalThis.__line; }; // 네·아니요로 묻는 말에는 "yes"
   globalThis.SpeechRecognition = globalThis.webkitSpeechRecognition = class {
-    start() { this.t = setTimeout(() => { if (how === 'quiet') { this.onerror?.({ error: 'no-speech' }); this.onend?.(); return; } this.onspeechstart?.(); this.onresult?.({ results: [Object.assign([{ transcript: document.querySelector('.tank .order .line')?.textContent || globalThis.__line, confidence: 0.9 }], { isFinal: true })] }); this.onend?.(); }, how === 'quiet' ? 2500 : 1100); }
+    start() { this.t = setTimeout(() => { if (how === 'quiet') { this.onerror?.({ error: 'no-speech' }); this.onend?.(); return; } this.onspeechstart?.(); this.onresult?.({ results: [Object.assign([{ transcript: said(), confidence: 0.9 }], { isFinal: true })] }); this.onend?.(); }, how === 'quiet' ? 2500 : 1100); }
     stop() { clearTimeout(this.t); this.onend?.(); }
     abort() { clearTimeout(this.t); }
   };

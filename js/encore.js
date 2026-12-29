@@ -1,6 +1,6 @@
 // 한 번 더 말하고 싶어지는 무대. 같은 문장을 두세 번 더 말하는데, 말할 때마다 들을 상대와 일어나는 일이 달라집니다.
 //  모모가 들려줌 → 아이가 말함 → 무대가 움직임 → 다음 상대가 기다림 → … → 뜻밖의 끝
-// 장치(gadget): { id, fits(문장, 형편), times, set(무대) → 장면, 장면.wait(몇 번째), 장면.step(몇 번째, 결과), 장면.close() }
+// 장치(gadget): { id, fits(문장, 형편), times, sings(몇 번째에 무대가 아이 목소리를 직접 들려주는지), set(무대) → 장면, 장면.wait(몇 번째), 장면.step(몇 번째, 결과), 장면.close() }
 // 마이크나 카메라가 없어도, 조용해도 끝까지 갑니다.
 import { h, bump, confetti, one, picture, shuffle, wait } from './ui.js';
 import { fx, playVoice, preload, say } from './audio.js';
@@ -77,7 +77,7 @@ export async function encore(root, s, { signal, crew, at = 0, times, only = '', 
       const lastOne = i === n - 1, both = crew.duo && lastOne;
       crew.pass(both ? null : at + i);
       await scene.wait?.(i); // 이번 말을 기다리는 상대가 보입니다
-      const r = await hear(both ? undefined : crew.kid(at + i));
+      const r = await hear(both ? undefined : crew.kid(at + i), i);
       quiet = r.heard || r.by !== 'voice' ? 0 : quiet + 1;
       crew.cheer();
       fx('star');
@@ -97,11 +97,11 @@ export async function encore(root, s, { signal, crew, at = 0, times, only = '', 
     back();
   }
 
-  async function hear(kid) {
+  async function hear(kid, i) {
     let prompt = [s.id];
     for (;;) {
       line.clear();
-      const r = await takeTurn({ mic, momo, answers: target(s), choices: [{ id: 'go', el: box }], prompt, again: s.id, signal, keep: true, onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99), question: s.en });
+      const r = await takeTurn({ kind: 'echo', replay: !g.sings?.(i, n), mic, momo, answers: target(s), choices: [{ id: 'go', el: box }], prompt, again: s.id, signal, onText: line.light, onPlay: line.sing, enough: (l) => whole(l, s, 0.99), question: s.en });
       if (r.changed) { prompt = ['your-turn']; continue; }
       const words = r.by === 'voice' && r.heard && !r.blob, off = words && !whole(r.guesses || [], s, full(kid));
       // 조용하거나 다른 말을 했으면 무대마다 꼭 한 번만 문장을 다시 들려줍니다. 그다음에는 꼭 움직입니다
