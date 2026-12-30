@@ -46,3 +46,11 @@
   .scene.board .order > .cue { left: calc(var(--u) * -9); top: calc(var(--u) * -.5); }
   .scene.board .order .ko { display: none; }
 }
+/* 뜻밖의 손님 (js/guest.js) */
+.prop.guest { transform-origin: 50% 50%; }
+.guest-rain { position: absolute; inset: -20vmin; z-index: 3; overflow: hidden; pointer-events: none; background: rgb(60 80 120 / .22); }
+.guest-rain i { position: absolute; top: -8%; width: calc(var(--u) * .8); height: calc(var(--u) * 3.6); border-radius: 60% 60% 50% 50% / 100% 100% 30% 30%; background: #57B8EE; animation: guest-drop .75s linear infinite; }
+@keyframes guest-drop { to { transform: translate(-6vw, 116vh); } }
+.guest-dark { position: absolute; inset: -20vmin; pointer-events: none; background: rgb(24 20 60 / .72); transition: opacity .35s; }
+.guest-dark.off { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .guest-rain i { animation: none; display: none; } }

@@ -12,6 +12,7 @@ import { createMomo } from './momo.js';
 import { createCrew } from './crew.js';
 import { lead } from './frame.js';
 import { keepLine, recall } from './encore.js';
+import { HOSTS, visit } from './guest.js';
 import { openEyes } from './eyes.js';
 import { playTheme } from './music.js';
 import { SHADE } from './paper.js';
@@ -40,7 +41,8 @@ export function openBoard(root, { signal, home, finish }, name, stars = 5) {
   const ui = { mic, momo, line, signal, voice: null, loud: null };
   const place = (el) => { const r = el.getBoundingClientRect(); return { at: (r.left + r.width / 2) / innerWidth }; };
   playTheme(name); // 놀이마다 다른 음악
-  let draw = null, back = root.querySelector('.back');
+  let draw = null, back = root.querySelector('.back'), scenes = 0;
+  const guestAt = HOSTS.includes(name) ? 2 + rand(2) : 0; // 두 번째나 세 번째 별 뒤에 뜻밖의 손님
 
   const show = (id, hint) => { // 위쪽 종이에 할 말을 적습니다. null이면 걷습니다
     order.classList.toggle('empty', !id);
@@ -140,6 +142,7 @@ export function openBoard(root, { signal, home, finish }, name, stars = 5) {
       crew.cheer();
       fx('star');
       show(null);
+      b.last = { id, voice: ui.voice };
       return { full, voice: ui.voice, loud: mic.peak || null };
     },
     // 둘 가운데 고르기. list: [{ id: 문장, el: 그 그림 }]. 하나씩 들려주고 물어봅니다 → 고른 것 (고른 문장을 끝까지 말해 본 뒤)
@@ -221,7 +224,7 @@ export function openBoard(root, { signal, home, finish }, name, stars = 5) {
       face?.classList.add('talks');
       try { if (voice) await playVoice(voice, signal, as); else if (id) await say(id, signal, null, as === 'me' ? 'mouse' : as); } finally { face?.classList.remove('talks'); }
     },
-    async star() { fx('star'); bar.add(); await wait(300, signal); },
+    async star() { fx('star'); bar.add(); await wait(300, signal); if (++scenes === guestAt) await visit(b, name, scenes); },
     // 카메라: 쓰는 장면에서만 켜고 돌려받은 eyes.close()로 끕니다. 못 켜면 null. 영상은 비추지 않고 손 자리에 반짝이만 띄웁니다
     async eyes() {
       const eyes = await openEyes(signal, 6000).catch(() => null);

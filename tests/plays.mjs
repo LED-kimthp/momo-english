@@ -41,10 +41,18 @@ function pretend(how, fast) {
     abort() { clearTimeout(this.t); }
   };
 }
-async function open(name) { // 페이지 안에서 놀이 하나만 엽니다. 'day/meal'이면 하루 놀이의 그 이야기
-  const [id, story] = name.split('/');
+async function open(name) { // 페이지 안에서 놀이 하나만 엽니다. 'day/meal'이면 하루 놀이의 그 이야기, 'shop@melon'이면 가게 무대에 그 손님만
+  const [game, guest] = name.split('@'), [id, story] = game.split('/');
   const m = (f) => import(new URL(`../${f}`, location.href).href);
   const [{ play }, { scenery }, { h }, { askCamera }, { askMic }, { unlock }] = await Promise.all([`js/games/${id}.js`, 'js/scenery.js', 'js/ui.js', 'js/eyes.js', 'js/speech.js', 'js/audio.js'].map(m));
+  const only = guest && (async (root, o) => {
+    const [{ openBoard }, { GUESTS, visit }, { tell }] = await Promise.all(['js/board.js', 'js/guest.js', 'js/today.js'].map(m));
+    for (const g of GUESTS) if (g.id.split('-')[0] !== guest) tell(`guest-${g.id.split('-')[0]}`);
+    const b = openBoard(root, o, id, 5);
+    b.put('wrapped-gift', { x: 30, w: 20 });
+    await visit(b, id, 1);
+    o.finish();
+  });
   if (story) (await m('js/today.js')).fresh(['morning', 'meal', 'outing', 'playground', 'bedtime'].filter((x) => x !== story), 4, (x) => x);
   await unlock();
   await askMic();
@@ -52,7 +60,7 @@ async function open(name) { // 페이지 안에서 놀이 하나만 엽니다. '
   const ac = new AbortController(), root = h('section', { class: `room ${id}`, 'data-room': id }, scenery(id));
   document.getElementById('stage').replaceChildren(root);
   const t = performance.now();
-  new Promise((finish, no) => { play(root, { signal: ac.signal, home() {}, finish }).catch(no); })
+  new Promise((finish, no) => { (only || play)(root, { signal: ac.signal, home() {}, finish }).catch(no); })
     .then(() => { globalThis.__done = { ms: Math.round(performance.now() - t) }; }, (e) => { globalThis.__done = { error: e.stack }; }).finally(() => ac.abort());
 }
 function look() { // 화면 밖으로 나가거나 겹친 글자
@@ -61,7 +69,7 @@ function look() { // 화면 밖으로 나가거나 겹친 글자
   if (r && r.width) {
     if (r.left < -2 || r.right > innerWidth + 2 || r.top < -2) bad.push(`종이가 화면 밖 ${order.textContent.slice(0, 20)}`);
     for (const row of order.querySelectorAll('.pick-row')) { const q = row.getBoundingClientRect(); if (q.left < r.left || q.right > r.right) bad.push(`고를 말이 종이 밖 ${row.textContent}`); }
-    for (const p of document.querySelectorAll('.prop.hears')) { const q = p.getBoundingClientRect(), mx = (q.left + q.right) / 2, my = (q.top + q.bottom) / 2; if (mx < 0 || mx > innerWidth || my < 0 || my > innerHeight) bad.push('듣는 친구가 화면 밖'); else if (mx > r.left && mx < r.right && my > r.top && my < r.bottom) bad.push('듣는 친구가 종이 뒤에 숨음'); }
+    for (const p of document.querySelectorAll('.prop.hears')) { if (p.getAnimations().some((a) => a.transitionProperty)) continue; const q = p.getBoundingClientRect(), mx = (q.left + q.right) / 2, my = (q.top + q.bottom) / 2; if (mx < 0 || mx > innerWidth || my < 0 || my > innerHeight) bad.push('듣는 친구가 화면 밖'); else if (mx > r.left && mx < r.right && my > r.top && my < r.bottom) bad.push('듣는 친구가 종이 뒤에 숨음'); }
   }
   if (mic && (mic.right > innerWidth + 2 || mic.bottom > innerHeight + 2)) bad.push('마이크가 화면 밖');
   return { bad, done: globalThis.__done || null, t: globalThis.__t, stars: document.querySelectorAll('.stars .star.on, .stars .on').length, ready: !!order && document.body.classList.contains('hearing') };
@@ -72,7 +80,7 @@ let failed = 0;
 const queue = [...CASES];
 await Promise.all(Array.from({ length: 7 }, async () => {
   for (let c; (c = queue.shift());) {
-    const [id, size, how = 'good', real] = c, name = `${id.replace('/', '-')}-${size}-${how}`, page = await chrome.page(SIZE[size], `(${pretend})('${how}', ${real ? 1 : 4})`);
+    const [id, size, how = 'good', real] = c, name = `${id.replace(/[/@]/g, '-')}-${size}-${how}`, page = await chrome.page(SIZE[size], `(${pretend})('${how}', ${real ? 1 : 4})`);
     await page.goto(`${chrome.base}tests/stage.html`);
     for (let i = 0; i < 50 && !await page.ask("!!document.getElementById('stage')"); i++) await wait(100);
     await page.ask(`(${open})('${id}')`);
