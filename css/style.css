@@ -554,6 +554,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 :focus-visible > .ticket .print { stroke: var(--ink); }
 .start-note { background: var(--paper); border-radius: 16px; box-shadow: var(--lift-1); padding: .6em 1.1em; font-size: clamp(17px, calc(var(--u) * 2.1), 44px); line-height: 1.45; text-align: center; max-width: 27em; word-break: keep-all; user-select: text; }
 .start-note a { color: #0B5FA8; }
+.stamp { margin: -8px 0 0; color: var(--ink); font-size: clamp(15px, calc(var(--u) * 1.5), 30px); }
+.cover.coming .start { animation: none; opacity: .45; }
 
 /* 마이크 ---------------------------------------------------------------- */
 /* 종이에 뚫린 동그란 무대. 네 가지를 글자 없이 보여 줍니다.

@@ -1,5 +1,5 @@
 // 오프라인 저장. VERSION은 tools/build.mjs 가 바꿔 줍니다.
-const VERSION = 'd77784d56c';
+const VERSION = '654977f219';
 const CACHE = `momo-${VERSION}`;
 const files = () => fetch('files.json', { cache: 'no-cache' }).then((r) => r.json());
 
@@ -13,10 +13,21 @@ self.addEventListener('install', (e) => {
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('momo-') && k !== CACHE) await caches.delete(k);
+    let old = false;
+    for (const k of await caches.keys()) if (k.startsWith('momo-') && k !== CACHE) { old = true; await caches.delete(k); }
     await self.clients.claim();
+    if (old) renew(); // 기다리지 않습니다 (기다리면 다시 여는 화면이 멈춥니다)
   })());
 });
+// 열려 있는 옛 화면에 새 판이 왔다고 알립니다. 알아듣지 못하는 더 옛날 화면은 바로 다시 엽니다.
+async function renew() {
+  for (const w of await self.clients.matchAll({ type: 'window' })) {
+    const { port1, port2 } = new MessageChannel();
+    const heard = new Promise((r) => { port1.onmessage = () => r(true); setTimeout(() => r(false), 1500); });
+    w.postMessage('new', [port2]);
+    heard.then((ok) => ok || w.navigate(w.url)).catch(() => {});
+  }
+}
 self.addEventListener('message', (e) => {
   if (e.data !== 'keep-all') return;
   e.waitUntil((async () => {

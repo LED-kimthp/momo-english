@@ -6,6 +6,7 @@ import { keepVoice } from './audio.js';
 import { retryMic, denied, missing } from './speech.js';
 import { TINT } from './crew.js';
 import { tuneMusic } from './music.js';
+import { madeOn, refresh } from './fresh.js';
 import { byPass, findHelper, forgetKey, hasHelper, leaveDoor, ownKey, report, saveKey, viaOnline } from './helper.js';
 
 const SAID = {
@@ -121,6 +122,7 @@ export function openParent(onClose, keyOnly = false) {
         h('li', {}, '큰 화면 놀이에서 스페이스 키나 발표용 리모컨의 다음 단추를 누르면 바로 넘어갑니다. Esc 키를 누르면 멈춥니다.'),
         h('li', {}, '소리가 안 나면 휴대폰의 무음 모드와 음량을 확인해 주세요.'),
         h('li', {}, '카카오톡 안에서 열면 마이크가 안 될 수 있습니다. 크롬이나 사파리로 열어 주세요.'),
+        h('li', {}, `이 화면은 ${madeOn().toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}에 올린 판이에요. 새 판은 저절로 받아요. `, h('button', { class: 'link', onclick: refresh }, '지금 새 판 받기')),
         h('li', {}, '음성 인식은 아이 발음을 자주 놓칩니다. 두 번 말하면 맞지 않아도 별을 줍니다.')),
       h('div', { class: 'row' },
         h('button', { class: 'plain', onclick: (e) => {

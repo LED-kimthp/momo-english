@@ -1,4 +1,4 @@
-import { h, art, bump, confetti, wait, tapped, calm } from './ui.js';
+import { h, aborted, art, bump, confetti, wait, tapped, calm } from './ui.js';
 import { state, save } from './store.js';
 import { context, unlock, say, preload, hush, fx } from './audio.js';
 import { createMomo } from './momo.js';
@@ -27,6 +27,7 @@ import { YESNO, sentence } from './content.js';
 import { startMusic } from './music.js';
 import { findHelper, needsPass } from './helper.js';
 import { passScreen } from './door.js';
+import { keepFresh, madeOn, onComing, settled } from './fresh.js';
 
 const stage = document.getElementById('stage');
 const wipe = document.getElementById('wipe');
@@ -65,9 +66,12 @@ const newcomers = () => state.duo && (!kids().length || strangers().length > 0);
 let running = null;
 let lock = null;
 let entering = '';
+let place = '', since = 0; // 지금 있는 방과 들어온 때
 async function go(name, from) {
   if (from && entering === name) return; // 문이 커지는 동안 또 눌러도 처음부터 다시 하지 않습니다
   entering = '';
+  place = name;
+  since = Date.now();
   running?.abort();
   hush();
   const ac = new AbortController();
@@ -318,7 +322,11 @@ async function start(root, momo, signal) {
         : '크롬이나 사파리로 열어 주세요.']
       : auto() ? '한 번만 누르면 끝까지 저절로 이어져요. 마이크와 카메라를 물으면 허용해 주세요. 카메라 화면은 이 기기 안에서만 보고 저장하지 않아요. 말소리는 브라우저의 음성 인식(구글 등)이, 받아 적은 글은 Claude가 처리할 수 있어요. 보호자 방에서 끌 수 있어요.'
         : '마이크는 따라 말하기와 대답하기에 써요. 받아 적은 글은 Claude가 알아듣는 데 쓸 수 있어요. 자세한 내용은 보호자 방에 있어요.');
-  const cover = h('div', { class: 'cover' }, btn, note);
+  const on = madeOn();
+  const stamp = h('p', { class: 'stamp' }, `놀이 ${LIST.length}가지 · ${on.getMonth() + 1}월 ${on.getDate()}일 판`);
+  const cover = h('div', { class: 'cover' }, btn, note, stamp);
+  const said = [...note.childNodes];
+  const off = onComing((yes) => { btn.disabled = yes; cover.classList.toggle('coming', yes); note.replaceChildren(...(yes ? ['새 놀이를 받고 있어요. 잠깐만요!'] : said)); });
   root.append(cover);
   btn.focus({ preventScroll: true }); // 리모컨이나 엔터 키로도 시작
   const press = tapped(btn, signal);
@@ -328,8 +336,11 @@ async function start(root, momo, signal) {
     await wait(1500, signal);
     if (context().state !== 'running') await press;
   } else await press;
-  started = true;
   await unlock();
+  await settled();
+  if (signal.aborted) throw aborted();
+  started = true;
+  off();
   if (auto()) {
     if (innerWidth > innerHeight && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
     let late = false; // 놀이가 시작된 뒤에 허용 창이 뜨지 않게
@@ -350,9 +361,7 @@ async function start(root, momo, signal) {
 function keepAudio() {
   navigator.serviceWorker?.ready.then((r) => r.active?.postMessage('keep-all')).catch(() => {});
 }
-if ('serviceWorker' in navigator && !globalThis.__PACK__ && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
+keepFresh(() => !started || (place === 'home' && !show && Date.now() - since > 600000));
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden) hush();
   else if (started && lock?.released) { try { lock = await navigator.wakeLock.request('screen'); } catch { /* 괜찮음 */ } }
