@@ -1,1 +1,213 @@
-/* guess */
+/* 그림자 극장. 등불, 얇은 종이 막, 낮은 객석이 앞뒤로 겹칩니다. */
+.guess-theater .top { color: #fff4dc; }
+.guess-theater .b-box { --k: 1; }
+.guess-theater .scene.tank .order.two { max-width: min(82%, 940px); pointer-events: auto; }
+.guess-theater .picks { min-width: 0; }
+.guess-theater .pick-row {
+  min-height: 64px; min-width: 64px; white-space: normal; line-height: 1.1;
+  font-size: clamp(18px, calc(var(--u) * 2.8), 52px); cursor: pointer;
+}
+.guess-theater .pick-row > .art { flex: none; }
+.guess-theater .pick-row.lit { background: #ffe280; }
+.guess-theater .order:has(.cue.echo) { background: #edfaff; }
+.guess-theater .order.two { background: #fff5c9; }
+
+.guess-frame {
+  position: absolute; z-index: 3; left: 50%; bottom: calc(14% + 11cqmin);
+  width: min(87cqw, 115cqmin); height: min(52cqh, 71cqmin);
+  translate: -50% 0; isolation: isolate; pointer-events: none;
+  --guess-edge: #ffba72; --guess-rail: #a74e58;
+}
+.guess-recess, .guess-sheet, .guess-rip {
+  position: absolute; inset: 0; border-radius: 8% 7% 5% 4% / 12% 11% 7% 6%;
+}
+.guess-recess {
+  background: radial-gradient(ellipse at 50% 85%, #816095 0, #543962 52%, #372445 100%);
+  border: max(4px, 1cqmin) solid #b56364;
+  box-shadow: 0 1.5cqmin 0 #48304e, 0 2.8cqmin 3cqmin #1d18357a, inset 0 0 1.6cqmin #20172c;
+}
+.guess-sheet, .guess-rip {
+  background: repeating-linear-gradient(96deg, #fff8d138 0 1px, transparent 1px 5px),
+    linear-gradient(113deg, #ffc263, #fff0ab 45%, #ffe092 72%, #efac59);
+}
+.guess-sheet {
+  overflow: hidden; transform-origin: 50% 0;
+  box-shadow: inset 0 0 0 .65cqmin #fff5c6d0, inset 0 -2.9cqmin 5cqmin #da924771;
+  transition: transform .64s cubic-bezier(.35,.08,.25,1), opacity .46s;
+}
+.guess-sheet::after {
+  content: ""; position: absolute; inset: 2.6% 1.65%; pointer-events: none;
+  border: max(1px, .25cqmin) dashed #a66d4052; border-radius: inherit;
+}
+.guess-light {
+  position: absolute; inset: -12%; opacity: .93;
+  background: radial-gradient(ellipse at 46% 54%, #fffbd8 0 21%, #fff4b4bc 45%, transparent 70%);
+  transform: translateX(calc(var(--guess-level, 0) * 3%)) scale(calc(1 + var(--guess-level, 0) * .22));
+  animation: guess-lantern-drift 4.6s ease-in-out infinite alternate;
+  transition: transform .1s, opacity .1s;
+}
+.guess-rail, .guess-sill {
+  position: absolute; left: -3%; right: -3%;
+  box-shadow: inset 0 .4cqmin 0 var(--guess-edge), 0 .55cqmin 0 #663a50, 0 1cqmin 1cqmin #20172c44;
+  background: linear-gradient(#c97768, var(--guess-rail));
+  border-radius: 4% 4% 5% 5% / 42% 42% 45% 45%;
+}
+.guess-rail {
+  top: -5%; height: 10%; min-height: 9px; display: flex; align-items: center; justify-content: space-evenly;
+  transform-origin: 16% 60%;
+}
+.guess-bulb {
+  width: 1.1cqmin; min-width: 4px; aspect-ratio: 1; border-radius: 50%;
+  background: #fff4b9; box-shadow: 0 0 1.4cqmin #ffdc88, 0 .2cqmin 0 #b36a48;
+}
+.guess-bulb:nth-child(even) { background: #ffd278; }
+.guess-sill { bottom: -3%; height: 7%; min-height: 6px; transform-origin: 88% 50%; }
+.guess-sill::after {
+  content: ""; position: absolute; inset: 48% 4% auto; border-top: max(1px, .22cqmin) dashed #ffc1709c;
+}
+.guess-lamp .fig {
+  transform-origin: 50% 4%; animation: guess-lamp-sway 2.8s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 1cqmin #ffac464b);
+}
+.guess-lamp::after {
+  content: ""; position: absolute; inset: -42% -60%; z-index: -1;
+  background: radial-gradient(ellipse, #ffbc5e5e, #ffbe4117 52%, transparent 70%);
+  scale: calc(1 + var(--guess-level, 0) * .65); transition: scale .09s;
+}
+.guess-open .guess-sheet { transform: translateY(-4%) scaleY(.075); opacity: .86; }
+
+/* 그림자와 색종이 인형이 같은 조각을 씁니다. */
+.guess-projection {
+  position: absolute; display: grid; place-items: center; inset: 0;
+  scale: calc(1 + var(--guess-level, 0) * .19) calc(1 + var(--guess-level, 0) * .13);
+  rotate: calc(var(--guess-level, 0) * -5deg); transition: rotate .1s, scale .1s, opacity .18s;
+}
+.guess-projection > .guess-puppet {
+  width: min(65%, 39cqmin, 45cqh); filter: brightness(0);
+  transform: rotate(var(--guess-spin, 0deg)) scale(var(--guess-scale, 1));
+  transition: transform .74s cubic-bezier(.28,.01,.26,1.12), clip-path .51s ease, translate .51s ease;
+}
+.guess-open .guess-projection { opacity: 0; }
+.guess-puppet {
+  position: relative; display: block; width: 100%; aspect-ratio: 1;
+  transform-origin: 50% 64%;
+}
+.guess-puppet > .art { width: 100%; height: 100%; display: block; }
+.guess-costume { position: absolute; inset: 0; }
+.guess-costume > * { position: absolute; display: block; height: auto; }
+.guess-costume svg { width: 100%; display: block; }
+.guess-piece-0 { width: 63%; left: 22%; bottom: 68%; rotate: 19deg; }
+.guess-piece-1 { width: 51%; left: -10%; bottom: 38%; rotate: -28deg; }
+.guess-piece-2 { width: 48%; left: 69%; bottom: 40%; rotate: 18deg; }
+.guess-trick-double .guess-piece-1 { left: -16%; bottom: 57%; width: 66%; }
+.guess-trick-upside:not(.guess-clear) > .guess-puppet { transform: rotate(173deg) scale(.91); }
+.guess-trick-pile:not(.guess-clear) > .guess-puppet { transform: rotate(-11deg) translateY(12%); }
+.guess-trick-dance:not(.guess-clear) > .guess-puppet { animation: guess-trip 2.35s ease-in-out infinite; }
+.guess-trick-peek:not(.guess-clear) > .guess-puppet {
+  translate: 10% 34%; clip-path: inset(0 0 55% 0); transform: rotate(11deg) scale(1.15);
+}
+.guess-trick-echo:not(.guess-clear) > .guess-puppet { transform: scale(.93, 1.2) skewX(-11deg); }
+.guess-clear > .guess-puppet { transform: scale(1.14); }
+.guess-clear .guess-piece { opacity: 0; transition: opacity .4s; }
+.guess-finale > .guess-puppet { width: min(47%, 30cqmin, 35cqh); }
+.guess-finale-stack .guess-piece-0 { left: -22%; bottom: 31%; width: 74%; rotate: -17deg; }
+.guess-finale-stack .guess-piece-1 { left: 47%; bottom: 42%; width: 67%; rotate: 22deg; }
+.guess-horns { width: 93%; left: 3%; bottom: 72%; rotate: -4deg; }
+.guess-ears { width: 85%; left: 8%; bottom: 64%; rotate: 6deg; }
+.guess-hat { width: 64%; left: 22%; bottom: 68%; rotate: 12deg; }
+.guess-horns, .guess-hat, .guess-ears { animation: guess-dress .64s cubic-bezier(.2,.7,.3,1.2) both; }
+.guess-actor.hears .art { scale: calc(1 + var(--guess-level, 0) * .23); transition: scale .11s; }
+.guess-theater:has(.mic-box.heard) .guess-light { opacity: 1; }
+.guess-theater:has(.mic-box.heard) .guess-bulb { box-shadow: 0 0 1.9cqmin #ffe291, 0 0 .65cqmin #fff; }
+.guess-theater:has(.mic-box[data-s="listen"].heard) .guess-projection {
+  scale: calc(1.06 + var(--guess-level, 0) * .19) calc(1.05 + var(--guess-level, 0) * .13);
+}
+.guess-projection.talks > .guess-puppet > .art { animation: guess-talk .29s ease-in-out infinite alternate; }
+.guess-reveal .guess-puppet { filter: drop-shadow(0 .5cqmin .6cqmin #21122c88); }
+.guess-reveal .guess-puppet::after {
+  content: ""; position: absolute; top: 83%; left: 49%; height: 40%; width: 5%; z-index: -1;
+  background: linear-gradient(90deg, #ad6951, #ffc788 45%, #ffd89c); border-radius: 30%; rotate: -6deg;
+}
+.guess-theater .scene .guess-double-momo { width: 100%; position: relative; inset: auto; }
+.guess-theater .guess-momo-trick > .momo { visibility: hidden; }
+
+/* 막이 찢어지고 난 뒤 종이 부스러기와 빗방울이 떨어집니다. */
+.guess-rip { visibility: hidden; }
+.guess-rip-left {
+  clip-path: polygon(0 0, 49% 0, 55% 14%, 45% 28%, 52% 43%, 44% 55%, 53% 72%, 46% 82%, 51% 100%, 0 100%);
+}
+.guess-rip-right {
+  clip-path: polygon(49% 0, 100% 0, 100% 100%, 51% 100%, 46% 82%, 53% 72%, 44% 55%, 52% 43%, 45% 28%, 55% 14%);
+}
+.guess-crash .guess-sheet { visibility: hidden; }
+.guess-crash :is(.guess-rip, .guess-rail, .guess-sill) { opacity: 0; }
+.guess-crash .guess-rip-left { visibility: visible; animation: guess-fall-left .85s cubic-bezier(.32,.02,.64,1) both; }
+.guess-crash .guess-rip-right { visibility: visible; animation: guess-fall-right .96s cubic-bezier(.32,.02,.64,1) both; }
+.guess-crash .guess-rail { animation: guess-rail-fall .95s ease-out both; }
+.guess-crash .guess-sill { animation: guess-sill-fall .75s ease-out both; }
+.guess-crash .guess-recess { opacity: .48; transition: opacity .6s; }
+.guess-rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.guess-rain i {
+  position: absolute; top: -18%; left: var(--guess-drop-x); width: .72cqmin; height: 3.6cqmin;
+  background: #75c9f5; border-radius: 65% 65% 55% 55%; box-shadow: inset 1px 0 #e1fcff;
+  animation: guess-drip .83s linear var(--guess-drop-delay) infinite;
+}
+.guess-flutter { position: absolute; width: 0; height: 0; z-index: 11; pointer-events: none; }
+.guess-flutter i {
+  position: absolute; display: block; width: 1.3cqmin; aspect-ratio: 1;
+  background: var(--guess-bit); clip-path: polygon(50% 0, 68% 32%, 100% 52%, 63% 70%, 46% 100%, 28% 68%, 0 49%, 30% 31%);
+  animation: guess-fleck .75s cubic-bezier(.1,.54,.38,1) var(--guess-delay) both;
+}
+.guess-flutter i:nth-child(3n) { background: #fff0ab; }
+.guess-flutter i:nth-child(3n + 1) { background: #ff9ab0; }
+.guess-enter { animation: guess-appear .58s ease-out both; }
+.guess-jolt { animation: guess-jolt .53s ease-out; }
+.guess-rattle { animation: guess-rattle .52s ease-out; }
+.guess-projection > .guess-frog-hop { animation: guess-hop .66s ease-out; }
+.guess-squash { animation: guess-squash .45s ease-out; }
+.guess-costume > .guess-squash { animation-name: guess-squash; }
+.guess-tilt { animation: guess-tilt .65s ease-in-out; }
+.guess-still *, .guess-still *::after { animation: none !important; transition: none !important; }
+
+@keyframes guess-lantern-drift { from { translate: -3% 1%; } to { translate: 3% -1%; } }
+@keyframes guess-lamp-sway { from { rotate: -8deg; } to { rotate: 9deg; } }
+@keyframes guess-trip {
+  0%, 100% { rotate: -7deg; translate: 0 0; }
+  24% { rotate: 12deg; translate: 13% -9%; }
+  52% { rotate: -16deg; translate: -10% 0; }
+  68% { rotate: 55deg; translate: 13% 10%; }
+  83% { rotate: 38deg; translate: 14% 13%; }
+}
+@keyframes guess-dress { from { translate: 4% -56%; opacity: .3; } to { translate: 0 0; } }
+@keyframes guess-talk { from { scale: 1.04 .95; } to { scale: .95 1.06; } }
+@keyframes guess-fall-left { from { opacity: 1; } to { transform: translate(-28%, 55%) rotate(-33deg) scale(.64,.21); opacity: 0; } }
+@keyframes guess-fall-right { from { opacity: 1; } to { transform: translate(30%, 58%) rotate(31deg) scale(.64,.23); opacity: 0; } }
+@keyframes guess-rail-fall { from { opacity: 1; } to { transform: translate(-21%, 385%) rotate(-27deg); opacity: 0; } }
+@keyframes guess-sill-fall { from { opacity: 1; } to { transform: translate(19%, 115%) rotate(12deg); opacity: 0; } }
+@keyframes guess-drip { to { transform: translate(-4cqmin, 68cqmin) rotate(12deg); } }
+@keyframes guess-fleck { from { transform: rotate(var(--guess-angle)) translateX(0); } to { transform: rotate(var(--guess-angle)) translateX(var(--guess-far)) rotate(115deg); opacity: 0; } }
+@keyframes guess-appear { from { opacity: 0; scale: .92; } }
+@keyframes guess-jolt { 25% { rotate: -3deg; } 52% { rotate: 2.3deg; } 78% { rotate: -.8deg; } }
+@keyframes guess-rattle { 30% { translate: 2% 0; } 62% { translate: -2% 0; } }
+@keyframes guess-hop { 36% { translate: 0 -22%; scale: .9 1.12; } 75% { translate: 0 3%; scale: 1.13 .86; } }
+@keyframes guess-squash { 27% { scale: 1.17 .78; } 66% { scale: .95 1.09; } }
+@keyframes guess-tilt { 50% { rotate: -14deg; } }
+
+@media (orientation: portrait) {
+  .guess-frame { width: 84cqw; bottom: calc(14% + 13cqmin); height: min(49cqh, 75cqmin); }
+  .guess-theater .picks { flex-direction: row; gap: 5px; }
+  .guess-theater .scene.tank .order.two { max-width: 92%; padding-inline: 10px; }
+  .guess-theater .pick-row { padding-inline: 7px; }
+  .guess-theater .scene.board .order.two > .cue { bottom: calc(var(--u) * -5.4); }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .guess-frame { height: 47cqh; }
+  .guess-theater .scene.tank .order.two { top: 2%; padding-block: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guess-theater .guess-frame, .guess-theater .guess-frame *, .guess-theater .guess-lamp .fig,
+  .guess-theater .guess-actor .fig, .guess-theater .guess-reveal *,
+  .guess-theater .guess-rattle, .guess-theater .guess-crash * { animation: none; transition: none; }
+  .guess-crash .guess-rip, .guess-crash .guess-rail, .guess-crash .guess-sill { visibility: hidden; }
+  .guess-rain i { top: calc((var(--guess-drop-x) + 15%) / 1.2); }
+}
