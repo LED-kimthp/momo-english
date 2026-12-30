@@ -485,8 +485,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 @keyframes sway { from { transform: rotate(-2.4deg); } to { transform: rotate(2.4deg); } }
 
 .yard { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--u) * 1.5); }
-/* 열두 극장이 두 줄(세운 화면은 네 줄)로 섭니다. --n은 한 줄의 수, --rows는 줄 수 */
-.doors { --n: 6; --rows: 2; --gap: calc(var(--u) * 1.5); --tall: calc(var(--u) * 14); --d: min(calc((var(--wide) - (var(--n) - 1) * var(--gap)) / var(--n)), var(--tall)); display: grid; grid-template-columns: repeat(var(--n), var(--d)); justify-content: center; align-items: end; gap: calc(var(--u) * 1.4) var(--gap); }
+/* 열여섯 극장이 두 줄(세운 화면은 네 줄)로 섭니다. --n은 한 줄의 수, --rows는 줄 수 */
+.doors { --n: 8; --rows: 2; --gap: calc(var(--u) * 1.1); --tall: calc(var(--u) * 14); --d: min(calc((var(--wide) - (var(--n) - 1) * var(--gap)) / var(--n)), var(--tall)); display: grid; grid-template-columns: repeat(var(--n), var(--d)); justify-content: center; align-items: end; gap: calc(var(--u) * 1.4) var(--gap); }
 .door { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; width: var(--d); transform-origin: 50% 100%; }
 .arch { position: relative; display: block; width: 100%; aspect-ratio: 200 / 300; transition: scale .2s; }
 .door:active .arch { scale: .97; }
@@ -502,6 +502,11 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .door.make { --room: #FFD9B0; --leaf: #8D65C5; }
 .door.shop { --room: #FFF3D6; --leaf: #FF822D; }
 .door.moves { --room: #5D3FA3; --leaf: #1E9BF0; }
+.door.wish { --room: #C9F4FA; --leaf: #FF6A63; }
+.door.band { --room: #FFE1D1; --leaf: #8D65C5; }
+.door.lion { --room: #39427E; --leaf: #2FBC79; }
+.door.guess { --room: #4B457C; --leaf: #FCC72F; }
+.dim .art { filter: brightness(0) opacity(.8); }
 .face, .set { position: absolute; inset: 0; pointer-events: none; }
 .face svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(.3vmin .5vmin .3vmin rgb(50 27 65 / .2)) drop-shadow(.8vmin 1.6vmin 1.8vmin rgb(50 27 65 / .32)); }
 .set svg { display: block; width: 100%; height: 100%; }
@@ -518,6 +523,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .door.opened .leaf { transform: translateX(-104%); }
 .door.opened .leaf.two { transform: translateX(104%); }
 .sign { display: block; position: relative; margin-top: calc(var(--u) * -.5); background: var(--paper); border-radius: calc(var(--u) * .7); box-shadow: var(--lift-2), var(--edge); padding: .3em .62em .34em; font-size: clamp(13px, calc(var(--u) * 2.2), 56px); line-height: 1.1; white-space: nowrap; }
+.doors .sign { font-size: min(calc(var(--u) * 2.6), calc(var(--d) * .172)); padding-inline: .4em; white-space: nowrap; }
 .door:nth-child(odd) .sign { rotate: -1.4deg; }
 .door:nth-child(even) .sign { rotate: 1.2deg; }
 .qa { font: 400 calc(var(--d) * .62) / 1 var(--kr); display: flex; gap: 0; align-self: center; }
@@ -837,9 +843,9 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 }
 @media (orientation: portrait) {
   .title { --t: min(8.7vw, calc(var(--u) * 6.2)); margin-top: calc(62px + var(--u)); }
-  .doors { --n: 4; --rows: 3; --wide: calc(100vw - 24px); --tall: calc((100vh - 104px - var(--u) * 43 - var(--note, 0px)) / 5.15); row-gap: calc(var(--u) * 1.6); align-self: center; }
-  .yard { gap: calc(var(--u) * 4); }
-  .front .momo { width: calc(var(--u) * 21); }
+  .doors { --n: 4; --rows: 4; --wide: calc(100vw - 24px); --tall: calc((100vh - 104px - var(--u) * 38 - var(--note, 0px)) / 7.3); row-gap: calc(var(--u) * 1.6); align-self: center; }
+  .yard { gap: calc(var(--u) * 1.5); }
+  .front .momo { width: calc(var(--u) * 19); }
   .front { justify-content: space-evenly; gap: 0; }
   .reward .row { display: grid; grid-template-columns: auto auto; }
   .reward .row .solid { grid-column: 1 / -1; justify-self: center; font-size: calc(var(--u) * 4.6); }
@@ -857,6 +863,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .table { gap: calc(var(--u) * 1.2); min-height: calc(var(--u) * 18); }
   .plate { --pw: calc(var(--u) * 15.4); }
 }
+@media (orientation: portrait) and (min-width: 600px) { .doors { --n: 6; --rows: 3; --tall: calc((100vh - 104px - var(--u) * 40 - var(--note, 0px)) / 5.9); } }
 @media (orientation: portrait) and (max-width: 480px) {
   .doors .sign { padding: .28em .4em .32em; }
   .scene.feed .momo { width: calc(var(--u) * 35); }

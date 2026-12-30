@@ -14,6 +14,11 @@ export const SAYS = [
   ['play-make', 'eyes', "Let's make a monster!", '괴물 친구를 만들자!', 'monster', ['monsters', 'master', 'mustard', 'make']],
   ['play-shop', 'shopping-cart', "Let's play shop!", '가게 놀이 하자!', 'shop', ['shops', 'chop', 'sharp', 'ship', 'shopping']],
   ['play-moves', 'clapping-hands', "Let's move and dance!", '몸을 움직이며 춤추자!', 'dance', ['dancing', 'move', 'moves', 'dense', 'dents']],
+  // 아래 넷은 새로 녹음하지 않고 있는 녹음을 그대로 옮기거나(day-open, its-lion, q-who) 앞부분만 잘라(together) 썼습니다
+  ['play-wish', 'wrapped-gift', 'Open it, please.', '이거 열어 주세요.', 'open', ['often', 'op in', 'oh pen', 'opened']],
+  ['play-band', 'musical-notes', "Let's do it together!", '우리 함께 하자!', 'together', ['to gather', 'gather', 'two gather', 'get her', 'tugether']],
+  ['play-lion', 'lion', "It's a lion!", '사자예요!', 'lion', ['line', 'lying', 'ryan', 'liar', 'lions']],
+  ['play-guess', 'see-no-evil-monkey', 'Guess! Who is it?', '맞혀 봐요! 누굴까요?', 'guess', ['guest', 'gas', 'kiss', 'who', 'who is it', 'yes who']],
   // 부릉부릉
   ['race-go', 'automobile', 'Go, go, go!', '가요, 가요, 가요!', 'go', ['goal', 'goat', 'gogo', 'gogogo', 'ko']],
   ['race-stop', 'vertical-traffic-light', 'Stop, please!', '멈춰 주세요!', 'stop', ['top', 'step', 'stock', 'stomp']],

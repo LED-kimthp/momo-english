@@ -61,7 +61,7 @@ export const SONGS = {
 // 소리 크기나 빠르기를 t초 동안 고르게 바꾸기 (음악 전체 크기는 tuneMusic만 바꿉니다)
 const glide = (param, v, t) => { const now = context().currentTime; param.cancelScheduledValues(now); param.setValueAtTime(param.value, now); param.linearRampToValueAtTime(v, now + t); };
 // 방 이름 → 곡. 비워 두면 조용합니다 (내 목소리 악단은 아이 목소리가 음악입니다)
-const ROOM = { say: 'funny', talk: 'breeze', feed: 'funny', pop: 'race', splash: 'sea', day: 'breeze', hide: 'sneak', make: 'funny', shop: 'breeze', moves: 'dance', wish: 'sea', lion: 'sneak', shadow: 'magic', band: '' };
+const ROOM = { say: 'funny', talk: 'breeze', feed: 'funny', pop: 'race', splash: 'sea', day: 'breeze', hide: 'sneak', make: 'funny', shop: 'breeze', moves: 'dance', wish: 'sea', lion: 'sneak', guess: 'magic', band: '' };
 
 export function compose(name = 'home') {
   const { bpm, beats, swing, style, bars } = SONGS[name], notes = [], hits = [];

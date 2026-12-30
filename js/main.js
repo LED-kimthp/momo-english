@@ -16,6 +16,10 @@ import * as magic from './games/magic.js';
 import * as make from './games/make.js';
 import * as shop from './games/shop.js';
 import * as moves from './games/moves.js';
+import * as wish from './games/wish.js';
+import * as band from './games/band.js';
+import * as lion from './games/lion.js';
+import * as guess from './games/guess.js';
 import * as pals from './games/pals.js';
 import { strangers } from './name.js';
 import { badge, kids } from './crew.js';
@@ -44,13 +48,17 @@ const ROOMS = {
   make: { play: make.play, color: '#FFD0A6' },
   shop: { play: shop.play, color: '#FFD9E6' },
   moves: { play: moves.play, color: '#3F3B7A' },
+  wish: { play: wish.play, color: '#A8E6F0' },
+  band: { play: band.play, color: '#FF9F7A' },
+  lion: { play: lion.play, color: '#2F3A6E' },
+  guess: { play: guess.play, color: '#FFD98A' },
   stickers: { play: stickers.play, color: '#A5E3F7' },
   pals: { play: pals.play, color: '#3CC9A7' },
   home: { play: home, color: '#7FD4F2' },
 };
 
 // 큰 화면 놀이: 놀이 몇 가지를 손대지 않고 이어서 합니다. 덜 해 본 놀이부터, 비슷한 것이 붙지 않게 섞은 차례로 갑니다.
-const LIST = ['say', 'magic', 'feed', 'race', 'talk', 'hide', 'pop', 'shop', 'splash', 'make', 'day', 'moves'];
+const LIST = ['wish', 'say', 'lion', 'magic', 'feed', 'band', 'race', 'talk', 'guess', 'pop', 'shop', 'hide', 'splash', 'make', 'day', 'moves'];
 let show = null; // { list, at }
 const ENCORES = 2; // 말로 이어서 놀 수 있는 횟수. 그다음에는 모모도 지쳐서 쉽니다
 let encores = 0;
@@ -257,6 +265,10 @@ const DOORS = { // 이름: 간판, 안에 선 인형
   make: ['괴물 친구', () => art('octopus')],
   shop: ['가게 놀이', () => art('shopping-cart')],
   moves: ['흔들흔들', () => art('kangaroo')],
+  wish: ['말하면 뿅', () => art('wrapped-gift')],
+  band: ['소리 악단', () => art('cat-face')],
+  lion: ['쉿! 사자', () => art('lion')],
+  guess: ['그림자 극장', () => h('span', { class: 'dim' }, art('rabbit-face'))],
 };
 const arch = (name) => h('span', { class: 'arch' },
   h('span', { class: 'well' }, h('span', { class: 'set', html: doorSet(name) }), h('span', { class: 'inside' }, DOORS[name][1]()), h('span', { class: 'leaf' }, h('i')), h('span', { class: 'leaf two' }, h('i'))),

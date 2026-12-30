@@ -167,6 +167,14 @@ Object.assign(FACE, {
   shop: () => `${front('#3AA0E8', '#E2F3FF', 'M10 288V70H190V288z')}${over(row(8, (i) => `<path d="M${10 + i * 22.500} 26h22.500L${-6 + (i + 1) * 26.500} 84q-13 18-26.500 0z" fill="${i % 2 ? '#FFFFFF' : '#FF6F61'}"/>`))}${over('<circle cx="100" cy="8" r="25" fill="#FCD53F"/><circle cx="102" cy="10" r="18" fill="#FFE99A"/>')}${over(pin(101, 10, 12, '#FFB02E'))}`,
   // 전구가 빙 둘러 켜진 춤 무대
   moves: () => `${front('#EE4F92', '#FFE0EE')}${over(row(9, (i) => { const a = (-160 + i * 17.500) * Math.PI / 180; return `<circle cx="${(100 + Math.cos(a) * 84).toFixed(1)}" cy="${(138 + Math.sin(a) * 84).toFixed(1)}" r="9" fill="${i % 2 ? '#FFFFFF' : '#FFE27A'}"/>`; }))}${over('<path d="M84 34V-14L132-24V22" fill="none" stroke="#5B2A86" stroke-width="7"/><ellipse cx="74" cy="36" rx="14" ry="10" fill="#5B2A86" transform="rotate(-18 74 36)"/><ellipse cx="122" cy="25" rx="14" ry="10" fill="#5B2A86" transform="rotate(-18 122 25)"/>')}`,
+  // 뚜껑이 열린 선물 상자
+  wish: () => `${front('#12A5B8', '#D6F8FC', 'M10 288V84H190V288z')}${over('<path d="M-4 58H204V92H-4z" fill="#FFD23F"/><path d="M100 58H204V92H100z" fill="#F7BE2B"/><path d="M86 58H114V92H86z" fill="#F8443F"/>')}${over('<path d="M100 56C70 6 30 6 34 34C38 56 78 56 100 56z" fill="#FF6A63"/><path d="M100 56C130 6 170 6 166 34C162 56 122 56 100 56z" fill="#F8443F"/><circle cx="100" cy="52" r="13" fill="#FFD9D6"/>')}`,
+  // 건반이 걸린 음악당
+  band: () => `${front('#F26B3A', '#FFE6D9')}${over(`<path d="M6 34H194V84H6z" fill="#FFFFFF"/>${row(8, (i) => `<path d="M${6 + i * 23.5} 34V84" stroke="#D9CBE4" stroke-width="2"/>`)}${row(7, (i) => (i === 2 || i === 6 ? '' : `<rect x="${22 + i * 23.5}" y="34" width="14" height="30" rx="2" fill="#3B2B52"/>`))}`)}${over('<path d="M84 22V-22L128-32V12" fill="none" stroke="#4A3A63" stroke-width="7" stroke-linejoin="round"/><ellipse cx="74" cy="24" rx="13" ry="9" fill="#4A3A63"/><ellipse cx="118" cy="14" rx="13" ry="9" fill="#4A3A63"/>')}`,
+  // 사자 갈기를 두른 동굴
+  lion: () => `${over(row(13, (i) => put(100, 116, '<path d="M0-70Q-20-100 0-128Q20-100 0-70z" fill="' + (i % 2 ? '#C9682B' : '#E58A3A') + '"/>', -96 + i * 16)))}${front('#F4B24A', '#FFF0CF')}${over('<path d="M60 44Q74 34 88 44M112 44Q126 34 140 44" fill="none" stroke="#5B3323" stroke-width="7" stroke-linecap="round"/><path d="M88 58H112L100 72z" fill="#7A3F2A"/>')}`,
+  // 등불이 켜진 그림자 극장
+  guess: () => `${front('#3F3A6B', '#FFD98A')}${over('<circle cx="100" cy="30" r="40" fill="#FFE7A8"/><circle cx="100" cy="30" r="29" fill="#FFF6DA"/>')}<path d="M82 52V26L78-2Q90 4 92 18H108Q110 4 122-2L118 26V52z" fill="#3F3A6B"/>`,
 });
 const CAP = 'M-82 26C-104 24-104-2-82-4C-84-30-50-36-40-18C-30-46 14-50 24-24C40-44 74-34 70-10C96-14 104 22 80 26z';
 const balloon = (c) => `<path d="M0 0C-24-14-30-34-26-50C-22-68 22-68 26-50C30-34 24-14 0 0z" fill="${lite(c, .2)}"/><path d="M0 0C10-20 10-50 0-63C14-64 24-60 26-50C30-34 24-14 0 0z" fill="${c}"/>`;
@@ -185,6 +193,10 @@ Object.assign(SET, {
   make: () => `<rect width="140" height="210" fill="#FFD9B0"/><circle cx="30" cy="40" r="62" fill="#FFECD6"/>${over(cut('M-10 166C40 150 100 156 150 168V220H-10z', '#FF9F7A', 3))}`,
   shop: () => `<rect width="140" height="210" fill="#FFF3D6"/>${row(3, (i) => `<rect x="-4" y="${44 + i * 36}" width="148" height="7" fill="#E8B77A"/>${row(4, (j) => `<rect x="${8 + j * 34}" y="${26 + i * 36}" width="${18 + (i + j) % 2 * 5}" height="18" rx="4" fill="${['#FF9CBD', '#8EDBF5', '#A6E8B4', '#FCD53F'][(i + j) % 4]}"/>`)}`)}${over(cut('M-10 166H150V220H-10z', '#58B4F5', 3))}`,
   moves: () => `<rect width="140" height="210" fill="#5D3FA3"/><path d="M24-10L-30 214H70z" fill="#8463CC"/><path d="M116-10L72 214H172z" fill="#8463CC"/>${over(cut('M-10 172H150V220H-10z', '#FF9CC5', 3))}`,
+  wish: () => `<rect width="140" height="210" fill="#C9F4FA"/><circle cx="34" cy="40" r="62" fill="#EBFCFF"/>${over(pin(30, 48, 10, '#FCD53F') + pin(112, 36, 8, '#FF87B7') + pin(118, 84, 7, '#FFFFFF'))}${over(cut('M-10 168C40 154 100 158 150 168V220H-10z', '#8FE0A8', 3))}`,
+  band: () => `<rect width="140" height="210" fill="#FFE1D1"/><path d="M70-10L-20 210H160z" fill="#FFF0E6"/>${over(cut('M-10 170H150V220H-10z', '#D9713F', 3))}`,
+  lion: () => `<rect width="140" height="210" fill="#39427E"/><circle cx="104" cy="42" r="24" fill="#FFF0B8"/>${over(pin(30, 40, 7, '#FFE99A') + pin(58, 22, 5, '#FFE99A'))}${over(cut('M-10 160C40 146 100 150 150 162V220H-10z', '#5F9A6B', 3))}`,
+  guess: () => `<rect width="140" height="210" fill="#4B457C"/><rect x="8" y="24" width="124" height="150" rx="10" fill="#FFE7A8"/><circle cx="70" cy="100" r="54" fill="#FFF6DA"/>${over(cut('M-10 172H150V220H-10z', '#322D58', 3))}`,
 });
 export const doorFace = (name) => `<svg viewBox="0 0 200 300">${FACE[name]?.() || ''}</svg>`;
 export const doorSet = (name) => `<svg viewBox="0 0 140 210" preserveAspectRatio="xMidYMax slice">${SET[name]?.() || ''}</svg>`;

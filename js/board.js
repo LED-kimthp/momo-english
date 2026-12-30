@@ -202,9 +202,9 @@ export function openBoard(root, { signal, home, finish }, name, stars = 5) {
     },
     // 말하는 동안 목소리 크기(0–1)를 그때그때 받습니다. 크기를 알 수 없는 기기에서는 불리지 않습니다. 돌려받은 함수로 그만둡니다
     onVoice(fn) { mic.watch.add(fn); return () => mic.watch.delete(fn); },
-    // 목소리로 악기 만들기: 아이 목소리가 있으면 그것으로, 없으면 녹음(id)의 끝 sec초로 → { note(반음, 몇 초 뒤, { v, t }), stop() }
-    async instrument(voice, id, sec) {
-      const s = sampler(voice || await load(id).catch(() => null), voice ? 0 : sec);
+    // 목소리로 악기 만들기: 아이 목소리(voice)의 마지막 낱말로, 없으면 녹음(id)의 마지막 낱말로 → { note(반음, 몇 초 뒤, { v, t }), stop(), seconds }
+    async instrument(voice, id, last = true) {
+      const s = sampler(voice || await load(id).catch(() => null), last);
       signal.addEventListener('abort', () => s.close(), { once: true });
       return s;
     },
