@@ -1168,3 +1168,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .pair .sign { font-size: clamp(13px, calc(var(--u) * 1.9), 40px); }
   .asks { right: calc(var(--u) * 4); top: calc(var(--u) * 4); }
 }
+/* 카드에서 튀어나온 그림 (js/antics.js) */
+.antic { position: fixed; z-index: 60; pointer-events: none; will-change: transform; }
+.antic > * { display: block; width: 100%; height: 100%; }
+.antic .flock { gap: 2%; }

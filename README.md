@@ -113,7 +113,7 @@ https://led-kimthp.github.io/momo-english/ 를 열면 키도 비밀번호도 없
 | `js/content.js` | 낱말, 문장, 질문, 모모의 말 전부 |
 | `js/games/`, `css/games/` | 놀이 열여섯 가지 |
 | `js/board.js`, `js/plays.js`, `css/board.css` | 이야기 놀이 열한 가지가 함께 쓰는 무대와 문장 |
-| `js/guest.js` | 이야기 놀이에 끼어드는 뜻밖의 손님 |
+| `js/guest.js`, `js/antics.js` | 이야기 놀이에 끼어드는 뜻밖의 손님, 카드에서 튀어나오는 그림의 장난 |
 | `js/sounds.js`, `js/band.js` | 효과음 쉰 가지, 아이 목소리로 연주하기 |
 | `js/encore.js`, `js/gadgets/`, `css/gadgets.css` | 같은 문장을 다시 말하는 무대 열 가지 |
 | `js/eyes.js` | 카메라로 손과 움직임 보기 (기기 안에서만) |

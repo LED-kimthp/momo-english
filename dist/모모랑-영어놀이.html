@@ -1181,6 +1181,10 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .pair .sign { font-size: clamp(13px, calc(var(--u) * 1.9), 40px); }
   .asks { right: calc(var(--u) * 4); top: calc(var(--u) * 4); }
 }
+/* 카드에서 튀어나온 그림 (js/antics.js) */
+.antic { position: fixed; z-index: 60; pointer-events: none; will-change: transform; }
+.antic > * { display: block; width: 100%; height: 100%; }
+.antic .flock { gap: 2%; }
 
 /* 한 번 더 말하는 무대 (js/encore.js). 상자 안에서는 --u가 상자 크기를 따라가서 어느 화면에서나 같은 그림입니다. */
 .room > .behind { visibility: hidden; }
@@ -5851,7 +5855,48 @@ const shown = (q) => (!q.answers ? [] : q.answers.length < 4 ? q.answers : shuff
 
 return { question, on, PERSONAL, asked, askOn, nextAfter, personal, follow, converse, shown };
 })();
-const m23 = (() => {
+const m22 = (() => {
+// 그림의 장난: 문장을 말하면 카드 속 그림이 튀어나와 할 때마다 다른 짓을 하고 돌아갑니다. 1.5초쯤, 기다리지 않아도 됩니다.
+const { calm, h, one, rand, shuffle } = m1;
+const { fx } = m3;
+
+const T = (x, y, r = 0, s = 1, sy = s) => ({ transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(${s}, ${sy})` });
+// w: 화면 너비, t: 화면 높이, u: 그림 크기 → [움직임, 걸리는 시간, [[몇 ms 뒤, 소리], ...]]
+const ANTICS = {
+  bounce: (w, t, u) => [[T(0, 0), T(-w * .16, -t * .3, -20), T(-w * .3, t * .1, -40, 1.1, .8), T(-w * .1, -t * .34, 30), T(w * .16, t * .1, 60, 1.1, .8), T(w * .1, -t * .2, 20), T(0, 0)], 1700, [[0, 'spring'], [560, 'boing'], [1130, 'boing'], [1650, 'thud']]],
+  rocket: (w, t) => [[T(0, 0), T(0, 14, 0, 1.15, .8), T(0, -t * 1.1, 0, .9, 1.2), T(0, -t * 1.1, 180, .9, 1.2), T(0, 0, 360, 1.1, .85), T(0, 0, 360)], 1700, [[0, 'shrink'], [260, 'rocket'], [1000, 'down'], [1350, 'bang']]],
+  giant: () => [[T(0, 0), T(0, 0, -6, 1.6), T(0, 0, 6, 2.2), T(0, 0, -8, 3), T(0, 0, 0, .3), T(0, 0, 0, 1.2), T(0, 0)], 1500, [[0, 'grow'], [800, 'bang'], [1000, 'spring']]],
+  roll: (w) => [[T(0, 0), T(w * .3, 0, 360), T(w * .3, 0, 360, .8, 1.15), T(-w * .3, 0, -540), T(-w * .3, 0, -540, .8, 1.15), T(0, 0, 0)], 1800, [[0, 'roll'], [360, 'boing'], [760, 'roll'], [1080, 'boing']]],
+  tiny: (w, t, u) => [[T(0, 0), T(0, u * .3, 0, .25), T(w * .12, u * .3, 0, .25), T(w * .06, u * .1, 0, .25), T(-w * .1, u * .3, 0, .25), T(-w * .04, u * .1, 0, .25), T(0, 0, 0, 1.3), T(0, 0)], 1700, [[0, 'shrink'], [300, 'steps'], [900, 'steps'], [1350, 'pop']]],
+  spin: () => [[T(0, 0), T(0, -30, 720, .9), T(0, -30, 1440, 1.15), T(0, 0, 1800, 1)], 1400, [[0, 'wind'], [1150, 'tada']]],
+  flat: (w, t, u) => [[T(0, 0), T(0, -t * .35), T(0, u * .3, 0, 1.6, .15), T(0, u * .3, 0, 1.6, .15), T(0, u * .3, 0, 1.7, .12), T(0, -20, 0, .8, 1.4), T(0, 0)], 1600, [[0, 'up'], [380, 'squish'], [1100, 'spring']]],
+};
+let bag = [];
+
+function antic(pic, id) {
+  const face = pic.firstElementChild;
+  if (!face || calm()) return;
+  if (!id && !bag.length) bag = shuffle([...Object.keys(ANTICS), 'crowd']);
+  const name = id || bag.pop(), r = face.getBoundingClientRect(), w = innerWidth, t = innerHeight;
+  const copy = () => { const el = h('div', { class: 'antic', style: { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` } }, face.cloneNode(true)); document.body.append(el); return el; };
+  const run = (el, frames, duration, delay = 0) => { el.animate(frames, { duration, delay, easing: 'ease-in-out', fill: 'both' }); setTimeout(() => el.remove(), duration + delay + 30); };
+  const sound = (ms, id) => setTimeout(() => { if (!document.body.classList.contains('hearing')) fx(id); }, ms);
+  if (name === 'crowd') { // 여럿이 되어 사방으로 튀어 나갑니다
+    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + .3; run(copy(), [T(0, 0, 0, .4), T(Math.cos(a) * w * .2, Math.sin(a) * t * .22 - 40, rand(200) - 100, .6), T(Math.cos(a) * w * .8, Math.sin(a) * t * .9, rand(720) - 360, .5)], 1300, i * 50); }
+    sound(0, 'bang');
+    for (let i = 1; i < 5; i++) sound(i * 170, one(['pop', 'boing', 'whoosh']));
+    return;
+  }
+  const [frames, ms, sounds] = ANTICS[name](w, t, r.width);
+  run(copy(), frames, ms); // 숨기기 전에 베낍니다
+  face.style.visibility = 'hidden';
+  setTimeout(() => { face.style.visibility = ''; }, ms);
+  for (const [at, id] of sounds) sound(at, id);
+}
+
+return { antic };
+})();
+const m24 = (() => {
 // 문장 한 줄: 모모가 말할 때 낱말이 차례로 튀어 오르고, 아이가 말한 낱말에는 불이 켜집니다.
 const { h } = m1;
 const { covered } = m10;
@@ -5888,7 +5933,7 @@ function createLine(cls) {
 
 return { createLine };
 })();
-const m24 = (() => {
+const m25 = (() => {
 // 무대 장치 1: 목소리 극장, 되감기, 로켓, 손전등. 말할 때마다 다른 상대가 듣습니다.
 const { h, aborted, art, calm, shuffle } = m1;
 const { onLevel } = m3;
@@ -6046,10 +6091,10 @@ const STAGES = [dub, rewind, rocket, torch];
 
 return { move, STAGES };
 })();
-const m25 = (() => {
+const m26 = (() => {
 // 무대 장치 2: 배달, 달 그림책, 따라쟁이 개구리, 기차, 엘리베이터, 거울. 말할 때마다 어딘가로 갑니다.
 const { h, art, calm, shuffle } = m1;
-const { move } = m24;
+const { move } = m25;
 
 const FRIENDS = ['bear', 'rabbit-face', 'cat-face', 'monkey-face', 'pig-face', 'cow-face', 'elephant', 'duck', 'lion', 'zebra', 'kangaroo'];
 const others = (s, n) => shuffle(FRIENDS.filter((x) => x !== s.art)).slice(0, n);
@@ -6242,7 +6287,7 @@ const TRIPS = [order, story, copycat, train, lift, mirror];
 
 return { TRIPS };
 })();
-const m26 = (() => {
+const m27 = (() => {
 // 카메라 그림은 기기 안에서만 살펴보고, 저장하거나 밖으로 보내지 않습니다.
 const { state } = m2;
 
@@ -6480,7 +6525,7 @@ async function openEyes(signal, limit = 4000) {
 
 return { blind, canSee, mayOpen, askCamera, loader, cover, toScreen, motionRatio, fillHold, openEyes };
 })();
-const m22 = (() => {
+const m23 = (() => {
 // 한 번 더 말하고 싶어지는 무대. 같은 문장을 두세 번 더 말하는데, 말할 때마다 들을 상대와 일어나는 일이 달라집니다.
 //  모모가 들려줌 → 아이가 말함 → 무대가 움직임 → 다음 상대가 기다림 → … → 뜻밖의 끝
 // 장치(gadget): { id, fits(문장, 형편), times, sings(몇 번째에 무대가 아이 목소리를 직접 들려주는지), set(무대) → 장면, 장면.wait(몇 번째), 장면.step(몇 번째, 결과), 장면.close() }
@@ -6491,14 +6536,14 @@ const { SENTENCES, sentence } = m4;
 const { state } = m2;
 const { whole } = m10;
 const { full, target } = m20;
-const { createLine } = m23;
+const { createLine } = m24;
 const { createMomo } = m7;
 const { auto, micButton, patience, takeTurn } = m21;
 const { mode } = m9;
 const { again } = m18;
-const { STAGES } = m24;
-const { TRIPS } = m25;
-const { mayOpen, openEyes } = m26;
+const { STAGES } = m25;
+const { TRIPS } = m26;
+const { mayOpen, openEyes } = m27;
 
 const GADGETS = [...STAGES, ...TRIPS];
 let bag = [], last = ''; // 모든 장치가 한 번씩 나온 뒤에야 되풀이합니다
@@ -6613,10 +6658,11 @@ const { state, save, practice, tried } = m2;
 const { say, preload, fx, textOf } = m3;
 const { again, praise } = m18;
 const { askOn, converse } = m19;
-const { encore, keepLine, recall } = m22;
+const { antic } = m22;
+const { encore, keepLine, recall } = m23;
 const { answerBack, full, target } = m20;
 const { whole } = m10;
-const { createLine } = m23;
+const { createLine } = m24;
 const { createMomo } = m7;
 const { createCrew, grows } = m11;
 const { auto, micButton, patience, takeTurn } = m21;
@@ -6692,7 +6738,7 @@ async function play(root, { signal, home, finish }) {
         line.full();
         fx('star');
         bar.add();
-        bump(pic, 'hop');
+        antic(pic); // 말한 그림이 카드에서 튀어나와 장난을 칩니다
         const cheer = momo.act(together ? 'dance' : s.act);
         await say(s.reply || praise(), signal);
         await cheer;
@@ -6736,7 +6782,7 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m28 = (() => {
+const m29 = (() => {
 // 처음 만나 이름을 묻고 확인하기.
 //  모모: "What's your name?" → 아이: "김서준이에요" → 모모: "Are you 서준이?" → 아이: "네!" → 모모: "What a nice name!" → "I'm 서준이!"
 //  아니라고 하면 넘어가지 않고, 고쳐 말한 이름과 비슷한 소리의 이름으로 맞을 때까지 다시 묻습니다. 다음에 와서 놀 때도 한 번 더 확인합니다.
@@ -6746,7 +6792,7 @@ const { WORDS, YESNO, sentence } = m4;
 const { state, save } = m2;
 const { canCall, callName, fx, playVoice, preload, say } = m3;
 const { whole } = m10;
-const { createLine } = m23;
+const { createLine } = m24;
 const { patience, takeTurn } = m21;
 
 const KO = 'ko-KR';
@@ -6932,7 +6978,7 @@ async function askMomoName(ui) {
 
 return { names, sure, near, strangers, meet, askMomoName };
 })();
-const m27 = (() => {
+const m28 = (() => {
 // 묻고 답해요: 서로 주고받는 대화.
 //  1) 몸풀기 문제 하나
 //  2) 이어지는 이야기: 아이의 대답에 따라 모모의 다음 말과 행동이 달라집니다 (세 번 주고받기)
@@ -6947,15 +6993,15 @@ const { state, save, practice, tried } = m2;
 const { createCrew, grows } = m11;
 const { say, preload, fx, textOf } = m3;
 const { whole } = m10;
-const { createLine } = m23;
+const { createLine } = m24;
 const { mode } = m9;
 const { createMomo } = m7;
 const { auto, micButton, takeTurn } = m21;
-const { meet } = m28;
+const { meet } = m29;
 const { again, bring, fresh, praise } = m18;
 const { answerBack, full, lead, target } = m20;
 const { asked, converse, personal, question, shown } = m19;
-const { encore, recall } = m22;
+const { encore, recall } = m23;
 
 const ansOf = (w) => ({ id: w.id, en: w.en, hear: w.hear });
 const blob = (c) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M52 6c22-2 40 14 41 36 1 20-6 28-14 38-9 11-24 15-40 12C18 88 6 72 7 50 8 26 28 8 52 6z" fill="${c.hex}"/><path d="M30 30c6-9 16-12 24-11" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".6"/></svg>`;
@@ -7475,7 +7521,7 @@ async function kidAsks(ui) {
 
 return { blob, pics, play, momoAsks };
 })();
-const m29 = (() => {
+const m30 = (() => {
 // 냠냠 먹여요: 듣고 고르기. 끌어다 먹여도 되고, 톡 눌러도 됩니다.
 // 큰 화면 놀이에서는 음식 이름이나 개수를 말하면 그 접시가 모모 입으로 날아갑니다.
 // 고른 다음에는 문장을 말해야 먹습니다.
@@ -7487,10 +7533,10 @@ const { state, practice, tried } = m2;
 const { say, preload, fx, textOf } = m3;
 const { createMomo } = m7;
 const { createCrew, grows } = m11;
-const { createLine } = m23;
+const { createLine } = m24;
 const { again, bring } = m18;
 const { askOn, converse } = m19;
-const { encore, recall } = m22;
+const { encore, recall } = m23;
 const { answerBack, lead } = m20;
 const { mode } = m9;
 const { auto, micButton, patience, takeTurn } = m21;
@@ -7715,7 +7761,7 @@ async function eat(plate, momo, signal) {
 
 return { play };
 })();
-const m30 = (() => {
+const m31 = (() => {
 // 풍선 팡팡: 문장으로 말하면 풍선이 터지고, 안에서 무언가 나옵니다.
 //  1) "What color do you like?" 아이가 색을 고르면 모모가 되받아 확인합니다: "Red! I like red, too!"
 //  2) "Pop the red balloons!" 하고 말하면 그 색이 한꺼번에 터집니다. 낱말만 말하면 흔들리기만 합니다
@@ -7726,12 +7772,12 @@ const { art, h, topBar, bump, calm, one, picture, wait } = m1;
 const { COLORS, LETTERS, SOUNDS, WORDS, byTheme, color, sentence } = m4;
 const { state, tried } = m2;
 const { say, preload, fx, textOf } = m3;
-const { createLine } = m23;
+const { createLine } = m24;
 const { createMomo } = m7;
 const { createCrew, grows } = m11;
 const { again, bring, fresh, praise } = m18;
 const { askOn, converse } = m19;
-const { encore, recall } = m22;
+const { encore, recall } = m23;
 const { answerBack, full, lead } = m20;
 const { whole } = m10;
 const { auto, micButton, takeTurn } = m21;
@@ -7972,7 +8018,7 @@ function createSky(signal) {
 
 return { play };
 })();
-const m31 = (() => {
+const m32 = (() => {
 // 방울 톡톡: 손으로 고르고, 말로 터뜨립니다. 카메라에 아이가 거울처럼 보이고 방울이 떠 있어요.
 //  1) "What do you want to eat?" 방울에 손을 대면 그 방울이 가운데로 옵니다 (말로 골라도 됩니다)
 //  2) "Some pizza, please!" 문장으로 말하면 방울이 커지고, 한 번 더 말하면 펑! 둘이 놀 때는 친구가 터뜨립니다. 낱말만 말하면 흔들리기만 합니다
@@ -7985,12 +8031,12 @@ const { COLORS, PETS, TRICKS, WORDS, byTheme, sentence, word } = m4;
 const { state } = m2;
 const { say, preload, fx, textOf } = m3;
 const { asked, converse, follow, nextAfter, question } = m19;
-const { createLine } = m23;
+const { createLine } = m24;
 const { createMomo } = m7;
 const { createCrew } = m11;
 const { answerBack, lead } = m20;
-const { keepLine, recall } = m22;
-const { openEyes } = m26;
+const { keepLine, recall } = m23;
+const { openEyes } = m27;
 const { tuneMusic } = m12;
 const { bring, fresh, praise, tell } = m18;
 const { auto, micButton, patience, takeTurn } = m21;
@@ -8197,7 +8243,7 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m34 = (() => {
+const m35 = (() => {
 // 목소리 악기: 아이가 말한 소리 하나를 높낮이를 바꿔 가며 연주합니다. 소리는 메모리에만 두고 저장하지 않습니다.
 const { context } = m3;
 
@@ -8250,7 +8296,7 @@ function sampler(buffer, last = true) {
 
 return { lastWord, sampler };
 })();
-const m35 = (() => {
+const m36 = (() => {
 // 뜻밖의 손님: 이야기 놀이 도중에 한 번, 할 때마다 다른 일이 끼어듭니다. 아이가 문장을 말해야 손님이 움직이고, 끝나면 하던 이야기로 돌아갑니다.
 //  openBoard의 b.star()가 부릅니다. 새 손님은 GUESTS에 한 줄 더하면 됩니다: { id, line(그 손님이 시키는 문장), not(같은 문장이 이미 나오는 놀이), run }
 const { h, one, rand } = m1;
@@ -8386,7 +8432,7 @@ async function visit(b, name, by) {
 
 return { HOSTS, GUESTS, visit };
 })();
-const m36 = (() => {
+const m37 = (() => {
 // 종이 극장의 종이: 오려 낸 모양을 만드는 도구들.
 // 빛은 언제나 왼쪽 위에서 듭니다. 그래서 종이의 왼쪽 위 단면은 밝고(cut), 접은 종이는 빛 쪽 면이 더 밝습니다(fold).
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
@@ -8503,25 +8549,25 @@ function at(spot, w, hgt, box, inner, fit = 'meet') {
 
 return { mix, lite, deep, row, cut, hole, put, over, SHADE, leaf, monstera, frond, burst, foam, cloud, sun, tree, flower, stem, tuft, bird, bunting, scallop, ply, wide, at };
 })();
-const m33 = (() => {
+const m34 = (() => {
 // 이야기 놀이가 함께 쓰는 종이 무대. 놀이는 장면만 적고, 차례·듣기·종이·카메라는 여기서 맡습니다.
 //  자리는 무대 상자(b.box)의 백분율입니다: x 0(왼쪽)–100(오른쪽), y 0(바닥)–100(꼭대기), w는 상자의 짧은 쪽을 100으로 본 너비
 //  말하기: b.speak(문장, { by, to }) → 듣는 상대(to)가 귀를 기울이고, 아이가 말하면 그 목소리를 되돌려준 뒤 다음 줄로 넘어갑니다
 const { h, art, bump, calm, confetti, picture, rand, topBar, wait } = m1;
 const { state } = m2;
 const { fx, load, playVoice, preload, say, sinceFx, textOf } = m3;
-const { sampler } = m34;
+const { sampler } = m35;
 const { sentence } = m4;
 const { converse, on, personal, question } = m19;
-const { createLine } = m23;
+const { createLine } = m24;
 const { createMomo } = m7;
 const { createCrew } = m11;
 const { lead } = m20;
-const { keepLine, recall } = m22;
-const { HOSTS, visit } = m35;
-const { openEyes } = m26;
+const { keepLine, recall } = m23;
+const { HOSTS, visit } = m36;
+const { openEyes } = m27;
 const { playTheme } = m12;
-const { SHADE } = m36;
+const { SHADE } = m37;
 const { auto, micButton, patience, takeTurn } = m21;
 
 const FLOOR = 14; // 바닥 종이의 윗선. 무대 상자 아래에서 이만큼 위
@@ -8758,10 +8804,10 @@ function openBoard(root, { signal, home, finish }, name, stars = 5) {
 
 return { openBoard };
 })();
-const m32 = (() => {
+const m33 = (() => {
 // 하루 놀이: 말 한마디에 종이집과 친구들이 움직입니다.
-const { openBoard } = m33;
-const { cloud, cut, over, ply, put, row, sun, tree, tuft, wide } = m36;
+const { openBoard } = m34;
+const { cloud, cut, over, ply, put, row, sun, tree, tuft, wide } = m37;
 const { mode } = m9;
 const { fresh } = m18;
 const rect = (x, y, w, h, c, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
@@ -9093,10 +9139,10 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m37 = (() => {
+const m38 = (() => {
 // 부릉부릉: 차와 친구들에게 말해서 소풍길을 이어요.
-const { openBoard } = m33;
-const { cloud, cut, flower, ply, put, row, tree, tuft, wide } = m36;
+const { openBoard } = m34;
+const { cloud, cut, flower, ply, put, row, tree, tuft, wide } = m37;
 const { state } = m2;
 const { calm } = m1;
 
@@ -9322,11 +9368,11 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m39 = (() => {
+const m40 = (() => {
 // 놀이방마다 다른 무대. 종이를 겹겹이 세운 작은 극장입니다: 뒤로 갈수록 밝고, 가운데는 비워 둡니다.
 // 장(ply)은 뒤에서 앞으로 쌓이고, 저마다 아주 천천히 흔들립니다. 색은 방 색에서 가져옵니다.
 const { h } = m1;
-const { SHADE, at, bird, bunting, burst, cloud, cut, deep, flower, foam, frond, hole, leaf, lite, mix, monstera, over, ply, put, row, scallop, stem, sun, tree, tuft, wide } = m36;
+const { SHADE, at, bird, bunting, burst, cloud, cut, deep, flower, foam, frond, hole, leaf, lite, mix, monstera, over, ply, put, row, scallop, stem, sun, tree, tuft, wide } = m37;
 
 const critter = (cls, w, hgt, inner) => `<div class="critter ${cls}"><svg viewBox="0 0 ${w} ${hgt}" overflow="visible">${inner}</svg></div>`;
 const birdie = (cls, c, wing) => critter(`birdie ${cls}`, 120, 90, put(60, 56, bird(c, wing)));
@@ -9541,12 +9587,12 @@ function scenery(name) {
 
 return { star, doorFace, doorSet, ticket, book, rosette, scenery };
 })();
-const m38 = (() => {
+const m39 = (() => {
 // 달빛 잠옷 파티. 부르면 단서가 움직이고, 찾아 주면 친구마다 다르게 나와요.
-const { openBoard } = m33;
-const { mayOpen, openEyes } = m26;
-const { bunting, cut, lite, over, ply, put, row, wide } = m36;
-const { star } = m39;
+const { openBoard } = m34;
+const { mayOpen, openEyes } = m27;
+const { bunting, cut, lite, over, ply, put, row, wide } = m37;
+const { star } = m40;
 const { fresh } = m18;
 const MOON = 'M53 2C18-6-8 27 4 56C15 84 55 90 76 62C45 71 22 31 53 2z';
 const windowPane = (x, y) => put(x, y, over(
@@ -9777,14 +9823,14 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m40 = (() => {
+const m41 = (() => {
 // 마법 뿅: 말이 곧 주문입니다. "Make it big!" 하면 커지고, "Make it small!" 하면 작아집니다.
 //  꼬마 별을 키워 불을 켜고 → 생쥐와 코끼리가 막을 열고 → 모모를 파란 개구리로 바꿨다가 → 구해서 되돌립니다
 // 커지는 주문은 거인 목소리로, 작아지는 주문은 생쥐 목소리로 되돌려줍니다.
 const { h, art, one, shuffle } = m1;
-const { openBoard } = m33;
-const { bunting, cut, over, ply, put, row, wide } = m36;
-const { star } = m39;
+const { openBoard } = m34;
+const { bunting, cut, over, ply, put, row, wide } = m37;
+const { star } = m40;
 
 // 극장 안: 불이 꺼졌을 때(밤)와 켜졌을 때
 const hall = (lit) => (f) => {
@@ -9916,10 +9962,10 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m41 = (() => {
-const { openBoard } = m33;
+const m42 = (() => {
+const { openBoard } = m34;
 const { grows } = m11;
-const { at, bunting, cut, over, ply, put, row, wide } = m36;
+const { at, bunting, cut, over, ply, put, row, wide } = m37;
 const { shuffle } = m1;
 const BODY = 'M61 205C39 171 55 88 83 65C113 39 191 39 222 69C251 97 262 177 239 215C218 251 89 251 61 205Z';
 const ARM = cut('M65 136C37 127 10 146 10 180C10 195 18 216 36 214C48 212 49 201 41 194C31 184 36 167 55 168Z', '#EDA265');
@@ -10150,10 +10196,10 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m42 = (() => {
+const m43 = (() => {
 // 쿠키를 사고, 포장하고, 앞치마를 받아요. "Here you are!"가 가게를 움직입니다.
-const { openBoard } = m33;
-const { cut, cloud, ply, put, row, tuft, wide } = m36;
+const { openBoard } = m34;
+const { cut, cloud, ply, put, row, tuft, wide } = m37;
 const { grows } = m11;
 const { fresh } = m18;
 
@@ -10383,12 +10429,12 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m43 = (() => {
+const m44 = (() => {
 // 몸으로 놀아요. 모모와 동물이 네 별을 켜면 달도 무대로 내려옵니다.
 const { h, shuffle, one } = m1;
-const { openBoard } = m33;
-const { at, cloud, cut, over, ply, put, row, tree, wide } = m36;
-const { star } = m39;
+const { openBoard } = m34;
+const { at, cloud, cut, over, ply, put, row, tree, wide } = m37;
+const { star } = m40;
 
 const CLAP = { key: 'clap', id: 'moves-clap', art: 'clapping-hands', pal: 'dog-face', cue: 'together', colors: ['#6757AD', '#9C78CF', '#FFD39C', '#F69F82'] };
 const NOSE = { key: 'nose', id: 'moves-nose', art: 'nose', pal: 'cat-face', cue: 'moves-paws', colors: ['#286A82', '#509EA0', '#C3EAAE', '#81C899'] };
@@ -10613,15 +10659,15 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m44 = (() => {
+const m45 = (() => {
 // 말하면 뿅: 살아 있는 선물 상자에게 무엇이든 말하면 그것이 튀어나옵니다. 나온 것끼리 만나면 뜻밖의 일이 일어납니다.
 //  상자 열기 → 아이마다 하나씩 불러내기(서른두 가지 가운데 아무거나) → 둘이 만남 → 말로 바꾸기, 날씨, 여러 마리 가운데 둘 → 다 함께 "Go, go, go!"
 // 무엇을 말했느냐에 따라 무대가 달라지고, 말한 것은 끝까지 남아서 아이 목소리로 제 이름을 말합니다.
 const { h, art, one, rand, shuffle } = m1;
-const { openBoard } = m33;
+const { openBoard } = m34;
 const { SOUNDS, WORDS, sentence, word } = m4;
-const { cloud, cut, flower, lite, over, ply, put, row, sun, tree, tuft, wide } = m36;
-const { star } = m39;
+const { cloud, cut, flower, lite, over, ply, put, row, sun, tree, tuft, wide } = m37;
+const { star } = m40;
 const { fresh } = m18;
 
 // 무대: 할 때마다 다른 나라에서 놀고, 해와 달을 부르면 하늘이 바뀝니다
@@ -10915,11 +10961,11 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m45 = (() => {
+const m46 = (() => {
 // 소리 악단. 방금 한 말의 끝 소리로 친구들이 독주하고, 두 아이가 번갈아 악단을 지휘해요.
 const { context } = m3;
-const { openBoard } = m33;
-const { cloud, cut, flower, ply, put: paperAt, row, sun, tree, tuft, wide } = m36;
+const { openBoard } = m34;
+const { cloud, cut, flower, ply, put: paperAt, row, sun, tree, tuft, wide } = m37;
 const { createSounds } = m6;
 const { fresh } = m18;
 const { calm, confetti, h, shuffle } = m1;
@@ -11372,12 +11418,12 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m46 = (() => {
+const m47 = (() => {
 // 쉿! 사자. 소곤소곤 발끝으로, 우당탕 달아나다가 사자와 친구가 됩니다.
-const { openBoard } = m33;
+const { openBoard } = m34;
 const { PALS } = m4;
-const { bird, cut, leaf, over, ply, put, row, tree, tuft, wide } = m36;
-const { star } = m39;
+const { bird, cut, leaf, over, ply, put, row, tree, tuft, wide } = m37;
+const { star } = m40;
 const { fresh } = m18;
 const { art, calm, h } = m1;
 
@@ -11775,13 +11821,13 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m47 = (() => {
+const m48 = (() => {
 // 그림자 극장. 아이가 부른 것은 모두 막 뒤에 있다가, 진짜 그림자와 함께 객석에 앉습니다.
-const { openBoard } = m33;
+const { openBoard } = m34;
 const { SOUNDS, WORDS, sentence, word } = m4;
 const { createMomo } = m7;
-const { cut, over, ply, put, row, scallop, wide } = m36;
-const { star } = m39;
+const { cut, over, ply, put, row, scallop, wide } = m37;
+const { star } = m40;
 const { fresh } = m18;
 const { art, calm, h, one, shuffle } = m1;
 
@@ -12161,7 +12207,7 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m48 = (() => {
+const m49 = (() => {
 // 처음 만나는 날: 이름을 묻고 확인한 다음, 두 아이가 차례로 좋아하는 동물을 골라 자기 친구로 삼습니다.
 // 마지막에는 아이들이 모모의 이름을 물어봅니다.
 const { h, topBar, some } = m1;
@@ -12169,9 +12215,9 @@ const { word, PALS } = m4;
 const { state, save } = m2;
 const { createMomo } = m7;
 const { TINT, badge } = m11;
-const { askMomoName, meet, strangers } = m28;
+const { askMomoName, meet, strangers } = m29;
 const { micButton } = m21;
-const { momoAsks, pics } = m27;
+const { momoAsks, pics } = m28;
 
 async function play(root, { signal, home, next }) {
   const crew = h('div', { class: 'crew' });
@@ -12207,7 +12253,7 @@ async function play(root, { signal, home, next }) {
 
 return { play };
 })();
-const m49 = (() => {
+const m50 = (() => {
 // 비밀번호 화면: 온라인 주소를 처음 연 기기에서 한 번만 나옵니다. 비밀번호가 맞는지는 이 화면이 아니라 서버가 확인합니다.
 const { h, bump } = m1;
 const { MOMO_SVG } = m7;
@@ -12267,32 +12313,32 @@ const { createMomo } = m7;
 const { openParent } = m8;
 const stickers = m16;
 const sayGame = m17;
-const talk = m27;
-const feed = m29;
-const pop = m30;
-const splash = m31;
-const day = m32;
-const race = m37;
-const hide = m38;
-const magic = m40;
-const make = m41;
-const shop = m42;
-const moves = m43;
-const wish = m44;
-const band = m45;
-const lion = m46;
-const guess = m47;
-const pals = m48;
-const { strangers } = m28;
+const talk = m28;
+const feed = m30;
+const pop = m31;
+const splash = m32;
+const day = m33;
+const race = m38;
+const hide = m39;
+const magic = m41;
+const make = m42;
+const shop = m43;
+const moves = m44;
+const wish = m45;
+const band = m46;
+const lion = m47;
+const guess = m48;
+const pals = m49;
+const { strangers } = m29;
 const { badge, kids } = m11;
-const { book, doorFace, doorSet, rosette, scenery, ticket } = m39;
+const { book, doorFace, doorSet, rosette, scenery, ticket } = m40;
 const { askMic, missing } = m9;
-const { askCamera } = m26;
+const { askCamera } = m27;
 const { auto, isGo, micButton, takeTurn } = m21;
 const { YESNO, sentence } = m4;
 const { playTheme, startMusic } = m12;
 const { findHelper, needsPass } = m14;
-const { passScreen } = m49;
+const { passScreen } = m50;
 const { keepFresh, madeOn, onComing, settled } = m13;
 
 const stage = document.getElementById('stage');

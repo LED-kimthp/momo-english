@@ -8,6 +8,7 @@ import { state, save, practice, tried } from '../store.js';
 import { say, preload, fx, textOf } from '../audio.js';
 import { again, praise } from '../today.js';
 import { askOn, converse } from '../chat.js';
+import { antic } from '../antics.js';
 import { encore, keepLine, recall } from '../encore.js';
 import { answerBack, full, target } from '../frame.js';
 import { whole } from '../match.js';
@@ -87,7 +88,7 @@ export async function play(root, { signal, home, finish }) {
         line.full();
         fx('star');
         bar.add();
-        bump(pic, 'hop');
+        antic(pic); // 말한 그림이 카드에서 튀어나와 장난을 칩니다
         const cheer = momo.act(together ? 'dance' : s.act);
         await say(s.reply || praise(), signal);
         await cheer;
