@@ -12,7 +12,7 @@ const CASES = GAMES.flatMap((g) => kinds.split(',').map((k) => [g, ...k.split('-
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
 function pretend(how, fast) {
-  localStorage.setItem('momo-english-1', JSON.stringify({ metName: true, kids: [{ name: '하나', pal: 'rabbit', level: 'grow', met: true, sure: true, words: {} }, { name: '두리', pal: 'lion', level: 'grow', met: true, sure: true, words: {} }], set: { auto: true, music: false } }));
+  localStorage.setItem('momo-english-1', JSON.stringify({ metName: true, kids: [{ name: '하나', pal: 'rabbit', level: 'grow', met: true, sure: true, seen: 2, words: {} }, { name: '두리', pal: 'lion', level: 'grow', met: true, sure: true, seen: 2, words: {} }], set: { auto: true, music: false } }));
   const st = setTimeout;
   globalThis.setTimeout = (f, ms = 0, ...a) => st(f, ms / fast, ...a);
   const start = AudioBufferSourceNode.prototype.start;

@@ -160,7 +160,7 @@ async function meal(b) {
   prop(BOWL, 53, 19, 40);
   const soup = prop(SOUP, 53, 33, 20, { fade: true }), pot = prop('bowl-with-spoon', 75, 26, 24, { z: 3 });
   await cue('day-more', momo, async () => {
-    await move(pot, { x: 63, y: 44, turn: -55 }); b.fx('pop'); await together(spring(soup, { w: 34, y: 37, fade: false }), move(pot, { x: 77, y: 27, turn: 0 }, 820));
+    await move(pot, { x: 63, y: 44, turn: -55 }); b.fx('splash'); await together(spring(soup, { w: 34, y: 37, fade: false }), move(pot, { x: 77, y: 27, turn: 0 }, 820));
   }, { reply: 'day-me-soup' });
   await b.star(); await scene('kitchen'); table();
   const cat = pal('cat-face'), duck = pal('duck', 27, 15), pepper = prop('hot-pepper', 53, 23, 23), plain = prop('bowl-with-spoon', 66, 20, 20);
@@ -192,7 +192,7 @@ async function outing(b) {
   const car = prop('elevator', 57, 35, 44), arrow = prop(ARROW, 57, 69, 10, { z: 5 }), doors = [48, 66].map((x, i) => prop(DOOR, x, 37, 17, { z: 4, flip: !!i }));
   const basket = prop('basket', 57, 38, 14, { fade: true, z: 6 });
   await cue('day-down', momo, async () => {
-    b.fx('whoosh'); await together(move(car, { y: 12 }, 1350), move(arrow, { y: 48 }, 1350), ...doors.map((d) => move(d, { y: 14 }, 1350)));
+    b.fx('bell'); b.fx('down', { t: 1.3 }); await together(move(car, { y: 12 }, 1350), move(arrow, { y: 48 }, 1350), ...doors.map((d) => move(d, { y: 14 }, 1350)));
   });
   await cue('day-open', momo, () => together(move(doors[0], { x: 42 }), move(doors[1], { x: 72 }), spring(basket, { y: 21, fade: false })), { reply: 'day-out-lobby' });
   await b.star(); await scene('rain');
@@ -242,7 +242,7 @@ async function playground(b) {
   const seat = prop(SEAT, 57, 21, 25, { cls: 'day-piece day-seat' });
   bear = prop('teddy-bear', 57, 25, 19, { z: 4, cls: 'day-piece day-rider' });
   const swing = async (angles) => {
-    for (const turn of angles) { b.fx('whoosh'); await together(move(seat, { turn }, 710), move(bear, { x: 57 + turn * .32, y: 25 + Math.abs(turn) * .15, turn }, 710)); }
+    for (const turn of angles) { b.fx('wind', { t: 0.7 }); await together(move(seat, { turn }, 710), move(bear, { x: 57 + turn * .32, y: 25 + Math.abs(turn) * .15, turn }, 710)); }
   };
   await cue('day-push', momo, () => swing([12, -8, 0]));
   await cue('day-again', momo, () => swing([38, -34, 24, -16, 0]), { reply: 'day-pl-ears' });
@@ -252,7 +252,7 @@ async function playground(b) {
   prop('star', 67, 12, 15);
   await cue('day-again', slidePal, async () => {
     await b.hop(bear, { x: 46, y: 56 }, 3, 480);
-    b.fx('whoosh'); await move(bear, { x: 68, y: 16, turn: 22 }, 790);
+    b.fx('down', { t: 0.8 }); await move(bear, { x: 68, y: 16, turn: 22 }, 790);
     await b.hop(bear, { x: 67 }, 1, 880);
   }, { reply: 'day-pl-slide' });
   await b.star(); await scene('grove');
@@ -275,6 +275,7 @@ async function playground(b) {
   await b.star();
 }
 async function bedtime(b) {
+  b.music('night');
   const { prop, pal, momo, scene, cue, move, together, spring } = theatre(b);
   await scene('bath'); prop('bathtub', 54, 14, 55);
   prop('duck', 67, 34, 17);

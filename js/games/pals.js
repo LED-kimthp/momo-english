@@ -21,6 +21,7 @@ export async function play(root, { signal, home, next }) {
     h('div', { class: 'chat' }, momo.el, h('div', { class: 'says' }, bubble, ko)),
     tray, h('div', { class: 'dock-mic' }, mic.el)));
   const ui = { bar, momo, mic, bubble, ko, tray, signal, star: true };
+  const first = state.kids.some((k) => !k.pal);
   for (const [i, kid] of state.kids.entries()) {
     root.style.setProperty('--tint', TINT[i]);
     const other = state.kids[1 - i];
@@ -36,6 +37,6 @@ export async function play(root, { signal, home, next }) {
     save();
   }
   root.style.setProperty('--tint', '#FF822D');
-  await askMomoName(ui);
+  if (first) await askMomoName(ui); // 이름만 다시 확인하는 날에는 바로 놀러 갑니다
   next();
 }

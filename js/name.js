@@ -1,11 +1,11 @@
 // 처음 만나 이름을 묻고 확인하기.
 //  모모: "What's your name?" → 아이: "김서준이에요" → 모모: "Are you 서준이?" → 아이: "네!" → 모모: "What a nice name!" → "I'm 서준이!"
-//  아니라고 하면 넘어가지 않고, 고쳐 말한 이름과 비슷한 소리의 이름으로 맞을 때까지 다시 묻습니다.
+//  아니라고 하면 넘어가지 않고, 고쳐 말한 이름과 비슷한 소리의 이름으로 맞을 때까지 다시 묻습니다. 다음에 와서 놀 때도 한 번 더 확인합니다.
 //  한국 이름이라서 이때만 한국어로 듣습니다. 이름은 이 기기에만 저장하고 Claude에게 보내지 않습니다.
 import { h, aborted, art, bump, wait } from './ui.js';
 import { WORDS, YESNO, sentence } from './content.js';
 import { state, save } from './store.js';
-import { canCall, callName, fx, keepVoice, playVoice, preload, say } from './audio.js';
+import { canCall, callName, fx, playVoice, preload, say } from './audio.js';
 import { whole } from './match.js';
 import { createLine } from './line.js';
 import { patience, takeTurn } from './turn.js';
@@ -14,10 +14,12 @@ const KO = 'ko-KR';
 const FAMILY = '김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국';
 const START = /^(안녕하세요|안녕|네+|예|응+|웅+|아니요?|아니야|아냐|헬로우?|하이|hello|hi|음+|어+|저는|나는|난|전|(제|내|저의|나의)?\s*이름은|마이|네임|이즈|아이|엠|아임|my|name|is|i|im|am)\s+/i;
 const END = /(이라고 ?해요|라고 ?해요|이라고 ?합니다|라고 ?합니다|입니다|이에요|이예요|예요|에요|이야|이요|야|요)$/;
-const NOT_NAME = /^(네+|예|응+|아니.*|몰라.*|싫.*|뭐.*|왜.*|엄마|아빠|모모|예스|노|이름|모르겠.*|맞아.*|그래.*|안녕.*|헬로우?|하이|나이스.*|yes|no|okay|ok|hello|hi|hey|bye|nice.*|good.*|what.*|how.*|the|a|an|.*아니(야|에요|예요)?)$/i;
+const NOT_NAME = /^(네+|예|응+|아니.*|몰라.*|싫.*|뭐.*|왜.*|엄마|아빠|모모|예스|노|모르겠.*|맞아.*|그래.*|안녕.*|헬로우?|하이|나이스.*|yes|no|okay|ok|hello|hi|hey|bye|nice.*|good.*|what.*|how.*|the|a|an|.*아니(야|에요|예요)?)$/i;
 const isWord = (t) => WORDS.some((w) => [w.en, w.many].includes(t.toLowerCase())); // "cat"은 이름이 아니라 낱말입니다
 const ends = (s) => (s.charCodeAt(s.length - 1) - 0xac00) % 28 > 0; // 받침으로 끝나는지
 
+// "하느리"처럼 이어서 받아 적힌 이름은 앞 글자를 성으로 떼어 내지 않습니다 (하늘이). 이름 첫 글자로 흔한 성만
+const LINKED = /[ᄀᄂᄅᄆᄇ]ᅵ$/, FIRST = '이하채서지민주도소선연우유노';
 // 받아 적은 말들 → 불러 볼 이름들. "김서준" → ["서준이", "김서준"]
 export function names(guesses = []) {
   const first = [], full = [];
@@ -29,8 +31,10 @@ export function names(guesses = []) {
     const short = t.replace(END, '');
     if (short.length >= 2) t = short;
     if (/^[a-z]{2,12}$/i.test(t)) { if (!isWord(t) && !NOT_NAME.test(t)) first.push(t[0].toUpperCase() + t.slice(1).toLowerCase()); continue; }
+    if (/^이름이?$/.test(t)) { first.push(...near('이름이')); continue; } // "이름"이라고 받아 적힌 말은 소리가 비슷한 진짜 이름입니다
     if (!/^[가-힣]{2,5}$/.test(t) || NOT_NAME.test(t)) continue;
     const base = t.length >= 3 && t.endsWith('이') && ends(t.slice(0, -1)) ? t.slice(0, -1) : t; // 서준이 → 서준
+    if (LINKED.test(t.normalize('NFD')) && t.length === 3 && FIRST.includes(t[0])) { first.push(t); full.push(t.slice(1)); continue; }
     const given = base.length === 3 && FAMILY.includes(base[0]) ? base.slice(1) : base;
     first.push(ends(given) ? `${given}이` : given);
     if (given !== base) full.push(base);
@@ -57,29 +61,30 @@ export function near(name) {
 
 const put = (ui, ...kids) => { ui.bubble.classList.remove('empty', 'both'); ui.bubble.replaceChildren(...kids); bump(ui.bubble, 'arrive'); };
 const met = new WeakSet(); // 오늘 이름을 물어본 아이
-// 이름을 아직 확실히 모르는 아이들. 놀이를 시작할 때 한 번 물어봅니다
-export const strangers = () => (state.duo ? state.kids.filter((k) => !k.sure && !met.has(k)) : []);
+const TWICE = 2; // 다른 날에도 한 번 더 확인해서, 이만큼 "맞아요"를 들은 이름만 다시 묻지 않습니다
+// 이름을 묻거나 확인할 아이들. 놀이를 시작할 때 한 번 물어봅니다
+export const strangers = () => (state.duo ? state.kids.filter((k) => !met.has(k) && (!k.sure || (k.seen || 0) < TWICE)) : []);
 
-// "Are you 서준이?" → { ok: true | false | null(대답이 없음), other: 고쳐 말한 이름, voice: 이름만 되풀이했을 때 그 목소리 }
-// name 대신 voice가 있으면 아이가 말한 목소리를 그대로 들려주며 묻습니다. no: 벌써 아니라고 한 이름들
+// "Are you 서준이, 맞아요?" → { ok: true | false | null(대답이 없음), other: 고쳐 말한 이름 }
+// voice: 이름을 소리 내어 부를 수 없는 기기에서는 아이가 말한 목소리를 들려주며 묻습니다. no: 벌써 아니라고 한 이름들
 async function isIt(ui, name, voice, no) {
   const { momo, mic, tray, ko, signal } = ui;
-  put(ui, name ? h('p', { class: 'name' }, `${name}?`) : art('musical-notes'));
+  put(ui, h('p', { class: 'name' }, `${name}?`));
   ko.textContent = '이름이 맞아요?';
   const open = YESNO.map((c, i) => ({ id: c.id, el: h('button', { class: 'choice', style: { '--i': i } }, art(c.art, '', c.ko)) }));
   tray.replaceChildren(...open.map((c) => c.el));
-  const call = (sig) => (voice ? playVoice(voice, sig) : callName(name, sig, true));
+  const call = (sig) => (canCall() || !voice ? callName(name, sig, 'ask') : playVoice(voice, sig));
   for (let i = 0; i < 2; i++) {
     const r = await takeTurn({ mic, momo, prompt: ['are-you', call], choices: open, lang: KO, signal, replay: false, enough: (l) => sure(l) != null });
     if (r.changed) return { ok: null };
     const said = r.by === 'tap' ? r.id : sure(r.guesses);
     if (said) bump(open.find((c) => c.id === said).el, 'hop');
     const heard = names(said === 'yes' ? r.guesses?.slice(0, 1) : r.guesses);
-    const other = heard.find((n) => !(name && sound(n) === sound(name)) && !no.has(sound(n))); // "아니, 두리야"나 "두리!"처럼 고쳐 말했을 때
+    const other = heard.find((n) => sound(n) !== sound(name) && !no.has(sound(n))); // "아니, 두리야"나 "두리!"처럼 고쳐 말했을 때
     if (other) return { ok: false, other };
     if (said) return { ok: said === 'yes' };
-    if (r.by !== 'voice') return { ok: true };
-    if (i && heard.length) return { ok: true, unsure: true, voice: r.voice }; // 두 번 다 이름만 말했으면 "네"인지 알 수 없어서, 아이 목소리로 부르고 다음에 또 묻습니다
+    if (r.by === 'button' || heard.length) return { ok: true }; // 같은 이름을 한 번 더 말하면 맞다는 뜻입니다
+    if (r.by !== 'voice' || r.blob) break;
   }
   return { ok: null };
 }
@@ -98,8 +103,8 @@ function write(ui) {
   });
 }
 
-// 이름을 묻고, 들은 이름을 불러서 맞는지 확인합니다. 아니라고 하면 맞을 때까지 다시 묻습니다.
-// 글로는 끝내 못 알아듣는 이름은 아이가 말한 목소리 그대로 불러 줍니다.
+// 이름을 묻고, 들은 이름을 불러서 맞는지 확인합니다. "맞아요"를 들은 이름만 부르고, 아니라고 하면 맞을 때까지 다시 묻습니다.
+// 끝내 못 알아들으면 틀린 이름을 붙이지 않습니다. 그때는 동물 친구로 부르고, 다음에 또 묻습니다.
 // kid: 두 아이 가운데 하나 (혼자 놀 때는 없음), taken: 다른 아이의 이름
 export async function meet(ui, kid, taken = '') {
   const { momo, mic, tray, ko, signal } = ui;
@@ -107,53 +112,59 @@ export async function meet(ui, kid, taken = '') {
   const ask = () => { put(ui, h('p', { class: 'line', lang: 'en' }, "What's your name?")); ko.textContent = '이름이 뭐예요?'; tray.replaceChildren(pen); };
   preload(['q-name', 'are-you', 'oops-name', 'nice-name', 'nice-meet', 'i-am', 'say-this']);
   const no = new Set(taken ? [sound(taken)] : []);
-  let name = '', own = null, certain = false, prompt = ['q-name'], quiet = 0, rounds = 0;
-  while (!name && !own && rounds < 7) {
-    ask();
-    const r = await takeTurn({ mic, momo, choices: [{ id: 'pen', el: pen }], prompt, again: 'q-name', lang: KO, signal });
-    if (r.changed) { prompt = ['your-turn']; continue; }
-    if (r.by === 'tap') { name = await write(ui); if (name) { finish(name); break; } prompt = ['q-name']; continue; }
-    if (r.by !== 'voice') break; // 들을 수 없는 방식이면 인사만 합니다
-    if (!r.heard) { if (++quiet >= patience()) break; prompt = ['louder', 'q-name']; continue; }
-    quiet = 0;
-    rounds++;
-    let list = names(r.guesses);
+  let name = '', list = [], prompt = ['q-name'], quiet = 0, rounds = 0;
+  const tryAll = async (voice) => { // 들은 이름을 하나씩 불러 보며 확인합니다
     const open = () => { list = list.filter((n, i) => !no.has(sound(n)) && list.findIndex((x) => sound(x) === sound(n)) === i); return list.length; };
-    for (let i = 0; canCall() && i < 4 && open(); i++) {
-      const n = list.shift(), a = await isIt(ui, n, null, no);
-      if (a.ok) { finish(n, a.voice, a.unsure); break; }
-      if (a.ok === null) break; // 대답이 없으면 이름부터 다시 묻습니다
+    for (let i = 0; i < 4 && open(); i++) {
+      const n = list.shift(), a = await isIt(ui, n, voice, no);
+      if (a.ok) { name = n; return; }
+      if (a.ok === null) return; // 대답이 없으면 이름부터 다시 묻습니다
       no.add(sound(n));
       list = [...(a.other ? [a.other] : []), ...near(n), ...list];
     }
-    if (!name && !own && r.voice && (!canCall() || rounds > 1 || !names(r.guesses).length)) { // "Are you (아이 목소리)?"
-      const a = await isIt(ui, '', r.voice, no);
-      if (a.ok) finish(canCall() ? '' : names(r.guesses)[0] || '', r.voice);
+  };
+  const done = () => { if (kid) { met.add(kid); kid.met = true; } state.metName = true; save(); tray.replaceChildren(); ko.textContent = '만나서 반가워요!'; };
+
+  if (kid?.sure && kid.name) { // 아는 이름은 맞는지만 확인합니다
+    const a = await isIt(ui, kid.name, null, no);
+    if (a.ok !== false) {
+      if (a.ok) kid.seen = (kid.seen || 0) + 1;
+      done();
+      put(ui, h('p', { class: 'name' }, `${kid.name}!`));
+      fx('star');
+      await Promise.all([say('nice-meet', signal), momo.act('wave')]);
+      return;
     }
+    no.add(sound(kid.name));
+    Object.assign(kid, { name: '', sure: false, seen: 0 });
+    if (a.other) list = [a.other];
+    prompt = ['oops-name', 'q-name'];
+    await tryAll(null);
+  }
+  while (!name && rounds < 5) {
+    ask();
+    const r = await takeTurn({ mic, momo, choices: [{ id: 'pen', el: pen }], prompt, again: 'q-name', lang: KO, signal });
+    if (r.changed) { prompt = ['your-turn']; continue; }
+    if (r.by === 'tap') { name = await write(ui); if (name) break; prompt = ['q-name']; continue; }
+    if (r.by !== 'voice' || r.blob) break; // 말을 글로 알아듣지 못하는 방식이면 인사만 합니다
+    if (!r.heard) { if (++quiet >= patience()) break; prompt = ['louder', 'q-name']; continue; }
+    quiet = 0;
+    rounds++;
+    list = names(r.guesses);
+    await tryAll(r.voice);
     prompt = ['oops-name', 'q-name'];
   }
-  function finish(n, voice = null, unsure = !!voice) { name = n; own = voice; certain = !unsure; }
 
-  tray.replaceChildren();
-  ko.textContent = '만나서 반가워요!';
-  if (kid) {
-    met.add(kid);
-    kid.met = true;
-    if (name) kid.name = name.slice(0, 8); else if (own) kid.name = '';
-    kid.sure = !!name && certain;
-    keepVoice(kid, own);
-  }
-  state.metName = true;
-  save();
-  if (!name && !own) { put(ui, art('waving-hand')); await Promise.all([say('nice-meet', signal), momo.act('wave')]); return; }
-  put(ui, name ? h('p', { class: 'name' }, `${name}!`) : art('musical-notes'));
+  if (kid) Object.assign(kid, name ? { name: name.slice(0, 8), sure: true, seen: 1 } : { name: '', sure: false, seen: 0 });
+  done();
+  if (!name) { put(ui, art('waving-hand')); await Promise.all([say('nice-meet', signal), momo.act('wave')]); return; }
+  put(ui, h('p', { class: 'name' }, `${name}!`));
   fx('star');
-  const call = (sig) => (own ? playVoice(own, sig) : callName(name, sig));
   await Promise.all([say('nice-name', signal), momo.act('wave')]);
   // "I'm 서준이!" 제 이름을 문장으로 말해 봅니다
-  put(ui, h('p', { class: 'line', lang: 'en' }, name ? `I'm ${name}!` : "I'm …!"));
+  put(ui, h('p', { class: 'line', lang: 'en' }, `I'm ${name}!`));
   ko.textContent = '따라 말해요!';
-  await takeTurn({ kind: 'echo', mic, momo, prompt: ['say-this', 'i-am', call], lang: KO, signal });
+  await takeTurn({ kind: 'echo', mic, momo, prompt: ['say-this', 'i-am', (sig) => callName(name, sig)], lang: KO, signal });
   fx('star');
   await momo.act('jump');
 }

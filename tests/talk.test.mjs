@@ -23,6 +23,12 @@ test('비슷한 소리로 잘못 받아 적힌 이름은 다른 소리로도 물
   assert.ok(near('세봄이').includes('새봄이'));
   assert.deepEqual(near('하나'), []);
   assert.ok(!near('구름이').includes('구름이'));
+  for (const said of ['이름이', '이름', '이름이에요', '이름이야']) { // "이름"은 이름이 아닙니다. 소리가 비슷한 이름으로 물어봅니다
+    assert.ok(names([said]).length, said);
+    assert.ok(!names([said]).includes('이름이') && !names([said]).includes('이름'), said);
+  }
+  assert.equal(names(['하느리예요'])[0], '하느리'); // 앞 글자를 성으로 떼지 않습니다
+  assert.equal(names(['김유리예요'])[0], '유리');
 });
 test('네와 아니요를 구별한다', () => {
   for (const s of ['네', '네!', '응', '맞아요', 'yes', '예스', '네 맞아요', '맞아요', '맞아', '네네']) assert.equal(sure([s]), 'yes', s);
@@ -48,4 +54,8 @@ test('한 바퀴 돌 때까지 같은 것을 되풀이하지 않는다', () => {
   assert.equal(new Set(Array.from({ length: 5 }, T.praise)).size, 5);
   const seen = byTheme('animals').map(() => T.bring(byTheme('animals')).id);
   assert.ok(new Set(seen).size >= seen.length - 1); // 강아지는 위에서 이미 나왔어요
+});
+test('이름은 우리말로 부르듯이 부른다', async () => {
+  const { vocative } = await import('../js/audio.js');
+  for (const [name, call] of [['서준이', '서준아'], ['서준', '서준아'], ['두리', '두리야'], ['하나', '하나야'], ['구름이', '구름아'], ['유이', '유이야'], ['Emma', 'Emma']]) assert.equal(vocative(name), call, name);
 });

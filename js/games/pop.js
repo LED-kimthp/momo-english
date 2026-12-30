@@ -200,7 +200,7 @@ function createSky(signal) {
     wobble() { for (const b of live) if (inView(b)) bump(b.el.firstElementChild, 'shake'); fx('boing'); },
     hit(b) {
       if (!live.delete(b)) return;
-      fx('pop');
+      fx(one(['pop', 'bang', 'pop', 'down', 'squish']));
       b.el.classList.add('burst');
       setTimeout(() => b.el.remove(), 260);
     },

@@ -81,7 +81,7 @@ export async function play(root, { signal, home, finish }) {
     await lead(ui, s, { prompt: m.secret ? [m.ask] : [s.id], said: x.said, kid, choices, part });
     x.face.classList.remove('shadow');
     x.el.classList.add('big'); // 한 번 말하면 커지고, 한 번 더 말하면 펑!
-    fx('boing');
+    fx('drip');
     bump(x.face, 'hop');
     momo.act('surprise').catch(() => {});
     await wait(700, signal);
@@ -122,7 +122,7 @@ export async function play(root, { signal, home, finish }) {
     for (const [i, x] of m.items.entries()) x.el = h('button', { class: `drop ${x.tint ? 'dyed' : ''}`, 'aria-label': x.w.ko, style: { '--i': i, '--tint': x.tint || '#fff' } }, h('span', { class: 'ball' }, x.face));
     drops.replaceChildren(...m.items.map((x) => x.el));
     show(m.ask, m.ko);
-    fx('whoosh');
+    fx('splash');
     let x = null, prompt = [m.ask], misses = 0, chats = 0;
     while (!x) {
       const stop = eyes?.watch(m.items, { onHover: (y, v) => y.el.style.setProperty('--fill', v.toFixed(2)) });
@@ -145,7 +145,7 @@ export async function play(root, { signal, home, finish }) {
   }
 
   async function burst(x) {
-    fx('pop');
+    fx('bubble');
     x.el.classList.add('burst');
     spray(x.el);
     if (!calm()) bump(x.face, 'hop');
@@ -199,7 +199,7 @@ export async function play(root, { signal, home, finish }) {
     for (let i = 0; i < 12; i++) {
       const w = one(WORDS), el = h('button', { class: 'drop rain', 'aria-label': w.ko, style: { left: `${4 + ((i * 37) % 84)}%`, '--y': `${8 + ((i * 29) % 66)}%`, '--t': `${5 + Math.random() * 2.5}s`, '--d': `${(i * 0.45).toFixed(2)}s` } }, h('span', { class: 'ball' }, art(w.art)));
       const d = { el };
-      el.addEventListener('click', () => { if (!live.delete(d)) return; fx('pop'); spray(el, 8); el.classList.add('burst'); setTimeout(() => el.remove(), 260); });
+      el.addEventListener('click', () => { if (!live.delete(d)) return; fx('bubble'); spray(el, 8); el.classList.add('burst'); setTimeout(() => el.remove(), 260); });
       live.add(d);
       drops.append(el);
     }

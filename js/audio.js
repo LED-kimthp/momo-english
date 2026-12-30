@@ -1,6 +1,7 @@
 // 영어 음성 재생 + 효과음. 음성은 audio/*.mp3, 효과음은 그 자리에서 만들어 냅니다.
 import { asset, aborted } from './ui.js';
 import { clips } from './content.js';
+import { createSounds } from './sounds.js';
 
 const TEXT = new Map(clips().map((c) => [c.id, c.text]));
 const cache = new Map();
@@ -26,8 +27,10 @@ export function unlock() {
     meter.fftSize = 512;
     voiceBus.connect(meter).connect(ctx.destination);
     fxBus = ctx.createGain();
-    fxBus.gain.value = 0.5;
-    fxBus.connect(ctx.destination);
+    fxBus.gain.value = 0.6;
+    const soft = ctx.createDynamicsCompressor(); // 여러 소리가 겹쳐도 찢어지지 않게
+    soft.threshold.value = -12;
+    fxBus.connect(soft).connect(ctx.destination);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) ctx.resume(); });
   }
   return ctx.resume();
@@ -192,28 +195,32 @@ function robot(text, signal) { // 음성 파일을 못 읽을 때만 기기의 �
 
 // 아이 이름은 녹음해 둘 수 없어서 기기에 들어 있는 한국어 목소리로 부릅니다.
 // 인터넷에서 소리를 만들어 오는 목소리는 쓰지 않습니다. 이름이 밖으로 나가지 않게요.
-const korean = () => globalThis.speechSynthesis?.getVoices().find((v) => /^ko/i.test(v.lang) && v.localService);
+const korean = () => { // 더 자연스러운 목소리가 깔려 있으면 그것으로
+  const all = globalThis.speechSynthesis?.getVoices().filter((v) => /^ko/i.test(v.lang) && v.localService) || [];
+  return all.find((v) => /premium|enhanced|natural|neural|프리미엄|고품질|향상/i.test(v.name)) || all[0];
+};
 try { korean(); } catch { /* 목소리 목록은 한 번 물어봐야 채워집니다 */ }
 export const canCall = () => !!korean();
-// 글로 못 알아듣는 이름은 아이가 말한 목소리 그대로 부릅니다. 창을 닫으면 사라지고, 어디에도 저장하지 않습니다
-const voices = new WeakMap();
-export const keepVoice = (kid, voice) => { if (kid && voice) voices.set(kid, voice); else if (kid) voices.delete(kid); };
-export async function callKid(kid, signal, ask) {
-  const own = kid && voices.get(kid);
-  if (!own) return kid?.name && canCall() ? callName(kid.name, signal, ask) : false;
-  await playVoice(own, signal);
-  return true;
+// 부를 때는 "서준아!", "지우야!"처럼 우리말로 부르듯이
+const jong = (w) => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0;
+export function vocative(name) {
+  if (!/^[가-힣]+$/.test(name)) return name;
+  const base = name.length > 2 && name.endsWith('이') && jong(name.slice(0, -1)) ? name.slice(0, -1) : name;
+  return base + (jong(base) ? '아' : '야');
 }
+// 맞다고 확인한 이름만 부릅니다
+export const callKid = (kid, signal) => (kid?.sure && kid.name && canCall() ? callName(kid.name, signal, 'call') : false);
 // → 정말로 불렀는지
-export function callName(name, signal, ask = false) {
+// how: ask(맞는지 물어보기) | call(부르기) | 없음(이름만)
+export function callName(name, signal, how = '') {
   return new Promise((ok, no) => {
     const voice = korean();
     if (signal?.aborted) return no(aborted());
     if (!voice || !name) return ok(false);
     hush();
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(`${name}${ask ? '?' : '!'}`);
-    Object.assign(u, { voice, lang: voice.lang, pitch: 1.4, rate: 0.9 });
+    const u = new SpeechSynthesisUtterance(how === 'ask' ? `${name}, 맞아요?` : `${how === 'call' ? vocative(name) : name}!`);
+    Object.assign(u, { voice, lang: voice.lang, pitch: 1.2, rate: how === 'call' ? 0.92 : 0.82 });
     let beat = 0;
     const lips = setInterval(() => levels.forEach((f) => f(beat++ % 2 ? 0.1 : 0.6)), 130); // 모모 입도 함께 움직입니다
     const end = (stopped) => {
@@ -256,47 +263,16 @@ export async function playBlob(blob, signal) {
   await playBuffer(buffer, signal, false);
 }
 
-// 효과음 -----------------------------------------------------------------
-function tone(f, { to = f, t = 0.15, at = 0, type = 'sine', v = 0.5 } = {}) {
-  const s = ctx.currentTime + at;
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(f, s);
-  o.frequency.exponentialRampToValueAtTime(Math.max(20, to), s + t);
-  g.gain.setValueAtTime(0.0001, s);
-  g.gain.exponentialRampToValueAtTime(v, s + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, s + t);
-  o.connect(g).connect(fxBus);
-  o.start(s);
-  o.stop(s + t + 0.02);
+// 효과음은 sounds.js에 있습니다. 큰일이 나면(BIG) 음악도 함께 신이 납니다
+const BIG = ['tada', 'bang', 'crash', 'drum', 'rocket'];
+const cheers = new Set();
+export const onBig = (fn) => cheers.add(fn);
+let sounds, heardAt = -1000;
+export function fx(name, how) {
+  if (!ctx) return;
+  sounds ||= createSounds(ctx, fxBus);
+  sounds.play(name, how);
+  heardAt = performance.now();
+  if (BIG.includes(name)) cheers.forEach((fn) => fn(name));
 }
-function noise({ t = 0.1, at = 0, f = 1800, v = 0.5, q = 0.8 } = {}) {
-  const s = ctx.currentTime + at;
-  const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * t), ctx.sampleRate);
-  const d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
-  const src = ctx.createBufferSource();
-  src.buffer = b;
-  const lp = ctx.createBiquadFilter();
-  lp.type = 'bandpass'; lp.frequency.value = f; lp.Q.value = q;
-  const g = ctx.createGain();
-  g.gain.value = v;
-  src.connect(lp).connect(g).connect(fxBus);
-  src.start(s);
-}
-const FX = {
-  tap: () => tone(520, { to: 700, t: 0.09, v: 0.3 }),
-  pop: () => { noise({ t: 0.09, f: 1500, v: 1.2 }); tone(420, { to: 90, t: 0.12, v: 0.5 }); },
-  star: () => [784, 988, 1319].forEach((f, i) => tone(f, { at: i * 0.08, t: 0.28, type: 'triangle', v: 0.4 })),
-  no: () => tone(260, { to: 200, t: 0.18, type: 'triangle', v: 0.35 }),
-  mic: () => tone(660, { to: 990, t: 0.12, v: 0.3 }),
-  ask: () => { tone(523, { t: 0.13, type: 'triangle', v: 0.34 }); tone(659, { to: 988, at: 0.13, t: 0.24, type: 'triangle', v: 0.36 }); }, // 응? 하고 올라가는 소리
-  echo: () => { tone(1250, { to: 2000, t: 0.08, v: 0.22 }); tone(1500, { to: 2500, at: 0.11, t: 0.09, v: 0.24 }); tone(2100, { to: 1300, at: 0.22, t: 0.1, v: 0.2 }); }, // 앵무새 짹짹
-  munch: () => [0, 0.17, 0.34].forEach((at) => noise({ at, t: 0.1, f: 900, v: 1.4, q: 1.4 })),
-  boing: () => tone(180, { to: 560, t: 0.24, type: 'triangle', v: 0.45 }),
-  whoosh: () => noise({ t: 0.45, f: 600, v: 0.7, q: 0.5 }),
-  burp: () => { for (let i = 0; i < 9; i++) tone(105 - i * 4 + (i % 2) * 22, { to: 70, at: i * 0.045, t: 0.07, type: 'sawtooth', v: 0.4 }); },
-  tada: () => { [523, 659, 784].forEach((f, i) => tone(f, { at: i * 0.11, t: 0.2, type: 'triangle', v: 0.4 })); [1047, 784, 659].forEach((f) => tone(f, { at: 0.36, t: 0.7, type: 'triangle', v: 0.28 })); },
-};
-export function fx(name) { if (ctx) FX[name]?.(); }
+export const sinceFx = () => performance.now() - heardAt; // 방금 소리가 났으면 겹쳐 내지 않으려고

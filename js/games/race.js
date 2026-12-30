@@ -70,7 +70,7 @@ export async function play(root, { signal, home, finish }) {
   const move = (el, where, ms) => b.go(el, where, ms).catch(() => {});
   const roll = async (ms) => {
     root.classList.add('race-rolling');
-    b.fx('whoosh');
+    b.fx('engine', { t: ms / 1000 });
     try {
       if (calm()) { await b.wait(900); return; }
       await b.go(car, { x: 56, y: 16, turn: -3 }, ms * .42);
@@ -81,7 +81,7 @@ export async function play(root, { signal, home, finish }) {
   };
   const speak = (id, to, by) => b.speak(id, { to, by, as: id === 'race-fill' ? undefined : 'robot' }); // 차 안 확성기로 들리는 목소리
   const brake = async (x) => {
-    b.fx('pop');
+    b.fx('brake');
     await b.go(car, { x, turn: 12 }, 320);
     await b.go(car, { turn: -5 }, 400);
     await b.go(car, { turn: 0 }, 530);
@@ -143,13 +143,13 @@ export async function play(root, { signal, home, finish }) {
   if (mud) {
     const rope = b.put(ROPE, { x: (x + 50) / 2, y: 21, w: 31, z: 5, turn: x > 50 ? -21 : 21 });
     move(pal, { x: x > 50 ? 86 : 15, y: 18 }, 840);
-    b.fx('pop');
+    b.fx('spring');
     await b.go(car, { x: x > 50 ? 63 : 37, turn: x > 50 ? -14 : 14 }, 720);
     rope.remove();
     const splat = b.put(SPLAT, { x, y: 20, w: 13, z: 6 });
     move(splat, { x: 58, y: 43, w: 26, turn: 50, fade: true }, 850);
     car.classList.add('race-muddy');
-    b.fx('pop');
+    b.fx('squish');
     await b.go(car, { x: 50, y: 17, turn: 0 }, 700);
   } else {
     pal.classList.add('race-wings');
@@ -169,16 +169,16 @@ export async function play(root, { signal, home, finish }) {
   const bus = b.put('bus', { x: 77, y: 18, w: 27, z: 4, flip: true, cls: 'race-bus' });
   await b.turn(5);
   await speak('race-stop', bus, 5);
-  b.fx('burp');
+  b.fx('honk');
   b.pop(bus);
   await brake(49);
   await b.tell('race-empty');
   await speak('race-fill', pump, 6);
   const hose = b.put(HOSE, { x: 32, y: 17, w: 26, z: 5, cls: 'race-hose' });
-  b.fx('pop');
+  b.fx('bubble');
   gauge.classList.add('race-full');
   await b.wait(780);
-  b.fx('boing');
+  b.fx('spring');
   b.shake(car);
   hose.remove();
   await speak('race-go', bus, 7);
@@ -198,7 +198,7 @@ export async function play(root, { signal, home, finish }) {
   await b.tell('race-finish', { from: momo });
   if (b.duo) await b.crew.both();
   await speak('race-go', momo, 'both');
-  b.fx('whoosh');
+  b.fx('engine');
   move(grip, { x: 21, y: 39, turn: -135, fade: true }, 630);
   move(momo, { x: 22, y: 26, turn: -20 }, 570);
   car.classList.add('race-fold');

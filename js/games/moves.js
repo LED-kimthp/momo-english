@@ -60,7 +60,7 @@ async function momoMoves(b, move, momo, curtains) {
   const { key, art } = move;
   if (key === 'clap') {
     const hands = b.put(art, { x: 38, y: 28, w: 20, z: 7, cls: 'moves-hands' });
-    b.fx('tap');
+    b.fx('knock');
     await b.wait(380);
     b.fx('pop');
     b.spark(hands);
@@ -71,7 +71,7 @@ async function momoMoves(b, move, momo, curtains) {
   } else if (key === 'nose') {
     momo.classList.add('moves-touch');
     const nose = b.put(art, { x: 39, y: 37, w: 10, z: 7 });
-    b.fx('boing');
+    b.fx('honk');
     await b.go(nose, { x: 26, y: 44 }, 500);
     await b.go(nose, { x: 19, y: 52, turn: -35 }, 450);
     b.pop(nose);
@@ -80,7 +80,7 @@ async function momoMoves(b, move, momo, curtains) {
     nose.remove();
   } else if (key === 'turn') {
     const cape = b.put(CAPE, { x: 26, y: 22, w: 28, z: 4, cls: 'moves-cape' });
-    b.fx('whoosh');
+    b.fx('wind');
     b.go(momo, { turn: 360 }, 890).catch(() => {});
     await b.go(cape, { x: 40, y: 28, turn: 380 }, 890);
     for (const x of [36, 30, 26]) await b.go(cape, { x, turn: 320 + x * 2, y: 22 }, 360);
@@ -89,7 +89,7 @@ async function momoMoves(b, move, momo, curtains) {
   } else {
     const socks = [-1, 1].map((s) => b.put('socks', { x: 26 + s * 5, y: 23, w: 13, z: 7, flip: s < 0 }));
     await b.momo.act('jump');
-    b.fx('pop');
+    b.fx('thud');
     b.go(socks[0], { x: 12, y: 45, turn: -145 }, 620).catch(() => {});
     await b.go(socks[1], { x: 47, y: 51, turn: 160 }, 620);
     await b.go(socks[0], { x: 13, y: 8, turn: -360, fade: true }, 550);
@@ -140,7 +140,7 @@ async function sendLight(b, key, pal, lamp, x) {
   b.pop(light);
   await b.wait(600);
   for (const [i, [a, y, ms]] of route.entries()) {
-    b.fx('tap');
+    b.fx('drip');
     await b.go(light, { x: a, y, turn: (i + 1) * 72 }, ms, 'ease-in-out');
   }
   light.remove();
@@ -176,7 +176,7 @@ export async function play(root, { signal, home, finish }) {
     if (!i) await b.paper(hall(move.colors));
     const pal = b.put(move.pal, { x: 76, y: 18, w: 23, z: 6, fade: true, cls: 'moves-pal' });
     stageBeats(pal, 600 - i * 40);
-    b.fx('whoosh');
+    b.fx('steps');
     await b.go(pal, { x: 62, y: 23, w: 34, fade: false }, 900);
     await b.hop(pal, {}, 2, 500);
     await b.tell(move.cue, { from: move === STAMP ? momo : pal });

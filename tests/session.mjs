@@ -103,7 +103,7 @@ function look() {
     moving: !!$('.act-fly, .act-fly1'), bad, end: T.end || !!($('.play-all') && !$('.cover')), T: { ...T, log: T.log.slice(-6) } };
 }
 
-const kids = (a, b) => [{ name: '하나', pal: 'rabbit', level: a, met: true, sure: true, words: {} }, { name: '두리', pal: 'lion', level: b, met: true, sure: true, words: {} }];
+const kids = (a, b) => [{ name: '하나', pal: 'rabbit', level: a, met: true, sure: true, seen: 2, words: {} }, { name: '두리', pal: 'lion', level: b, met: true, sure: true, seen: 2, words: {} }];
 const TV = [1920, 1080], TABLET = [1180, 820], PHONE = [390, 844], WIDE = [844, 390];
 // 덜 해 본 놀이부터 나오니, 보고 싶은 놀이만 덜 한 것으로 적어 둡니다
 const first = (list) => Object.fromEntries(['say', 'talk', 'feed', 'pop', 'splash', 'day', 'race', 'hide', 'magic', 'make', 'shop', 'moves'].map((g) => [g, list.includes(g) ? list.indexOf(g) + 1 : 9]));
@@ -112,6 +112,7 @@ const duo = (list, more = {}) => ({ show: 0, metName: true, plays: first(list), 
 const byHand = (more = {}) => ({ duo: false, ...more, set: { auto: false } });
 const CASES = [
   ['큰화면-이름고치기', TV, { how: 'name' }, { set: { auto: true, games: 1 } }],
+  ['큰화면-이름확인', TV, { how: 'good' }, duo(['magic'], { set: { games: 1 }, kids: kids('easy', 'grow').map((k) => ({ ...k, seen: 1 })) })],
   ['큰화면-첫날', TV, { how: 'mix' }, { set: { auto: true, games: 2 } }],
   ['큰화면-뒤', TV, { how: 'mix' }, duo(B)],
   ['큰화면-한번더', TV, { how: 'good', again: true }, duo(A, { set: { games: 1 } })],

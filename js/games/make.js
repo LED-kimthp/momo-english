@@ -107,7 +107,7 @@ export async function play(root, { signal, home, finish }) {
     await fly(el, { x, y: y + 11, w: 21, turn: -20 }, 530);
     await fly(el, { y, w: 8, fade: true, turn: 20 }, 400);
     el.remove();
-    b.fx('pop');
+    b.fx('squish');
   };
   const smile = (big) => put(-35, -65, mouth(big));
   // 서랍에서 눈이 쟁반으로 쏟아집니다.
@@ -119,7 +119,7 @@ export async function play(root, { signal, home, finish }) {
   await b.tell(['make-door', 'make-eyes-cue']);
   const eyeChoice = await choose(['make-big-eyes', eyes(false, 112, 49)], ['make-three-eyes', eyes(true, 112, 49)], { drawer: true });
   const three = eyeChoice.id === 'make-three-eyes';
-  b.fx('pop');
+  b.fx('bubble');
   const loose = b.put(shape(eyes(three, 112, 38), 225, 78), { x: eyeChoice.el.style.getPropertyValue('--x'), y: 31, w: 23, z: 6, cls: 'make-loose' });
   await b.hop(loose, { x: 50, y: 7 }, three ? 3 : 2, 540);
   await fly(eyeChoice.el, { w: 13, fade: true, y: 15 }, 480); eyeChoice.el.remove();
@@ -129,11 +129,11 @@ export async function play(root, { signal, home, finish }) {
   await scene(1);
   friend.classList.remove('make-peek');
   await b.speak(eyeChoice.id, { by: by++, to: friend });
-  b.fx('pop');
+  b.fx('zip');
   await fly(loose, { y: 11, w: 20, turn: -10 }, 420);
   friend.classList.add('make-look-down');
   await wobble(loose, [17, -17, 12, 0], 540);
-  b.fx('boing');
+  b.fx('spring');
   await fly(loose, { y: 27, w: 29 }, 620);
   fill(friend, 'face', eyes(three));
   loose.remove(); tray.remove();
@@ -165,7 +165,7 @@ export async function play(root, { signal, home, finish }) {
   }
   const rug = b.put(shape(RUG, 225, 110), { x: 82, y: 20, w: 26 });
   await b.speak(limbLine, { by: by++, to: rug });
-  b.fx('whoosh');
+  b.fx('slide');
   await fly(rug, { x: 51, y: 2, w: 57, turn: 0 }, 930);
   await b.hop(friend, { x: 53 }, 3, 790);
   await wobble(friend, [17, -15, 15, -10, 0], 780);
@@ -184,7 +184,7 @@ export async function play(root, { signal, home, finish }) {
   await b.speak(color.id, { by: by++, to: palette });
   for (const [x, y, r] of [[116, 207, 8], [151, 223, 10], [185, 207, 7]]) {
     friend.querySelector('.make-spots').insertAdjacentHTML('beforeend', `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--make-light)"/>`);
-    b.fx('pop'); await b.go(friend, { turn: (x - 151) / r }, 570);
+    b.fx('drip'); await b.go(friend, { turn: (x - 151) / r }, 570);
   }
   await fly(palette, { x: 84, y: 11, w: 11, fade: true }, 590); palette.remove();
   await b.tell('make-dress-cue', { from: friend });
@@ -215,7 +215,7 @@ export async function play(root, { signal, home, finish }) {
     await b.voice(voice, 'me', friend, id);
     await b.wait(520);
   }
-  b.fx('whoosh');
+  b.fx('thud');
   friend.classList.add('make-foot-hat');
   await b.wait(850);
   b.fx('boing');

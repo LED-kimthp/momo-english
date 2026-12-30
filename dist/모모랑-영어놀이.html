@@ -2384,8 +2384,8 @@ const m2 = (() => {
 // 이 기기(브라우저) 안에만 저장합니다. (Claude 도움을 켰을 때 보내는 것은 helper.js에 있습니다)
 const KEY = 'momo-english-1';
 // pal: 동물 친구, level: grow(조금씩 어렵게) | easy(짧은 문장), name: 화면에만 보이고 이 기기에만 저장
-// sure: 이름이 맞다고 확인했는지
-const kid = () => ({ name: '', sure: false, pal: null, level: 'grow', met: false, words: {} });
+// sure: 이름이 맞다고 확인했는지, seen: 확인한 횟수 (두 번이면 다시 묻지 않음)
+const kid = () => ({ name: '', sure: false, seen: 0, pal: null, level: 'grow', met: false, words: {} });
 const blank = () => ({
   plays: { say: 0, talk: 0, feed: 0, pop: 0, splash: 0, day: 0, race: 0, hide: 0, magic: 0, make: 0, shop: 0, moves: 0 },
   words: {},      // id → { t: 말해 본 횟수, o: 알아들은 횟수 }
@@ -2420,7 +2420,7 @@ function save() {
 }
 function reset() {
   const { set, duo } = state;
-  const kids = state.kids.map(({ name, sure, level }) => ({ ...kid(), name, sure, level }));
+  const kids = state.kids.map(({ name, sure, seen, level }) => ({ ...kid(), name, sure, seen, level }));
   Object.assign(state, blank(), { set, duo, kids });
   save();
 }
@@ -2974,10 +2974,138 @@ function clips() {
 
 return { WORDS, word, THEMES, byTheme, COLORS, color, COLORED, NUMBERS, number, COUNTABLE, FEED_COUNTABLE, LETTERS, SOUNDS, FEELINGS, ASKS, PETS, PALS, SIZES, YESNO, TRICKS, AGES, ageWord, LINES, SENTENCES, sentence, SCENES, THINGS, REPLIES, clips };
 })();
+const m6 = (() => {
+// 효과음: 소리 파일 없이 그 자리에서 만들어 냅니다. 화면에서 움직이는 것마다 제 소리가 나게 합니다.
+// fx(이름, { at: 화면의 가로 자리 0–1, size: 크기 0.5–2, t: 길이(초) })
+function createSounds(ctx, bus) {
+  let out = bus, start = 0, big = 1; // 지금 만드는 소리의 자리와 크기
+  // keep: 끝나기 전까지 그대로 이어지는 소리 (미끄러지기, 엔진, 바람)
+  const cut = (g, s, t, v, attack = 0.012, keep = false) => {
+    const up = s + Math.min(attack, t / 2);
+    g.gain.setValueAtTime(0.0001, s);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), up);
+    if (keep) g.gain.setValueAtTime(Math.max(0.0002, v), Math.max(up, s + t * 0.62));
+    g.gain.exponentialRampToValueAtTime(keep ? 0.004 : 0.0001, s + t);
+    g.gain.linearRampToValueAtTime(0, s + t + 0.015);
+  };
+  function tone(f, { to = f, t = 0.15, at = 0, type = 'sine', v = 0.5, wob = 0, speed = 7, attack, keep } = {}) {
+    const s = start + at, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f / big, s);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, to / big), s + t);
+    if (wob) { // 떨리는 소리
+      const l = ctx.createOscillator(), d = ctx.createGain();
+      l.frequency.value = speed;
+      d.gain.value = wob;
+      l.connect(d).connect(o.frequency);
+      l.start(s); l.stop(s + t + 0.02);
+    }
+    cut(g, s, t, v, attack, keep);
+    o.connect(g).connect(out);
+    o.start(s);
+    o.stop(s + t + 0.02);
+  }
+  let hiss = null;
+  function noise({ t = 0.1, at = 0, f = 1800, to = f, v = 0.5, q = 0.8, type = 'bandpass', attack = 0.004, keep } = {}) {
+    if (!hiss) {
+      hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const d = hiss.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const s = start + at, src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = hiss;
+    src.loop = true;
+    lp.type = type;
+    lp.frequency.setValueAtTime(f / big, s);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(40, to / big), s + t);
+    lp.Q.value = q;
+    cut(g, s, t, v, attack, keep);
+    src.connect(lp).connect(g).connect(out);
+    src.start(s, Math.random());
+    src.stop(s + t + 0.02);
+  }
+  const many = (n, gap, f) => { for (let i = 0; i < n; i++) f(i, i * gap); };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  const FX = {
+    // 누르기와 알림
+    tap: () => tone(520, { to: 700, t: 0.09, v: 0.3 }),
+    click: () => { noise({ t: 0.03, f: 3200, v: 0.7 }); tone(900, { to: 500, t: 0.04, v: 0.25 }); },
+    no: () => tone(260, { to: 200, t: 0.18, type: 'triangle', v: 0.35 }),
+    mic: () => tone(660, { to: 990, t: 0.12, v: 0.3 }),
+    ask: () => { tone(523, { t: 0.13, type: 'triangle', v: 0.34 }); tone(659, { to: 988, at: 0.13, t: 0.24, type: 'triangle', v: 0.36 }); }, // 응? 하고 올라가는 소리
+    echo: () => { tone(1250, { to: 2000, t: 0.08, v: 0.22 }); tone(1500, { to: 2500, at: 0.11, t: 0.09, v: 0.24 }); tone(2100, { to: 1300, at: 0.22, t: 0.1, v: 0.2 }); }, // 앵무새 짹짹
+    // 기쁜 소리
+    star: () => [784, 988, 1319].forEach((f, i) => tone(f, { at: i * 0.08, t: 0.28, type: 'triangle', v: 0.4 })),
+    sparkle: () => many(7, 0.055, (i, at) => tone(rnd(1500, 3600), { at, t: 0.22, v: 0.13 })),
+    tada: () => { [523, 659, 784].forEach((f, i) => tone(f, { at: i * 0.11, t: 0.2, type: 'triangle', v: 0.4 })); [1047, 784, 659, 523].forEach((f) => tone(f, { at: 0.36, t: 0.8, type: 'triangle', v: 0.26 })); noise({ at: 0.36, t: 0.9, f: 7000, v: 0.28, type: 'highpass' }); tone(120, { to: 55, at: 0.36, t: 0.22, v: 0.7 }); },
+    bell: () => { [1, 2.76, 5.4].forEach((k, i) => tone(880 * k, { t: 1.1 / (i + 1), v: 0.3 / (i + 1) })); },
+    coin: () => { tone(988, { t: 0.09, type: 'square', v: 0.12 }); tone(1319, { at: 0.08, t: 0.4, type: 'square', v: 0.12 }); },
+    drum: () => { many(14, 0.045, (i, at) => noise({ at, t: 0.05, f: 900, v: 0.25 + i * 0.05, q: 0.6 })); tone(130, { to: 60, at: 0.66, t: 0.25, v: 0.8 }); noise({ at: 0.66, t: 0.8, f: 6000, v: 0.35, type: 'highpass' }); }, // 두구두구 짠
+    // 움직이는 소리
+    whoosh: ({ t = 0.45 } = {}) => noise({ t, f: 350, to: 1500, v: 0.75, q: 0.7, attack: t * 0.4, keep: true }),
+    slide: ({ t = 0.4 } = {}) => noise({ t, f: 500, to: 1100, v: 0.4, q: 1.2, attack: t * 0.35, keep: true }),
+    up: ({ t = 0.5 } = {}) => tone(330, { to: 1250, t, type: 'sine', v: 0.32, wob: 14, attack: 0.05, keep: true }), // 휘이익 올라가는 피리
+    down: ({ t = 0.5 } = {}) => tone(1250, { to: 260, t, type: 'sine', v: 0.32, wob: 14, attack: 0.05, keep: true }),
+    grow: ({ t = 0.6 } = {}) => { tone(110, { to: 520, t, type: 'sawtooth', v: 0.13, wob: 10, speed: 18, keep: true }); tone(165, { to: 780, t, type: 'triangle', v: 0.3, keep: true }); },
+    shrink: ({ t = 0.5 } = {}) => { tone(900, { to: 1900, t: t * 0.4, type: 'triangle', v: 0.16 }); tone(1500, { to: 380, t, type: 'triangle', v: 0.28, wob: 30, speed: 20 }); },
+    roll: ({ t = 0.8 } = {}) => many(Math.max(4, Math.round(t / 0.075)), 0.075, (i, at) => noise({ at, t: 0.07, f: i % 2 ? 240 : 330, v: 3, q: 1.6 })), // 데굴데굴
+    boing: () => { tone(170, { to: 520, t: 0.26, type: 'triangle', v: 0.42, wob: 26, speed: 24 }); },
+    spring: () => tone(240, { to: 420, t: 0.6, type: 'triangle', v: 0.4, wob: 90, speed: 15 }),
+    step: () => { noise({ t: 0.05, f: 420, v: 0.9 }); tone(150, { to: 80, t: 0.07, v: 0.4 }); },
+    steps: () => many(4, 0.16, (i, at) => { noise({ at, t: 0.05, f: i % 2 ? 380 : 480, v: 0.9 }); tone(i % 2 ? 140 : 165, { to: 80, at, t: 0.07, v: 0.4 }); }),
+    thud: () => { tone(140, { to: 45, t: 0.22, v: 0.9 }); noise({ t: 0.12, f: 260, v: 1 }); },
+    flap: () => many(5, 0.09, (i, at) => noise({ at, t: 0.07, f: 700, to: 300, v: 0.7, q: 0.6, attack: 0.02 })),
+    // 물건 소리
+    pop: () => { noise({ t: 0.09, f: 1500, v: 1.2 }); tone(420, { to: 90, t: 0.12, v: 0.5 }); },
+    bang: () => { noise({ t: 0.5, f: 1200, to: 120, v: 1.6, q: 0.4 }); tone(160, { to: 38, t: 0.45, v: 1 }); many(6, 0.07, (i, at) => noise({ at: at + 0.12, t: 0.05, f: rnd(1500, 4500), v: 0.35 })); }, // 펑!
+    crash: () => { noise({ t: 1.1, f: 5200, v: 0.6, type: 'highpass' }); many(7, 0.05, (i, at) => { tone(rnd(300, 1500), { at, t: 0.12, type: 'square', v: 0.09 }); noise({ at, t: 0.06, f: rnd(400, 2600), v: 0.8 }); }); }, // 와장창
+    door: () => { tone(210, { to: 330, t: 0.5, type: 'sawtooth', v: 0.09, wob: 34, speed: 27, attack: 0.08 }); noise({ at: 0.5, t: 0.09, f: 300, v: 1.1 }); },
+    knock: () => many(3, 0.17, (i, at) => { tone(230, { to: 130, at, t: 0.07, v: 0.7 }); noise({ at, t: 0.04, f: 900, v: 0.7 }); }),
+    zip: () => tone(300, { to: 1900, t: 0.3, type: 'sawtooth', v: 0.18, wob: 60, speed: 70, keep: true }),
+    splash: () => { noise({ t: 0.5, f: 1800, to: 500, v: 1.1, q: 0.5 }); many(6, 0.06, (i, at) => tone(rnd(500, 1100), { to: rnd(1200, 1900), at: at + 0.1, t: 0.07, v: 0.16 })); },
+    bubble: () => many(4, 0.09, (i, at) => tone(rnd(280, 480), { to: rnd(900, 1300), at, t: 0.08, v: 0.26 })),
+    drip: () => tone(700, { to: 1500, t: 0.07, v: 0.35 }),
+    munch: () => many(3, 0.17, (i, at) => noise({ at, t: 0.1, f: 900, v: 1.4, q: 1.4 })),
+    crunch: () => many(5, 0.05, (i, at) => noise({ at, t: 0.05, f: rnd(1400, 3400), v: 0.8, q: 1.2 })),
+    crack: () => { many(3, 0.12, (i, at) => noise({ at, t: 0.04, f: 2600 + i * 500, v: 1, q: 2 })); noise({ at: 0.36, t: 0.16, f: 1800, v: 1 }); }, // 알에 금 가는 소리
+    squish: () => { noise({ t: 0.18, f: 500, to: 1300, v: 1.1, q: 2 }); tone(180, { to: 330, t: 0.16, v: 0.35, wob: 30, speed: 30 }); },
+    burp: () => many(9, 0.045, (i, at) => tone(105 - i * 4 + (i % 2) * 22, { to: 70, at, t: 0.07, type: 'sawtooth', v: 0.4 })),
+    sneeze: () => { noise({ t: 0.4, f: 700, to: 2400, v: 0.35, attack: 0.3 }); noise({ at: 0.46, t: 0.28, f: 2600, to: 700, v: 1.5, q: 0.5 }); tone(620, { to: 210, at: 0.46, t: 0.2, type: 'triangle', v: 0.4 }); },
+    snore: () => { noise({ t: 0.8, f: 180, to: 330, v: 1.1, q: 2.4, attack: 0.4, keep: true }); tone(900, { to: 1500, at: 0.95, t: 0.5, v: 0.07, wob: 40 }); },
+    // 탈것과 날씨
+    honk: () => { [0, 0.2].forEach((at) => [392, 494].forEach((f) => tone(f, { at, t: 0.15, type: 'square', v: 0.13 }))); },
+    engine: ({ t = 1 } = {}) => { tone(62, { to: 105, t, type: 'sawtooth', v: 0.24, wob: 9, speed: 23, attack: 0.1, keep: true }); tone(124, { to: 210, t, type: 'square', v: 0.07, wob: 14, speed: 23, attack: 0.1, keep: true }); },
+    brake: () => tone(1500, { to: 760, t: 0.42, type: 'sawtooth', v: 0.16, wob: 60, speed: 40, keep: true }),
+    train: () => { many(8, 0.13, (i, at) => noise({ at, t: 0.08, f: i % 4 ? 1500 : 900, v: 0.6 })); [622, 740, 932].forEach((f) => tone(f, { at: 0.15, t: 0.7, type: 'triangle', v: 0.17, attack: 0.08, keep: true })); },
+    rocket: ({ t = 1.4 } = {}) => { noise({ t, f: 220, to: 1300, v: 1.3, q: 0.4, attack: t * 0.3, keep: true }); tone(70, { to: 420, t, type: 'sawtooth', v: 0.14, wob: 12, speed: 31 }); },
+    wind: ({ t = 1.2 } = {}) => noise({ t, f: 420, to: 900, v: 0.6, q: 3.5, attack: t * 0.45, keep: true }),
+    rain: ({ t = 1.4 } = {}) => { noise({ t, f: 5200, v: 0.14, type: 'highpass', attack: 0.2 }); many(Math.round(t * 11), 0.09, (i, at) => tone(rnd(900, 2100), { to: rnd(1400, 2600), at: at + rnd(0, 0.05), t: 0.04, v: 0.08 })); },
+    thunder: () => { noise({ t: 1.4, f: 160, to: 60, v: 2, q: 0.5 }); many(4, 0.13, (i, at) => noise({ at, t: 0.2, f: rnd(90, 260), v: 1.2 })); },
+  };
+  const LOUD = { sparkle: 1.7, coin: 2, slide: 2, door: 1.8, flap: 1.6, bubble: 1.4, snore: 2, engine: 1.3, honk: 1.4, wind: 2.2, rain: 1.8, whoosh: 1.2, bang: 0.75, sneeze: 0.8 }; // 재어 보고 맞춘 크기
+  FX.names = () => Object.keys(FX).filter((k) => k !== 'names');
+  FX.play = (name, { at = 0.5, size = 1, t, v = 1 } = {}) => {
+    if (!FX[name] || name === 'play') return;
+    start = ctx.currentTime;
+    big = Math.max(0.4, Math.min(2.5, size)) ** 0.6; // 큰 것은 낮게, 작은 것은 높게
+    const g = ctx.createGain(), side = ctx.createStereoPanner?.();
+    g.gain.value = v * (LOUD[name] || 1);
+    if (side) { side.pan.value = Math.max(-0.8, Math.min(0.8, (at - 0.5) * 1.6)); g.connect(side).connect(bus); } else g.connect(bus);
+    out = g;
+    FX[name](t ? { t } : {});
+    setTimeout(() => { g.disconnect(); side?.disconnect(); }, 4000);
+  };
+  return FX;
+}
+
+return { createSounds };
+})();
 const m3 = (() => {
 // 영어 음성 재생 + 효과음. 음성은 audio/*.mp3, 효과음은 그 자리에서 만들어 냅니다.
 const { asset, aborted } = m1;
 const { clips } = m4;
+const { createSounds } = m6;
 
 const TEXT = new Map(clips().map((c) => [c.id, c.text]));
 const cache = new Map();
@@ -3003,8 +3131,10 @@ function unlock() {
     meter.fftSize = 512;
     voiceBus.connect(meter).connect(ctx.destination);
     fxBus = ctx.createGain();
-    fxBus.gain.value = 0.5;
-    fxBus.connect(ctx.destination);
+    fxBus.gain.value = 0.6;
+    const soft = ctx.createDynamicsCompressor(); // 여러 소리가 겹쳐도 찢어지지 않게
+    soft.threshold.value = -12;
+    fxBus.connect(soft).connect(ctx.destination);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) ctx.resume(); });
   }
   return ctx.resume();
@@ -3169,28 +3299,32 @@ function robot(text, signal) { // 음성 파일을 못 읽을 때만 기기의 �
 
 // 아이 이름은 녹음해 둘 수 없어서 기기에 들어 있는 한국어 목소리로 부릅니다.
 // 인터넷에서 소리를 만들어 오는 목소리는 쓰지 않습니다. 이름이 밖으로 나가지 않게요.
-const korean = () => globalThis.speechSynthesis?.getVoices().find((v) => /^ko/i.test(v.lang) && v.localService);
+const korean = () => { // 더 자연스러운 목소리가 깔려 있으면 그것으로
+  const all = globalThis.speechSynthesis?.getVoices().filter((v) => /^ko/i.test(v.lang) && v.localService) || [];
+  return all.find((v) => /premium|enhanced|natural|neural|프리미엄|고품질|향상/i.test(v.name)) || all[0];
+};
 try { korean(); } catch { /* 목소리 목록은 한 번 물어봐야 채워집니다 */ }
 const canCall = () => !!korean();
-// 글로 못 알아듣는 이름은 아이가 말한 목소리 그대로 부릅니다. 창을 닫으면 사라지고, 어디에도 저장하지 않습니다
-const voices = new WeakMap();
-const keepVoice = (kid, voice) => { if (kid && voice) voices.set(kid, voice); else if (kid) voices.delete(kid); };
-async function callKid(kid, signal, ask) {
-  const own = kid && voices.get(kid);
-  if (!own) return kid?.name && canCall() ? callName(kid.name, signal, ask) : false;
-  await playVoice(own, signal);
-  return true;
+// 부를 때는 "서준아!", "지우야!"처럼 우리말로 부르듯이
+const jong = (w) => (w.charCodeAt(w.length - 1) - 0xac00) % 28 > 0;
+function vocative(name) {
+  if (!/^[가-힣]+$/.test(name)) return name;
+  const base = name.length > 2 && name.endsWith('이') && jong(name.slice(0, -1)) ? name.slice(0, -1) : name;
+  return base + (jong(base) ? '아' : '야');
 }
+// 맞다고 확인한 이름만 부릅니다
+const callKid = (kid, signal) => (kid?.sure && kid.name && canCall() ? callName(kid.name, signal, 'call') : false);
 // → 정말로 불렀는지
-function callName(name, signal, ask = false) {
+// how: ask(맞는지 물어보기) | call(부르기) | 없음(이름만)
+function callName(name, signal, how = '') {
   return new Promise((ok, no) => {
     const voice = korean();
     if (signal?.aborted) return no(aborted());
     if (!voice || !name) return ok(false);
     hush();
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(`${name}${ask ? '?' : '!'}`);
-    Object.assign(u, { voice, lang: voice.lang, pitch: 1.4, rate: 0.9 });
+    const u = new SpeechSynthesisUtterance(how === 'ask' ? `${name}, 맞아요?` : `${how === 'call' ? vocative(name) : name}!`);
+    Object.assign(u, { voice, lang: voice.lang, pitch: 1.2, rate: how === 'call' ? 0.92 : 0.82 });
     let beat = 0;
     const lips = setInterval(() => levels.forEach((f) => f(beat++ % 2 ? 0.1 : 0.6)), 130); // 모모 입도 함께 움직입니다
     const end = (stopped) => {
@@ -3233,54 +3367,23 @@ async function playBlob(blob, signal) {
   await playBuffer(buffer, signal, false);
 }
 
-// 효과음 -----------------------------------------------------------------
-function tone(f, { to = f, t = 0.15, at = 0, type = 'sine', v = 0.5 } = {}) {
-  const s = ctx.currentTime + at;
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(f, s);
-  o.frequency.exponentialRampToValueAtTime(Math.max(20, to), s + t);
-  g.gain.setValueAtTime(0.0001, s);
-  g.gain.exponentialRampToValueAtTime(v, s + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, s + t);
-  o.connect(g).connect(fxBus);
-  o.start(s);
-  o.stop(s + t + 0.02);
+// 효과음은 sounds.js에 있습니다. 큰일이 나면(BIG) 음악도 함께 신이 납니다
+const BIG = ['tada', 'bang', 'crash', 'drum', 'rocket'];
+const cheers = new Set();
+const onBig = (fn) => cheers.add(fn);
+let sounds, heardAt = -1000;
+function fx(name, how) {
+  if (!ctx) return;
+  sounds ||= createSounds(ctx, fxBus);
+  sounds.play(name, how);
+  heardAt = performance.now();
+  if (BIG.includes(name)) cheers.forEach((fn) => fn(name));
 }
-function noise({ t = 0.1, at = 0, f = 1800, v = 0.5, q = 0.8 } = {}) {
-  const s = ctx.currentTime + at;
-  const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * t), ctx.sampleRate);
-  const d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
-  const src = ctx.createBufferSource();
-  src.buffer = b;
-  const lp = ctx.createBiquadFilter();
-  lp.type = 'bandpass'; lp.frequency.value = f; lp.Q.value = q;
-  const g = ctx.createGain();
-  g.gain.value = v;
-  src.connect(lp).connect(g).connect(fxBus);
-  src.start(s);
-}
-const FX = {
-  tap: () => tone(520, { to: 700, t: 0.09, v: 0.3 }),
-  pop: () => { noise({ t: 0.09, f: 1500, v: 1.2 }); tone(420, { to: 90, t: 0.12, v: 0.5 }); },
-  star: () => [784, 988, 1319].forEach((f, i) => tone(f, { at: i * 0.08, t: 0.28, type: 'triangle', v: 0.4 })),
-  no: () => tone(260, { to: 200, t: 0.18, type: 'triangle', v: 0.35 }),
-  mic: () => tone(660, { to: 990, t: 0.12, v: 0.3 }),
-  ask: () => { tone(523, { t: 0.13, type: 'triangle', v: 0.34 }); tone(659, { to: 988, at: 0.13, t: 0.24, type: 'triangle', v: 0.36 }); }, // 응? 하고 올라가는 소리
-  echo: () => { tone(1250, { to: 2000, t: 0.08, v: 0.22 }); tone(1500, { to: 2500, at: 0.11, t: 0.09, v: 0.24 }); tone(2100, { to: 1300, at: 0.22, t: 0.1, v: 0.2 }); }, // 앵무새 짹짹
-  munch: () => [0, 0.17, 0.34].forEach((at) => noise({ at, t: 0.1, f: 900, v: 1.4, q: 1.4 })),
-  boing: () => tone(180, { to: 560, t: 0.24, type: 'triangle', v: 0.45 }),
-  whoosh: () => noise({ t: 0.45, f: 600, v: 0.7, q: 0.5 }),
-  burp: () => { for (let i = 0; i < 9; i++) tone(105 - i * 4 + (i % 2) * 22, { to: 70, at: i * 0.045, t: 0.07, type: 'sawtooth', v: 0.4 }); },
-  tada: () => { [523, 659, 784].forEach((f, i) => tone(f, { at: i * 0.11, t: 0.2, type: 'triangle', v: 0.4 })); [1047, 784, 659].forEach((f) => tone(f, { at: 0.36, t: 0.7, type: 'triangle', v: 0.28 })); },
-};
-function fx(name) { if (ctx) FX[name]?.(); }
+const sinceFx = () => performance.now() - heardAt; // 방금 소리가 났으면 겹쳐 내지 않으려고
 
-return { context, onTalk, onLevel, route, unlock, load, preload, hush, playVoice, canCall, keepVoice, callKid, callName, textOf, say, playBlob, fx };
+return { context, onTalk, onLevel, route, unlock, load, preload, hush, playVoice, canCall, vocative, callKid, callName, textOf, say, playBlob, onBig, fx, sinceFx };
 })();
-const m6 = (() => {
+const m7 = (() => {
 // 모모: 귀가 길고 말랑한 주황 괴물. 빛이 드는 종이 극장의 종이 인형입니다.
 // 귀를 쫑긋 세우고 손을 귀에 대면 "지금 네 말을 듣고 있어"라는 뜻입니다.
 const { h, wait, calm } = m1;
@@ -3451,7 +3554,7 @@ function createMomo(signal, cls = '') {
 
 return { MOMO_SVG, createMomo };
 })();
-const m9 = (() => {
+const m10 = (() => {
 // 다섯 살 발음에 너그러운 말 알아듣기.
 // 음성 인식 결과(후보 여러 개)와 정답 후보를 비교해 가장 가까운 정답을 고릅니다.
 
@@ -3534,7 +3637,7 @@ function pick(alternatives, answers) {
 
 return { normalize, distance, score, covered, whole, pick };
 })();
-const m8 = (() => {
+const m9 = (() => {
 // 아이 말소리 듣기.
 //  hear : 브라우저 음성 인식(SpeechRecognition) — 무슨 말인지 알아듣고 대답합니다.
 //         브라우저에 따라 소리가 구글·애플 서버로 전송되어 처리될 수 있습니다.
@@ -3542,7 +3645,7 @@ const m8 = (() => {
 //  none : 마이크를 쓸 수 없을 때. "말했어요" 단추나 그림 누르기로 놉니다.
 const { state } = m2;
 const { context, route } = m3;
-const { pick } = m9;
+const { pick } = m10;
 
 const SURE_PAUSE = 450; // 확실히 알아들은 뒤 기다리는 시간
 const SHORT_PAUSE = 1100; // 알아듣지 못한 짧은 말 뒤 기다리는 시간
@@ -3890,7 +3993,7 @@ async function record(signal, onLevel) {
 
 return { mode, denied, missing, retryMic, canKeep, askMic, listen };
 })();
-const m10 = (() => {
+const m11 = (() => {
 // 같이 노는 두 아이. 글을 몰라도 알 수 있게 동물 친구와 색으로 차례를 알려 줍니다.
 const { h, art, bump } = m1;
 const { state } = m2;
@@ -3916,6 +4019,7 @@ function createCrew(root, signal, first = 0) {
   root.append(card);
   const who = (n) => (n + first) % 2;
   let now = [];
+  const called = new Set(); // 이름은 놀이마다 처음 한 번만 부르고, 그다음에는 모모 목소리로 동물 친구를 부릅니다
   const mark = (list) => { // 지금 말할 아이: 위쪽 얼굴, 화면 테두리 색, 마이크를 든 친구
     now = list;
     small.forEach((b, i) => b.classList.toggle('on', list.includes(i)));
@@ -3929,7 +4033,7 @@ function createCrew(root, signal, first = 0) {
     bump(card, 'card-in');
     fx('whoosh');
     try {
-      if (kid && await callKid(kid, signal)) ids = ids.slice(1); // 이름을 알면 동물 대신 이름을 부릅니다
+      if (kid && !called.has(kid)) { called.add(kid); if (await callKid(kid, signal)) ids = ids.slice(1); }
       await say(ids, signal);
     } finally { card.hidden = true; }
   };
@@ -3952,50 +4056,114 @@ function createCrew(root, signal, first = 0) {
 
 return { TINT, kids, grows, badge, createCrew };
 })();
-const m11 = (() => {
-// 배경음악: 이 앱을 위해 지은 흥겨운 피아노 곡. 소리 파일 없이 그 자리에서 만들어 냅니다.
-// 모모가 말할 때는 작아지고, 아이 말을 들을 때는 꺼집니다.
+const m12 = (() => {
+// 배경음악: 이 앱을 위해 지은 짧은 곡들. 소리 파일 없이 그 자리에서 만들어 냅니다. 놀이마다 곡이 다릅니다.
+// 모모가 말할 때는 작아지고, 아이 말을 들을 때는 꺼지고, 큰일(fx의 tada, bang …)이 나면 잠깐 커지고 빨라집니다.
 const { state } = m2;
-const { context, onTalk } = m3;
+const { context, onBig, onTalk } = m3;
 
 const RATE = 24000;
-const BEAT = 60 / 116;
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const midi = (s) => NOTE[s[0]] + (s[1] === '#' ? 1 : 0) + 12 * (Number(s.at(-1)) + 1);
 
-// 화음: [첫 박 낮은음, 셋째 박 낮은음, 둘째·넷째 박 화음]
+// 화음: [첫 낮은음, 다음 낮은음, 화음]
 const CHORD = {
   C: ['C3', 'G2', 'G3 C4 E4'], Am: ['A2', 'E2', 'A3 C4 E4'], F: ['F2', 'C3', 'A3 C4 F4'], G: ['G2', 'D3', 'G3 B3 F4'],
-  Dm: ['D3', 'A2', 'A3 D4 F4'], D7: ['D3', 'A2', 'F#3 C4 D4'],
+  Dm: ['D3', 'A2', 'A3 D4 F4'], D7: ['D3', 'A2', 'F#3 C4 D4'], Em: ['E2', 'B2', 'G3 B3 E4'], E7: ['E2', 'B2', 'G#3 B3 D4'],
+  A7: ['A2', 'E2', 'G3 C#4 E4'], Gm: ['G2', 'D3', 'A#3 D4 G4'], Bb: ['A#2', 'F2', 'A#3 D4 F4'], C7: ['C3', 'G2', 'A#3 C4 E4'], CM: ['C3', 'G2', 'G3 B3 E4'],
 };
-// 마디: 화음(둘이면 반씩)과 여덟 칸의 멜로디. 점은 쉼표입니다.
+// 마디: 화음(둘이면 반씩)과 반 박씩의 멜로디. 점은 쉼표입니다.
 const A = ['C  | E5 . G5 . C6 A5 G5 .', 'Am | E5 . G5 A5 . G5 E5 .', 'F  | F5 . A5 . C6 A5 F5 .', 'G  | G5 F5 E5 D5 . B4 D5 .',
   'C  | E5 . G5 . C6 A5 G5 .', 'Am | A5 . C6 D6 . C6 A5 .'];
 const TURN = ['F G | C6 A5 F5 . B5 G5 D5 .', 'C  | C5 E5 G5 C6 . . . .'];
 const END = ['Dm G | D5 F5 A5 . G5 B5 D6 .', 'C  | C6 . G5 E5 C5 . . .'];
 const B = ['F  | A5 . . A5 C6 . A5 .', 'C  | G5 . . G5 C6 . G5 .', 'F  | A5 . C6 . F6 . D6 C6', 'C  | G5 A5 G5 E5 . . . .',
   'D7 | F#5 . A5 . D6 C6 A5 .', 'G  | B5 . G5 . D5 . . .', 'Dm | D5 . F5 . A5 F5 D5 .', 'G  | G5 A5 B5 D6 . B5 G5 .'];
-const SONG = [...A, ...TURN, ...A, ...END, ...B, ...A, ...END];
+const twice = (a, b) => [...a, ...b, ...a];
+// bpm: 빠르기, beats: 한 마디의 박, swing: 뒤 칸을 늦추는 만큼, lead·back: 악기, style: 반주, drums: 북
+const SONGS = {
+  // 통통 튀는 피아노 (첫 화면)
+  home: { bpm: 116, beats: 4, swing: 0.12, lead: 'piano', back: 'piano', style: 'stride', bars: [...A, ...TURN, ...A, ...END, ...B, ...A, ...END] },
+  // 달리는 밴조
+  race: { bpm: 150, beats: 4, swing: 0, lead: 'pluck', back: 'pluck', style: 'stride', drums: 'train', bars: twice(
+    ['G | G5 B5 D6 B5 G5 B5 D6 B5', 'G | G5 A5 B5 G5 D5 . D5 .', 'C | C6 E6 C6 A5 G5 A5 C6 .', 'D7 | A5 F#5 D5 F#5 A5 . A5 .', 'G | G5 B5 D6 B5 G5 B5 D6 B5', 'G | B5 A5 G5 E5 D5 . D5 .', 'C D7 | E5 G5 C6 . D6 C6 A5 F#5', 'G | G5 . B5 . G5 . . .'],
+    ['Em | E5 G5 B5 . B5 A5 G5 .', 'C | C6 . G5 . E5 . G5 .', 'G | B5 . D6 . B5 G5 B5 .', 'D7 | A5 . . A5 B5 A5 F#5 .', 'Em | E5 G5 B5 . E6 D6 B5 .', 'C | E6 D6 C6 . G5 . C6 .', 'D7 | D6 C6 A5 C6 D6 . F#5 .', 'G | G5 . D5 . G5 . . .']) },
+  // 살금살금 (숨바꼭질)
+  sneak: { bpm: 106, beats: 4, swing: 0.1, lead: 'marimba', back: 'pluck', style: 'tiptoe', drums: 'tick', bars: twice(
+    ['Am | A4 . C5 . E5 . D#5 .', 'E7 | E5 . . . B4 . . .', 'Am | A4 . C5 . E5 . A5 .', 'E7 | G#5 . E5 . . . . .', 'Dm | F5 . D5 . A4 . . .', 'Am | E5 . C5 . A4 . . .', 'E7 | B4 . D5 . G#4 . B4 .', 'Am | A4 . . . A4 . . .'],
+    ['C | E5 G5 . E5 C5 . . .', 'G | D5 F5 . D5 B4 . . .', 'C | E5 G5 . C6 . . G5 .', 'E7 | E5 . G#5 . B5 . . .', 'Am | C6 . A5 . E5 . C5 .', 'Dm | F5 . A5 . F5 . D5 .', 'E7 | E5 . D5 . C5 . B4 .', 'Am | A4 . E5 . A4 . . .']) },
+  // 반짝이는 왈츠 (마법)
+  magic: { bpm: 132, beats: 3, swing: 0, lead: 'bell', back: 'piano', style: 'waltz', bars: twice(
+    ['Dm | D5 . F5 A5 D6 .', 'A7 | C#6 . A5 . E5 .', 'Dm | F5 . A5 . F5 .', 'Gm | G5 . A#5 . D6 .', 'Dm | A5 . F5 . D5 .', 'A7 | E5 . G5 . C#5 .', 'Dm | D5 . . . . .', 'A7 | A5 . . . . .'],
+    ['F | F5 . A5 . C6 .', 'C | E5 . G5 . C6 .', 'Gm | D5 . G5 . A#5 .', 'Dm | A5 . F5 . . .', 'Bb | D6 . A#5 . F5 .', 'F | C6 . A5 . F5 .', 'A7 | E5 . A5 . C#6 .', 'Dm | D6 . . . . .']) },
+  // 뒤뚱뒤뚱 (괴물, 먹이기)
+  funny: { bpm: 114, beats: 4, swing: 0.14, lead: 'marimba', back: 'piano', bass: 'tuba', style: 'stride', drums: 'snap', bars: twice(
+    ['F | C5 . A4 C5 F5 . C5 .', 'F | A5 . F5 . C5 . . .', 'C7 | G5 . E5 G5 C6 . G5 .', 'F | A5 . . . F5 . . .', 'F | C5 . A4 C5 F5 . C5 .', 'Bb | D6 . A#5 . F5 . . .', 'C7 | E5 G5 C6 . A#5 . G5 .', 'F | F5 . C5 . F5 . . .'],
+    ['Dm | A5 A5 . A5 F5 . D5 .', 'Am | E5 E5 . E5 C5 . A4 .', 'Bb | D5 . F5 . A#5 . F5 .', 'C7 | G5 . . . C5 . . .', 'Dm | A5 A5 . A5 D6 . A5 .', 'Bb | A#5 . A5 . G5 . F5 .', 'C7 | E5 . F5 . G5 . A#5 .', 'F | A5 . C6 . F5 . . .']) },
+  // 살랑살랑 보사노바 (가게, 하루)
+  breeze: { bpm: 122, beats: 4, swing: 0, lead: 'marimba', back: 'piano', style: 'bossa', drums: 'shaker', bars: twice(
+    ['CM | G5 . E5 . B4 . D5 E5', 'CM | . . G5 . E5 . . .', 'Dm | A5 . F5 . D5 . E5 F5', 'G | . . B5 . G5 . . .', 'Em | B5 . G5 . E5 . G5 .', 'A7 | C#6 . A5 . G5 . E5 .', 'Dm G | D5 . F5 A5 B5 . G5 .', 'C | C6 . . G5 C5 . . .'],
+    ['F | C6 . A5 . F5 . A5 .', 'CM | B5 . G5 . E5 . . .', 'Dm | F5 . A5 . C6 . A5 .', 'G | B5 . D6 . G5 . . .', 'F | A5 . C6 . F6 . C6 .', 'Em | B5 . G5 . E5 . B4 .', 'Dm | D5 . F5 . A5 . F5 .', 'G | G5 . A5 . B5 . D6 .']) },
+  // 물결치는 하프 (방울, 무엇이든 나라)
+  sea: { bpm: 92, beats: 4, swing: 0, lead: 'bell', back: 'harp', style: 'waves', bars: twice(
+    ['F | C6 . . . A5 . . .', 'Am | C6 . . . E5 . . .', 'Bb | D6 . . . F5 . A#5 .', 'C | G5 . . . . . . .', 'F | A5 . . C6 F6 . . .', 'Dm | D6 . . A5 . . . .', 'Bb C | A#5 . D6 . C6 . E5 .', 'F | F5 . . . . . . .'],
+    ['Dm | A5 . . F5 D5 . . .', 'Am | E5 . . A5 C6 . . .', 'Bb | D6 . C6 . A#5 . F5 .', 'F | A5 . . . C5 . . .', 'Gm | D6 . . A#5 G5 . . .', 'Am | C6 . . A5 E5 . . .', 'Bb | F5 . A#5 . D6 . F6 .', 'C | E6 . . . C6 . . .']) },
+  // 쿵짝쿵짝 (춤)
+  dance: { bpm: 126, beats: 4, swing: 0, lead: 'synth', back: 'pluck', bass: 'tuba', style: 'disco', drums: 'disco', bars: twice(
+    ['Am | A5 . A5 C6 . A5 . G5', 'F | F5 . F5 A5 . F5 . E5', 'C | E5 . E5 G5 . E5 . G5', 'G | D5 . D5 B5 . G5 . .', 'Am | A5 . C6 E6 . C6 . A5', 'F | A5 . C6 F6 . C6 . A5', 'C | G5 . C6 E6 . D6 . C6', 'G | B5 . D6 . G5 . B5 .'],
+    ['F | A5 C6 . A5 C6 . F6 .', 'G | B5 D6 . B5 D6 . G5 .', 'Am | C6 E6 . C6 E6 . A5 .', 'C | G5 . E5 . G5 . C6 .', 'F | A5 C6 . A5 C6 . F6 .', 'G | B5 D6 . G5 B5 . D6 .', 'C | C6 . . G5 C6 . E6 .', 'G | D6 . B5 . G5 . . .']) },
+  // 자장가
+  night: { bpm: 92, beats: 3, swing: 0, lead: 'bell', back: 'harp', style: 'waltz', bars: twice(
+    ['C | E5 . . G5 . .', 'Am | C6 . . A5 . .', 'F | A5 . C6 . A5 .', 'G | G5 . . . . .', 'C | E5 . G5 . E5 .', 'Dm | F5 . A5 . F5 .', 'G | D5 . F5 . B4 .', 'C | C5 . . . . .'],
+    ['F | A5 . . C6 . .', 'C | G5 . . E5 . .', 'Dm | F5 . A5 . D6 .', 'G | B5 . . G5 . .', 'F | A5 . C6 . F6 .', 'C | E6 . . C6 . .', 'Dm G | D6 . A5 . B5 .', 'C | C6 . . . . .']) },
+};
+// 소리 크기나 빠르기를 t초 동안 고르게 바꾸기 (음악 전체 크기는 tuneMusic만 바꿉니다)
+const glide = (param, v, t) => { const now = context().currentTime; param.cancelScheduledValues(now); param.setValueAtTime(param.value, now); param.linearRampToValueAtTime(v, now + t); };
+// 방 이름 → 곡. 비워 두면 조용합니다 (내 목소리 악단은 아이 목소리가 음악입니다)
+const ROOM = { say: 'funny', talk: 'breeze', feed: 'funny', pop: 'race', splash: 'sea', day: 'breeze', hide: 'sneak', make: 'funny', shop: 'breeze', moves: 'dance', wish: 'sea', lion: 'sneak', shadow: 'magic', band: '' };
 
-function compose() {
-  const notes = [];
-  SONG.forEach((bar, i) => {
-    const [chords, tune] = bar.split('|').map((s) => s.trim().split(/\s+/));
-    const at = i * 4;
-    for (let b = 0; b < 4; b++) {
-      const [low, fifth, mid] = CHORD[chords[Math.min(chords.length - 1, Math.floor(b * chords.length / 4))]];
-      if (b % 2) for (const n of mid.split(' ')) notes.push({ t: at + b, d: 0.45, m: midi(n), v: 0.3 });
-      else notes.push({ t: at + b, d: 0.8, m: midi(b && chords.length === 1 ? fifth : low), v: 0.55 });
-    }
+function compose(name = 'home') {
+  const { bpm, beats, swing, style, bars } = SONGS[name], notes = [], hits = [];
+  const add = (t, d, n, v, who) => notes.push({ t, d, m: midi(n), v, who });
+  bars.forEach((bar, i) => {
+    const [chords, tune] = bar.split('|').map((s) => s.trim().split(/\s+/)), at = i * beats;
+    const chord = (b) => CHORD[chords[Math.min(chords.length - 1, Math.floor((b * chords.length) / beats))]];
+    const strum = (b, v, d = 0.45) => { for (const n of chord(b)[2].split(' ')) add(at + b, d, n, v, 'back'); };
+    const low = (b, k, v = 0.55, d = 0.8) => add(at + b, d, chord(b)[k], v, 'bass');
+    if (style === 'stride') for (let b = 0; b < 4; b++) { if (b % 2) strum(b, 0.3); else low(b, b && chords.length === 1 ? 1 : 0); }
+    if (style === 'tiptoe') { low(0, 0, 0.5, 0.35); low(2, 1, 0.42, 0.35); if (i % 2) strum(3, 0.18, 0.25); }
+    if (style === 'waltz') { low(0, 0, 0.5, 1.2); strum(1, 0.17, 0.7); strum(2, 0.15, 0.7); }
+    if (style === 'bossa') { low(0, 0, 0.5, 1.3); low(1.5, 1, 0.36, 0.45); low(2, 1, 0.46, 1.3); low(3.5, 0, 0.36, 0.45); for (const b of i % 2 ? [0, 1, 2.5] : [0.5, 1.5, 3]) strum(b, 0.18, 0.35); }
+    if (style === 'waves') { const up = chord(0)[2].split(' '); [chord(0)[0], ...up, up[2], up[1], up[0], up[1]].forEach((n, k) => add(at + k / 2, 1.6, k === 5 ? n.replace(/\d/, (d) => Number(d) + 1) : n, 0.26, 'back')); low(0, 0, 0.36, 2.4); }
+    if (style === 'disco') { for (let b = 0; b < 4; b++) { low(b, 0, 0.5, 0.35); strum(b + 0.5, 0.2, 0.2); } }
     tune.forEach((n, k) => { // 뒤 칸을 조금 늦춰서 통통 튀게
-      if (n !== '.') notes.push({ t: at + Math.floor(k / 2) + (k % 2 ? 0.62 : 0), d: tune[k + 1] === '.' ? 0.95 : 0.55, m: midi(n), v: k % 4 ? 0.62 : 0.74 });
+      if (n === '.') return;
+      let rest = 1;
+      while (tune[k + rest] === '.' && rest < 4) rest++;
+      add(at + Math.floor(k / 2) + (k % 2 ? 0.5 + swing : 0), rest * 0.5 - 0.02, n, k % 4 ? 0.62 : 0.74, 'lead');
     });
+    const { drums } = SONGS[name], hit = (b, kind, v) => hits.push({ t: at + b, kind, v });
+    if (drums === 'train') for (let b = 0; b < 4; b += 0.5) { if (!(b % 2)) hit(b, 'kick', 0.8); if (b % 2 === 1) hit(b, 'snare', 0.4); hit(b, 'hat', b % 1 ? 0.3 : 0.18); }
+    if (drums === 'tick') { hit(1, 'wood', 0.35); hit(3, 'wood', 0.35); if (i % 4 === 3) hit(3.5, 'wood', 0.25); }
+    if (drums === 'snap') { hit(0, 'kick', 0.5); hit(1, 'snap', 0.4); hit(2, 'kick', 0.4); hit(3, 'snap', 0.4); }
+    if (drums === 'shaker') { for (let b = 0; b < 4; b += 0.5) hit(b, 'hat', b % 1 ? 0.26 : 0.13); hit(0, 'kick', 0.4); hit(2, 'kick', 0.4); for (const b of i % 2 ? [1, 2.5] : [0, 1.5, 3]) hit(b, 'wood', 0.2); }
+    if (drums === 'disco') for (let b = 0; b < 4; b++) { hit(b, 'kick', 0.9); hit(b + 0.5, 'hat', 0.34); if (b % 2) hit(b, 'snap', 0.55); }
   });
-  return { notes: notes.map((n) => ({ ...n, t: n.t * BEAT, d: n.d * BEAT })), length: SONG.length * 4 * BEAT };
+  const beat = 60 / bpm;
+  return { notes: notes.map((n) => ({ ...n, t: n.t * beat, d: n.d * beat })), hits: hits.map((x) => ({ ...x, t: x.t * beat })), length: bars.length * beats * beat };
 }
 
+// 악기: 배음 [몇 배, 세기, 잦아드는 빠르기]
+const VOICES = {
+  bell: { long: 1.7, parts: [[1, 1, 2.6], [2.01, 0.3, 3.4], [3.9, 0.24, 6], [6.6, 0.1, 10]] },
+  marimba: { long: 0.7, parts: [[1, 1, 6.5], [3.93, 0.3, 17], [9.2, 0.08, 32]] },
+  pluck: { long: 0.8, parts: [[1, 1, 5], [2, 0.6, 6.2], [3, 0.42, 7.6], [4, 0.28, 9], [5, 0.18, 11], [6, 0.1, 13]] },
+  harp: { long: 1.9, parts: [[1, 1, 2.3], [2, 0.42, 3.4], [3, 0.16, 5], [4, 0.07, 7]] },
+  tuba: { long: 0.9, parts: [[1, 1, 3], [2, 0.7, 3.4], [3, 0.42, 4], [4, 0.2, 5], [5, 0.1, 6]], soft: 0.03 },
+  synth: { long: 0.6, parts: [[1, 1, 3.4], [3, 0.3, 4], [5, 0.16, 5], [7, 0.08, 6]] },
+};
 // 피아노 한 음: 배음마다 다른 빠르기로 잦아들고, 처음에 해머 소리가 살짝 납니다
-function piano(m, seconds) {
+function piano(m, seconds = 1.1) {
   const f = 440 * 2 ** ((m - 69) / 12), out = new Float32Array(Math.ceil(seconds * RATE));
   for (let p = 1; p <= 7; p++) {
     const fp = f * p * Math.sqrt(1 + 0.0004 * p * p);
@@ -4007,23 +4175,64 @@ function piano(m, seconds) {
   for (let i = 0; i < RATE * 0.012; i++) out[i] = out[i] * Math.min(1, i / (RATE * 0.003)) + Math.sin(i * 12.9898) * 0.05 * (1 - i / (RATE * 0.012));
   return out;
 }
-
-function render() {
-  const { notes, length } = compose();
-  const out = new Float32Array(Math.round(length * RATE)), keys = new Map(), free = Math.round(RATE * 0.09);
-  for (const { t, d, m, v } of notes) {
-    if (!keys.has(m)) keys.set(m, piano(m, 1.1));
-    const key = keys.get(m), from = Math.round(t * RATE), hold = Math.round(d * RATE);
-    for (let i = 0; i < Math.min(key.length, hold + free * 4); i++) // 끝에서 넘친 소리는 처음으로 이어집니다
-      out[(from + i) % out.length] += key[i] * v * (i < hold ? 1 : Math.exp(-(i - hold) / free));
+function key(kind, m) {
+  if (kind === 'piano') return piano(m);
+  const { long, parts, soft = 0.004 } = VOICES[kind], f = 440 * 2 ** ((m - 69) / 12), out = new Float32Array(Math.ceil(long * RATE));
+  for (const [k, amp, fall] of parts) {
+    if (f * k > RATE * 0.42) break;
+    const w = (2 * Math.PI * f * k) / RATE;
+    for (let i = 0; i < out.length; i++) out[i] += amp * Math.exp((-fall * i) / RATE) * Math.sin(w * i);
   }
-  let peak = 0;
-  for (const x of out) peak = Math.max(peak, Math.abs(x));
-  for (let i = 0; i < out.length; i++) out[i] *= 0.9 / peak;
+  for (let i = 0; i < RATE * soft; i++) out[i] *= i / (RATE * soft);
+  return out;
+}
+function drum(kind) {
+  const n = Math.ceil(RATE * { kick: 0.2, snare: 0.14, hat: 0.05, wood: 0.07, snap: 0.09 }[kind]), out = new Float32Array(n);
+  let seed = 7, last = 0;
+  for (let i = 0; i < n; i++) {
+    seed = (seed * 16807) % 2147483647;
+    const s = i / RATE, hiss = seed / 1073741823.5 - 1, bright = hiss - last;
+    last = hiss;
+    if (kind === 'kick') out[i] = Math.sin(2 * Math.PI * (48 * s + 3.2 * (1 - Math.exp(-s * 34)))) * Math.exp(-s * 17);
+    if (kind === 'snare') out[i] = hiss * 0.6 * Math.exp(-s * 30) + Math.sin(2 * Math.PI * 190 * s) * 0.4 * Math.exp(-s * 34);
+    if (kind === 'hat') out[i] = bright * 0.5 * Math.exp(-s * 90);
+    if (kind === 'wood') out[i] = (Math.sin(2 * Math.PI * 1080 * s) + 0.5 * Math.sin(2 * Math.PI * 1720 * s)) * Math.exp(-s * 75);
+    if (kind === 'snap') out[i] = bright * 0.8 * (Math.exp(-s * 60) + 0.8 * Math.exp(-Math.abs(s - 0.012) * 260));
+  }
   return out;
 }
 
-let gain = null, talking = false, hearing = false, resting = false;
+// 곡을 소리로. 화면이 끊기지 않게 rest()에서 조금씩 쉬어 가며 만듭니다
+async function render(name = 'home', rest = null) {
+  const song = SONGS[name], { notes, hits, length } = compose(name), out = new Float32Array(Math.round(length * RATE)), keys = new Map(), free = Math.round(RATE * 0.09);
+  const mix = (sound, t, v, hold = Infinity) => {
+    const from = Math.round(t * RATE);
+    for (let i = 0; i < Math.min(sound.length, hold + free * 4); i++) // 끝에서 넘친 소리는 처음으로 이어집니다
+      out[(from + i) % out.length] += sound[i] * v * (i < hold ? 1 : Math.exp(-(i - hold) / free));
+  };
+  let t = performance.now();
+  const breathe = async () => { if (rest && performance.now() - t > 7) { await rest(); t = performance.now(); } };
+  for (const { t: at, d, m, v, who } of notes) {
+    const kind = who === 'lead' ? song.lead : who === 'bass' ? song.bass || song.back : song.back, id = `${kind}${m}`;
+    if (!keys.has(id)) keys.set(id, key(kind, m));
+    mix(keys.get(id), at, v, Math.round(d * RATE));
+    await breathe();
+  }
+  for (const { t: at, kind, v } of hits) {
+    if (!keys.has(kind)) keys.set(kind, drum(kind));
+    mix(keys.get(kind), at, v);
+    await breathe();
+  }
+  let peak = 0, sum = 0;
+  for (const x of out) { peak = Math.max(peak, Math.abs(x)); sum += x * x; }
+  const g = Math.min(0.92 / peak, 0.17 / Math.sqrt(sum / out.length)); // 곡마다 크기가 비슷하게
+  for (let i = 0; i < out.length; i++) out[i] *= g;
+  return out;
+}
+
+let gain = null, talking = false, hearing = false, resting = false, cheer = 0;
+let want = 'home', now = null; // 듣고 싶은 곡, 지금 나오는 곡 { name, src, own }
+const made = new Map();
 const LOUD = 0.17;
 function tuneMusic(change = {}) {
   if ('hearing' in change) hearing = change.hearing;
@@ -4032,7 +4241,40 @@ function tuneMusic(change = {}) {
   const off = !state.set.music || hearing || resting || document.hidden;
   const ctx = context();
   gain.gain.cancelScheduledValues(ctx.currentTime);
-  gain.gain.setTargetAtTime(off ? 0 : talking ? LOUD * 0.3 : LOUD, ctx.currentTime, off || talking ? 0.05 : 0.35);
+  gain.gain.setTargetAtTime(off ? 0 : talking ? LOUD * 0.3 : cheer ? LOUD * 1.6 : LOUD, ctx.currentTime, off || talking ? 0.05 : cheer ? 0.08 : 0.35);
+}
+const pause = () => new Promise((r) => { setTimeout(r, 12); });
+async function buffer(name) {
+  if (made.has(name)) return made.get(name);
+  const data = await render(name, pause), b = context().createBuffer(1, data.length, RATE);
+  b.copyToChannel(data, 0);
+  if (made.size > 3) made.delete([...made.keys()].find((k) => k !== 'home'));
+  made.set(name, b);
+  return b;
+}
+async function change() {
+  const ctx = context(), name = want;
+  if (!gain || now?.name === name) return;
+  const old = now, t = ctx.currentTime;
+  now = { name };
+  if (old?.own) { glide(old.own.gain, 0, 0.9); old.src.stop(t + 1); }
+  if (!name) return;
+  const b = await buffer(name);
+  if (want !== name || now.name !== name || now.src) return; // 만드는 동안 다른 방으로 갔음
+  const own = ctx.createGain(), src = ctx.createBufferSource();
+  own.gain.value = 0;
+  glide(own.gain, 1, 0.9);
+  src.buffer = b;
+  src.loop = true;
+  src.connect(own).connect(gain);
+  src.onended = () => own.disconnect();
+  src.start();
+  now = { name, src, own };
+}
+// 방이나 장면에 어울리는 곡으로 (방 이름이나 곡 이름)
+function playTheme(name) {
+  want = ROOM[name] ?? (SONGS[name] ? name : 'home');
+  change().catch(() => {});
 }
 function startMusic() {
   const ctx = context();
@@ -4041,21 +4283,20 @@ function startMusic() {
   gain.gain.value = 0;
   gain.connect(ctx.destination);
   onTalk((on) => { talking = on; tuneMusic(); });
-  document.addEventListener('visibilitychange', () => tuneMusic());
-  setTimeout(() => { // 첫 인사가 끊기지 않게 조금 뒤에 만듭니다
-    const data = render(), buffer = ctx.createBuffer(1, data.length, RATE), src = ctx.createBufferSource();
-    buffer.copyToChannel(data, 0);
-    src.buffer = buffer;
-    src.loop = true;
-    src.connect(gain);
-    src.start();
+  onBig(() => { // 신나는 순간: 잠깐 크고 빠르게
+    clearTimeout(cheer);
+    const rate = now?.src?.playbackRate;
+    if (rate) glide(rate, 1.07, 0.2);
+    cheer = setTimeout(() => { cheer = 0; if (rate) glide(rate, 1, 0.8); tuneMusic(); }, 2600);
     tuneMusic();
-  }, 60);
+  });
+  document.addEventListener('visibilitychange', () => tuneMusic());
+  setTimeout(() => { change().then(() => tuneMusic(), () => {}); }, 60); // 첫 인사가 끊기지 않게 조금 뒤에 만듭니다
 }
 
-return { RATE, compose, render, tuneMusic, startMusic };
+return { RATE, SONGS, compose, render, tuneMusic, playTheme, startMusic };
 })();
-const m12 = (() => {
+const m13 = (() => {
 // 새 판이 온라인에 올라오면 스스로 바꿉니다. 저장해 둔 옛 화면이 계속 나오지 않게 합니다.
 // 놀이 중에는 끊지 않고, 시작하기 전이나 한참 쉬었다 돌아왔을 때 바꿉니다.
 const box = 'serviceWorker' in navigator && !globalThis.__PACK__ && location.protocol.startsWith('http') ? navigator.serviceWorker : null;
@@ -4119,7 +4360,7 @@ async function refresh() { // 어른이 "새 판 받기"를 눌렀을 때
 
 return { settled, onComing, madeOn, keepFresh, refresh };
 })();
-const m14 = (() => {
+const m15 = (() => {
 // Claude에게 보내는 말과 답 읽기. 이 컴퓨터의 실행 프로그램(tools/helper.mjs), 온라인 연결(server/momo.js), 브라우저(helper.js)가 함께 씁니다.
 const { REPLIES, THINGS } = m4;
 
@@ -4196,7 +4437,7 @@ const dollars = (used) => (used.in * PRICE.in + used.out * PRICE.out) / 1e6;
 
 return { MODEL, PRICE, PER_DAY, REPORTS_PER_DAY, KEY_SHAPE, understandRequest, reportRequest, tidyUnderstand, tidyReport, textOf, readChoice, noUse, turnDay, dollars };
 })();
-const m13 = (() => {
+const m14 = (() => {
 // Claude 도움을 부르는 곳. 길은 세 가지이고, 위에서부터 되는 것을 씁니다.
 //  1) "모모 켜기"로 연 컴퓨터(localhost): 키는 실행 프로그램 쪽에 있고, 이 화면은 모릅니다 (tools/helper.mjs)
 //  2) 보호자 방에서 넣은 키: 이 브라우저에만 저장하고, Anthropic에만 보냅니다
@@ -4205,7 +4446,7 @@ const m13 = (() => {
 //     그때도 비밀번호가 아니라 출입증만 이 기기에 남깁니다
 const { state } = m2;
 const { REPLIES } = m4;
-const { KEY_SHAPE, MODEL, PER_DAY, dollars, noUse, readChoice, reportRequest, textOf, turnDay, understandRequest } = m14;
+const { KEY_SHAPE, MODEL, PER_DAY, dollars, noUse, readChoice, reportRequest, textOf, turnDay, understandRequest } = m15;
 
 const API = 'https://api.anthropic.com/v1/';
 const ONLINE = 'https://alluyuuliogbkvrwagrl.supabase.co/functions/v1/momo-helper', HOME = 'led-kimthp.github.io';
@@ -4340,17 +4581,16 @@ async function report(kids) {
 
 return { hasHelper, helping, ownKey, viaOnline, byPass, findHelper, needsPass, openDoor, PIN, leaveDoor, saveKey, forgetKey, understand, report };
 })();
-const m7 = (() => {
+const m8 = (() => {
 // 보호자 방: 톱니바퀴를 1초 넘게 꾹 눌러야 열립니다.
 const { h } = m1;
 const { WORDS, SENTENCES } = m4;
 const { state, save, reset } = m2;
-const { keepVoice } = m3;
-const { retryMic, denied, missing } = m8;
-const { TINT } = m10;
-const { tuneMusic } = m11;
-const { madeOn, refresh } = m12;
-const { byPass, findHelper, forgetKey, hasHelper, leaveDoor, ownKey, report, saveKey, viaOnline } = m13;
+const { retryMic, denied, missing } = m9;
+const { TINT } = m11;
+const { tuneMusic } = m12;
+const { madeOn, refresh } = m13;
+const { byPass, findHelper, forgetKey, hasHelper, leaveDoor, ownKey, report, saveKey, viaOnline } = m14;
 
 const SAID = {
   ok: '연결됐어요! 이제 모모가 아이 말을 더 잘 알아들어요.',
@@ -4405,7 +4645,7 @@ function openParent(onClose, keyOnly = false) {
     const called = (k, i) => k.name || (i ? '두 번째 아이' : '첫 번째 아이');
     const person = (k, i) => h('fieldset', { class: 'kid', style: { '--tint': TINT[i] } },
       h('legend', {}, i ? '두 번째 아이' : '첫 번째 아이'),
-      h('label', {}, '이름 ', h('input', { type: 'text', maxlength: '8', value: k.name, autocomplete: 'off', oninput: (e) => { k.name = e.target.value.trim(); k.sure = !!k.name; keepVoice(k, null); save(); } })),
+      h('label', {}, '이름 ', h('input', { type: 'text', maxlength: '8', value: k.name, autocomplete: 'off', oninput: (e) => { k.name = e.target.value.trim(); k.sure = !!k.name; k.seen = k.name ? 2 : 0; save(); } })),
       h('label', {}, '말하기 ', h('select', { onchange: (e) => { k.level = e.target.value; save(); } },
         h('option', { value: 'easy', selected: k.level === 'easy' }, '짧은 문장 (4세 추천)'),
         h('option', { value: 'grow', selected: k.level !== 'easy' }, '긴 문장도 (5세 추천)'))));
@@ -4484,7 +4724,7 @@ function openParent(onClose, keyOnly = false) {
 
 return { openParent };
 })();
-const m15 = (() => {
+const m16 = (() => {
 // 스티커 나라: 모은 스티커를 끌어서 놓고, 누르면 영어로 말해 줍니다.
 const { h, art, bump, ICON, wait } = m1;
 const { WORDS, word } = m4;
@@ -4566,11 +4806,11 @@ async function play(root, { signal, home }) {
 
 return { total, artOf, newSticker, play };
 })();
-const m17 = (() => {
+const m18 = (() => {
 // 오늘 나눈 이야기. 같은 말을 되풀이하지 않고, 아이가 꺼낸 것을 다음 장면에 쓰려고 기억합니다.
 // 창을 닫으면 사라집니다. 저장하지도, 어디로 보내지도 않습니다.
 const { WORDS, word } = m4;
-const { normalize } = m9;
+const { normalize } = m10;
 const { practice } = m2;
 const { shuffle } = m1;
 
@@ -4623,17 +4863,17 @@ const again = (heard, echo) => next(!heard ? 'quiet' : echo ? 'echo' : 'heard');
 
 return { remember, overhear, isNew, tell, fresh, bring, praise, again };
 })();
-const m20 = (() => {
+const m21 = (() => {
 // "이제 네 차례!" — 마이크로 말하기, 그림 누르기, 리모컨·키보드를 한꺼번에 기다립니다.
 // 큰 화면 놀이(auto)에서는 모모의 말이 끝나면 마이크가 저절로 켜집니다.
 const { h, aborted, art, bump, wait } = m1;
 const { fx, hush, playVoice, say } = m3;
-const { listen, mode } = m8;
+const { listen, mode } = m9;
 const { state } = m2;
-const { tuneMusic } = m11;
-const { helping, understand } = m13;
-const { normalize } = m9;
-const { overhear, remember } = m17;
+const { tuneMusic } = m12;
+const { helping, understand } = m14;
+const { normalize } = m10;
+const { overhear, remember } = m18;
 
 // 종이를 오려 만든 노래방 마이크. 아이들은 화면 속 마이크 기호보다 손에 쥐는 마이크를 먼저 압니다
 const MIC = '<svg viewBox="0 0 64 104" aria-hidden="true"><path d="M19 46h26l-5.500 51q-.8 6-7.500 6t-7.500-6z" fill="#5B3A73"/><path d="M33 46h12l-5.500 51q-.8 6-6.500 6z" fill="#321B41" opacity=".45"/><circle cx="32" cy="27" r="25.500" fill="#FFF8EA"/><path d="M45 5.200A25.500 25.500 0 0 1 24 51.200C47 47 53 23 45 5.200z" fill="#E4D5EA"/><path d="M12 16q20 9 40 0M7 28q25 10 50 0M22 4q-7 23 0 46M42 4q7 23 0 46" stroke="#C7B2D2" stroke-width="2.600" fill="none"/><rect x="13" y="43" width="38" height="11" rx="5" fill="#FCD53F"/><path d="M36 43h10q5 0 5 5.500T46 54H36z" fill="#E0A91B" opacity=".6"/></svg>';
@@ -4686,7 +4926,8 @@ function micButton() {
         : s === 'ready' && !auto() ? (none ? '말하고 눌러요' : '누르고 말해요') : '';
       btn.setAttribute('aria-label', none ? '말했어요' : '마이크');
     },
-    level(v) { el.style.setProperty('--v', v.toFixed(2)); if (v > 0.3) el.classList.add('heard'); },
+    peak: 0, watch: new Set(), // 이번에 말한 목소리의 크기, 크기를 함께 볼 무대
+    level(v) { el.style.setProperty('--v', v.toFixed(2)); if (v > 0.3) el.classList.add('heard'); m.peak = Math.max(m.peak, v); m.watch.forEach((f) => f(v)); },
     heard() { el.classList.add('heard'); bump(who.childElementCount ? who : icon, 'hop'); }, // 아이 목소리가 들어올 때마다 폴짝
     cue(id) { if (AGAIN.test(id)) el.classList.add('again'); },
   };
@@ -4843,15 +5084,15 @@ function once({ mic, momo, answers = [], choices = [], prompt = [], again = null
 
 return { auto, isGo, patience, micButton, takeTurn };
 })();
-const m19 = (() => {
+const m20 = (() => {
 // 문장으로 말하게 이끄는 흐름. 모든 놀이가 함께 씁니다.
 //  묻기 → 아이 대답 → 모모가 되받기 → 문장으로 말하면 일이 일어남(lead) → 이어지는 대화(chat.js)
 const { tried } = m2;
 const { preload, say } = m3;
-const { whole } = m9;
-const { grows } = m10;
-const { again } = m17;
-const { patience, takeTurn } = m20;
+const { whole } = m10;
+const { grows } = m11;
+const { again } = m18;
+const { patience, takeTurn } = m21;
 
 // 이만큼 말해야 문장입니다. "Here you are!"에서 "You are"는 아직 아닙니다 (쉬운 단계는 조금 빠져도 괜찮아요)
 const full = (kid) => (grows(kid) ? 0.75 : 0.6);
@@ -4888,7 +5129,7 @@ async function lead(ui, s, { prompt = [s.id], said = [], choices = [], kid, chan
 
 return { full, target, answerBack, lead };
 })();
-const m18 = (() => {
+const m19 = (() => {
 // 꼬리를 무는 대화. 모모가 묻고, 아이 말을 받아 주고, 그 말에서 다음 질문을 고릅니다.
 //  "What do you want to eat?" → "피자!" → "Some pizza, please!" → "Here you are!" → "Do you like pizza?" → …
 // Claude는 아이가 무슨 말을 했는지 알아듣고 받아 줄 말을 고릅니다. 다음 질문은 여기서 그 말에 맞춰 고릅니다.
@@ -4896,10 +5137,10 @@ const m18 = (() => {
 const { AGES, ASKS, COLORED, COLORS, FEELINGS, NUMBERS, PETS, SIZES, SOUNDS, TRICKS, YESNO, ageWord, byTheme, number, sentence, word } = m4;
 const { one, rand, shuffle, wait } = m1;
 const { fx, preload, say, textOf } = m3;
-const { whole } = m9;
-const { again, isNew, praise, tell } = m17;
-const { answerBack, full, lead } = m19;
-const { takeTurn } = m20;
+const { whole } = m10;
+const { again, isNew, praise, tell } = m18;
+const { answerBack, full, lead } = m20;
+const { takeTurn } = m21;
 
 const yes = (a) => a === 'yes';
 const named = (w) => ({ ...w, en: w.en || w.id });
@@ -5056,10 +5297,10 @@ const shown = (q) => (!q.answers ? [] : q.answers.length < 4 ? q.answers : shuff
 
 return { question, on, PERSONAL, asked, askOn, nextAfter, personal, follow, converse, shown };
 })();
-const m22 = (() => {
+const m23 = (() => {
 // 문장 한 줄: 모모가 말할 때 낱말이 차례로 튀어 오르고, 아이가 말한 낱말에는 불이 켜집니다.
 const { h } = m1;
-const { covered } = m9;
+const { covered } = m10;
 
 function createLine(cls) {
   const el = h('p', { class: cls, lang: 'en' });
@@ -5093,7 +5334,7 @@ function createLine(cls) {
 
 return { createLine };
 })();
-const m23 = (() => {
+const m24 = (() => {
 // 무대 장치 1: 목소리 극장, 되감기, 로켓, 손전등. 말할 때마다 다른 상대가 듣습니다.
 const { h, aborted, art, calm, shuffle } = m1;
 const { onLevel } = m3;
@@ -5251,10 +5492,10 @@ const STAGES = [dub, rewind, rocket, torch];
 
 return { move, STAGES };
 })();
-const m24 = (() => {
+const m25 = (() => {
 // 무대 장치 2: 배달, 달 그림책, 따라쟁이 개구리, 기차, 엘리베이터, 거울. 말할 때마다 어딘가로 갑니다.
 const { h, art, calm, shuffle } = m1;
-const { move } = m23;
+const { move } = m24;
 
 const FRIENDS = ['bear', 'rabbit-face', 'cat-face', 'monkey-face', 'pig-face', 'cow-face', 'elephant', 'duck', 'lion', 'zebra', 'kangaroo'];
 const others = (s, n) => shuffle(FRIENDS.filter((x) => x !== s.art)).slice(0, n);
@@ -5447,7 +5688,7 @@ const TRIPS = [order, story, copycat, train, lift, mirror];
 
 return { TRIPS };
 })();
-const m25 = (() => {
+const m26 = (() => {
 // 카메라 그림은 기기 안에서만 살펴보고, 저장하거나 밖으로 보내지 않습니다.
 const { state } = m2;
 
@@ -5685,7 +5926,7 @@ async function openEyes(signal, limit = 4000) {
 
 return { blind, canSee, mayOpen, askCamera, loader, cover, toScreen, motionRatio, fillHold, openEyes };
 })();
-const m21 = (() => {
+const m22 = (() => {
 // 한 번 더 말하고 싶어지는 무대. 같은 문장을 두세 번 더 말하는데, 말할 때마다 들을 상대와 일어나는 일이 달라집니다.
 //  모모가 들려줌 → 아이가 말함 → 무대가 움직임 → 다음 상대가 기다림 → … → 뜻밖의 끝
 // 장치(gadget): { id, fits(문장, 형편), times, sings(몇 번째에 무대가 아이 목소리를 직접 들려주는지), set(무대) → 장면, 장면.wait(몇 번째), 장면.step(몇 번째, 결과), 장면.close() }
@@ -5694,16 +5935,16 @@ const { h, bump, confetti, one, picture, shuffle, wait } = m1;
 const { fx, playVoice, preload, say } = m3;
 const { SENTENCES, sentence } = m4;
 const { state } = m2;
-const { whole } = m9;
-const { full, target } = m19;
-const { createLine } = m22;
-const { createMomo } = m6;
-const { auto, micButton, patience, takeTurn } = m20;
-const { mode } = m8;
-const { again } = m17;
-const { STAGES } = m23;
-const { TRIPS } = m24;
-const { mayOpen, openEyes } = m25;
+const { whole } = m10;
+const { full, target } = m20;
+const { createLine } = m23;
+const { createMomo } = m7;
+const { auto, micButton, patience, takeTurn } = m21;
+const { mode } = m9;
+const { again } = m18;
+const { STAGES } = m24;
+const { TRIPS } = m25;
+const { mayOpen, openEyes } = m26;
 
 const GADGETS = [...STAGES, ...TRIPS];
 let bag = [], last = ''; // 모든 장치가 한 번씩 나온 뒤에야 되풀이합니다
@@ -5807,7 +6048,7 @@ async function encore(root, s, { signal, crew, at = 0, times, only = '', old = f
 
 return { choose, keepLine, oldLine, plain, recall, encore };
 })();
-const m16 = (() => {
+const m17 = (() => {
 // 따라 말해요: 문장을 듣고 → 따라 말하면 → 모모가 그 뜻대로 대답하거나 움직입니다. 다섯 문장이면 끝.
 // 둘째와 셋째 문장 뒤에는 그 말에서 대화가 이어집니다. 둘이 놀 때는 친구가 대답합니다. (chat.js)
 // 첫째와 넷째 문장은 무대에서 몇 번 더 말해 봅니다. (encore.js)
@@ -5816,15 +6057,15 @@ const { h, topBar, bump, picture, wait } = m1;
 const { SCENES } = m4;
 const { state, save, practice, tried } = m2;
 const { say, preload, fx, textOf } = m3;
-const { again, praise } = m17;
-const { askOn, converse } = m18;
-const { encore, keepLine, recall } = m21;
-const { answerBack, full, target } = m19;
-const { whole } = m9;
-const { createLine } = m22;
-const { createMomo } = m6;
-const { createCrew, grows } = m10;
-const { auto, micButton, patience, takeTurn } = m20;
+const { again, praise } = m18;
+const { askOn, converse } = m19;
+const { encore, keepLine, recall } = m22;
+const { answerBack, full, target } = m20;
+const { whole } = m10;
+const { createLine } = m23;
+const { createMomo } = m7;
+const { createCrew, grows } = m11;
+const { auto, micButton, patience, takeTurn } = m21;
 
 const ROUNDS = 5;
 
@@ -5941,27 +6182,29 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m27 = (() => {
+const m28 = (() => {
 // 처음 만나 이름을 묻고 확인하기.
 //  모모: "What's your name?" → 아이: "김서준이에요" → 모모: "Are you 서준이?" → 아이: "네!" → 모모: "What a nice name!" → "I'm 서준이!"
-//  아니라고 하면 넘어가지 않고, 고쳐 말한 이름과 비슷한 소리의 이름으로 맞을 때까지 다시 묻습니다.
+//  아니라고 하면 넘어가지 않고, 고쳐 말한 이름과 비슷한 소리의 이름으로 맞을 때까지 다시 묻습니다. 다음에 와서 놀 때도 한 번 더 확인합니다.
 //  한국 이름이라서 이때만 한국어로 듣습니다. 이름은 이 기기에만 저장하고 Claude에게 보내지 않습니다.
 const { h, aborted, art, bump, wait } = m1;
 const { WORDS, YESNO, sentence } = m4;
 const { state, save } = m2;
-const { canCall, callName, fx, keepVoice, playVoice, preload, say } = m3;
-const { whole } = m9;
-const { createLine } = m22;
-const { patience, takeTurn } = m20;
+const { canCall, callName, fx, playVoice, preload, say } = m3;
+const { whole } = m10;
+const { createLine } = m23;
+const { patience, takeTurn } = m21;
 
 const KO = 'ko-KR';
 const FAMILY = '김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국';
 const START = /^(안녕하세요|안녕|네+|예|응+|웅+|아니요?|아니야|아냐|헬로우?|하이|hello|hi|음+|어+|저는|나는|난|전|(제|내|저의|나의)?\s*이름은|마이|네임|이즈|아이|엠|아임|my|name|is|i|im|am)\s+/i;
 const END = /(이라고 ?해요|라고 ?해요|이라고 ?합니다|라고 ?합니다|입니다|이에요|이예요|예요|에요|이야|이요|야|요)$/;
-const NOT_NAME = /^(네+|예|응+|아니.*|몰라.*|싫.*|뭐.*|왜.*|엄마|아빠|모모|예스|노|이름|모르겠.*|맞아.*|그래.*|안녕.*|헬로우?|하이|나이스.*|yes|no|okay|ok|hello|hi|hey|bye|nice.*|good.*|what.*|how.*|the|a|an|.*아니(야|에요|예요)?)$/i;
+const NOT_NAME = /^(네+|예|응+|아니.*|몰라.*|싫.*|뭐.*|왜.*|엄마|아빠|모모|예스|노|모르겠.*|맞아.*|그래.*|안녕.*|헬로우?|하이|나이스.*|yes|no|okay|ok|hello|hi|hey|bye|nice.*|good.*|what.*|how.*|the|a|an|.*아니(야|에요|예요)?)$/i;
 const isWord = (t) => WORDS.some((w) => [w.en, w.many].includes(t.toLowerCase())); // "cat"은 이름이 아니라 낱말입니다
 const ends = (s) => (s.charCodeAt(s.length - 1) - 0xac00) % 28 > 0; // 받침으로 끝나는지
 
+// "하느리"처럼 이어서 받아 적힌 이름은 앞 글자를 성으로 떼어 내지 않습니다 (하늘이). 이름 첫 글자로 흔한 성만
+const LINKED = /[ᄀᄂᄅᄆᄇ]ᅵ$/, FIRST = '이하채서지민주도소선연우유노';
 // 받아 적은 말들 → 불러 볼 이름들. "김서준" → ["서준이", "김서준"]
 function names(guesses = []) {
   const first = [], full = [];
@@ -5973,8 +6216,10 @@ function names(guesses = []) {
     const short = t.replace(END, '');
     if (short.length >= 2) t = short;
     if (/^[a-z]{2,12}$/i.test(t)) { if (!isWord(t) && !NOT_NAME.test(t)) first.push(t[0].toUpperCase() + t.slice(1).toLowerCase()); continue; }
+    if (/^이름이?$/.test(t)) { first.push(...near('이름이')); continue; } // "이름"이라고 받아 적힌 말은 소리가 비슷한 진짜 이름입니다
     if (!/^[가-힣]{2,5}$/.test(t) || NOT_NAME.test(t)) continue;
     const base = t.length >= 3 && t.endsWith('이') && ends(t.slice(0, -1)) ? t.slice(0, -1) : t; // 서준이 → 서준
+    if (LINKED.test(t.normalize('NFD')) && t.length === 3 && FIRST.includes(t[0])) { first.push(t); full.push(t.slice(1)); continue; }
     const given = base.length === 3 && FAMILY.includes(base[0]) ? base.slice(1) : base;
     first.push(ends(given) ? `${given}이` : given);
     if (given !== base) full.push(base);
@@ -6001,29 +6246,30 @@ function near(name) {
 
 const put = (ui, ...kids) => { ui.bubble.classList.remove('empty', 'both'); ui.bubble.replaceChildren(...kids); bump(ui.bubble, 'arrive'); };
 const met = new WeakSet(); // 오늘 이름을 물어본 아이
-// 이름을 아직 확실히 모르는 아이들. 놀이를 시작할 때 한 번 물어봅니다
-const strangers = () => (state.duo ? state.kids.filter((k) => !k.sure && !met.has(k)) : []);
+const TWICE = 2; // 다른 날에도 한 번 더 확인해서, 이만큼 "맞아요"를 들은 이름만 다시 묻지 않습니다
+// 이름을 묻거나 확인할 아이들. 놀이를 시작할 때 한 번 물어봅니다
+const strangers = () => (state.duo ? state.kids.filter((k) => !met.has(k) && (!k.sure || (k.seen || 0) < TWICE)) : []);
 
-// "Are you 서준이?" → { ok: true | false | null(대답이 없음), other: 고쳐 말한 이름, voice: 이름만 되풀이했을 때 그 목소리 }
-// name 대신 voice가 있으면 아이가 말한 목소리를 그대로 들려주며 묻습니다. no: 벌써 아니라고 한 이름들
+// "Are you 서준이, 맞아요?" → { ok: true | false | null(대답이 없음), other: 고쳐 말한 이름 }
+// voice: 이름을 소리 내어 부를 수 없는 기기에서는 아이가 말한 목소리를 들려주며 묻습니다. no: 벌써 아니라고 한 이름들
 async function isIt(ui, name, voice, no) {
   const { momo, mic, tray, ko, signal } = ui;
-  put(ui, name ? h('p', { class: 'name' }, `${name}?`) : art('musical-notes'));
+  put(ui, h('p', { class: 'name' }, `${name}?`));
   ko.textContent = '이름이 맞아요?';
   const open = YESNO.map((c, i) => ({ id: c.id, el: h('button', { class: 'choice', style: { '--i': i } }, art(c.art, '', c.ko)) }));
   tray.replaceChildren(...open.map((c) => c.el));
-  const call = (sig) => (voice ? playVoice(voice, sig) : callName(name, sig, true));
+  const call = (sig) => (canCall() || !voice ? callName(name, sig, 'ask') : playVoice(voice, sig));
   for (let i = 0; i < 2; i++) {
     const r = await takeTurn({ mic, momo, prompt: ['are-you', call], choices: open, lang: KO, signal, replay: false, enough: (l) => sure(l) != null });
     if (r.changed) return { ok: null };
     const said = r.by === 'tap' ? r.id : sure(r.guesses);
     if (said) bump(open.find((c) => c.id === said).el, 'hop');
     const heard = names(said === 'yes' ? r.guesses?.slice(0, 1) : r.guesses);
-    const other = heard.find((n) => !(name && sound(n) === sound(name)) && !no.has(sound(n))); // "아니, 두리야"나 "두리!"처럼 고쳐 말했을 때
+    const other = heard.find((n) => sound(n) !== sound(name) && !no.has(sound(n))); // "아니, 두리야"나 "두리!"처럼 고쳐 말했을 때
     if (other) return { ok: false, other };
     if (said) return { ok: said === 'yes' };
-    if (r.by !== 'voice') return { ok: true };
-    if (i && heard.length) return { ok: true, unsure: true, voice: r.voice }; // 두 번 다 이름만 말했으면 "네"인지 알 수 없어서, 아이 목소리로 부르고 다음에 또 묻습니다
+    if (r.by === 'button' || heard.length) return { ok: true }; // 같은 이름을 한 번 더 말하면 맞다는 뜻입니다
+    if (r.by !== 'voice' || r.blob) break;
   }
   return { ok: null };
 }
@@ -6042,8 +6288,8 @@ function write(ui) {
   });
 }
 
-// 이름을 묻고, 들은 이름을 불러서 맞는지 확인합니다. 아니라고 하면 맞을 때까지 다시 묻습니다.
-// 글로는 끝내 못 알아듣는 이름은 아이가 말한 목소리 그대로 불러 줍니다.
+// 이름을 묻고, 들은 이름을 불러서 맞는지 확인합니다. "맞아요"를 들은 이름만 부르고, 아니라고 하면 맞을 때까지 다시 묻습니다.
+// 끝내 못 알아들으면 틀린 이름을 붙이지 않습니다. 그때는 동물 친구로 부르고, 다음에 또 묻습니다.
 // kid: 두 아이 가운데 하나 (혼자 놀 때는 없음), taken: 다른 아이의 이름
 async function meet(ui, kid, taken = '') {
   const { momo, mic, tray, ko, signal } = ui;
@@ -6051,53 +6297,59 @@ async function meet(ui, kid, taken = '') {
   const ask = () => { put(ui, h('p', { class: 'line', lang: 'en' }, "What's your name?")); ko.textContent = '이름이 뭐예요?'; tray.replaceChildren(pen); };
   preload(['q-name', 'are-you', 'oops-name', 'nice-name', 'nice-meet', 'i-am', 'say-this']);
   const no = new Set(taken ? [sound(taken)] : []);
-  let name = '', own = null, certain = false, prompt = ['q-name'], quiet = 0, rounds = 0;
-  while (!name && !own && rounds < 7) {
-    ask();
-    const r = await takeTurn({ mic, momo, choices: [{ id: 'pen', el: pen }], prompt, again: 'q-name', lang: KO, signal });
-    if (r.changed) { prompt = ['your-turn']; continue; }
-    if (r.by === 'tap') { name = await write(ui); if (name) { finish(name); break; } prompt = ['q-name']; continue; }
-    if (r.by !== 'voice') break; // 들을 수 없는 방식이면 인사만 합니다
-    if (!r.heard) { if (++quiet >= patience()) break; prompt = ['louder', 'q-name']; continue; }
-    quiet = 0;
-    rounds++;
-    let list = names(r.guesses);
+  let name = '', list = [], prompt = ['q-name'], quiet = 0, rounds = 0;
+  const tryAll = async (voice) => { // 들은 이름을 하나씩 불러 보며 확인합니다
     const open = () => { list = list.filter((n, i) => !no.has(sound(n)) && list.findIndex((x) => sound(x) === sound(n)) === i); return list.length; };
-    for (let i = 0; canCall() && i < 4 && open(); i++) {
-      const n = list.shift(), a = await isIt(ui, n, null, no);
-      if (a.ok) { finish(n, a.voice, a.unsure); break; }
-      if (a.ok === null) break; // 대답이 없으면 이름부터 다시 묻습니다
+    for (let i = 0; i < 4 && open(); i++) {
+      const n = list.shift(), a = await isIt(ui, n, voice, no);
+      if (a.ok) { name = n; return; }
+      if (a.ok === null) return; // 대답이 없으면 이름부터 다시 묻습니다
       no.add(sound(n));
       list = [...(a.other ? [a.other] : []), ...near(n), ...list];
     }
-    if (!name && !own && r.voice && (!canCall() || rounds > 1 || !names(r.guesses).length)) { // "Are you (아이 목소리)?"
-      const a = await isIt(ui, '', r.voice, no);
-      if (a.ok) finish(canCall() ? '' : names(r.guesses)[0] || '', r.voice);
+  };
+  const done = () => { if (kid) { met.add(kid); kid.met = true; } state.metName = true; save(); tray.replaceChildren(); ko.textContent = '만나서 반가워요!'; };
+
+  if (kid?.sure && kid.name) { // 아는 이름은 맞는지만 확인합니다
+    const a = await isIt(ui, kid.name, null, no);
+    if (a.ok !== false) {
+      if (a.ok) kid.seen = (kid.seen || 0) + 1;
+      done();
+      put(ui, h('p', { class: 'name' }, `${kid.name}!`));
+      fx('star');
+      await Promise.all([say('nice-meet', signal), momo.act('wave')]);
+      return;
     }
+    no.add(sound(kid.name));
+    Object.assign(kid, { name: '', sure: false, seen: 0 });
+    if (a.other) list = [a.other];
+    prompt = ['oops-name', 'q-name'];
+    await tryAll(null);
+  }
+  while (!name && rounds < 5) {
+    ask();
+    const r = await takeTurn({ mic, momo, choices: [{ id: 'pen', el: pen }], prompt, again: 'q-name', lang: KO, signal });
+    if (r.changed) { prompt = ['your-turn']; continue; }
+    if (r.by === 'tap') { name = await write(ui); if (name) break; prompt = ['q-name']; continue; }
+    if (r.by !== 'voice' || r.blob) break; // 말을 글로 알아듣지 못하는 방식이면 인사만 합니다
+    if (!r.heard) { if (++quiet >= patience()) break; prompt = ['louder', 'q-name']; continue; }
+    quiet = 0;
+    rounds++;
+    list = names(r.guesses);
+    await tryAll(r.voice);
     prompt = ['oops-name', 'q-name'];
   }
-  function finish(n, voice = null, unsure = !!voice) { name = n; own = voice; certain = !unsure; }
 
-  tray.replaceChildren();
-  ko.textContent = '만나서 반가워요!';
-  if (kid) {
-    met.add(kid);
-    kid.met = true;
-    if (name) kid.name = name.slice(0, 8); else if (own) kid.name = '';
-    kid.sure = !!name && certain;
-    keepVoice(kid, own);
-  }
-  state.metName = true;
-  save();
-  if (!name && !own) { put(ui, art('waving-hand')); await Promise.all([say('nice-meet', signal), momo.act('wave')]); return; }
-  put(ui, name ? h('p', { class: 'name' }, `${name}!`) : art('musical-notes'));
+  if (kid) Object.assign(kid, name ? { name: name.slice(0, 8), sure: true, seen: 1 } : { name: '', sure: false, seen: 0 });
+  done();
+  if (!name) { put(ui, art('waving-hand')); await Promise.all([say('nice-meet', signal), momo.act('wave')]); return; }
+  put(ui, h('p', { class: 'name' }, `${name}!`));
   fx('star');
-  const call = (sig) => (own ? playVoice(own, sig) : callName(name, sig));
   await Promise.all([say('nice-name', signal), momo.act('wave')]);
   // "I'm 서준이!" 제 이름을 문장으로 말해 봅니다
-  put(ui, h('p', { class: 'line', lang: 'en' }, name ? `I'm ${name}!` : "I'm …!"));
+  put(ui, h('p', { class: 'line', lang: 'en' }, `I'm ${name}!`));
   ko.textContent = '따라 말해요!';
-  await takeTurn({ kind: 'echo', mic, momo, prompt: ['say-this', 'i-am', call], lang: KO, signal });
+  await takeTurn({ kind: 'echo', mic, momo, prompt: ['say-this', 'i-am', (sig) => callName(name, sig)], lang: KO, signal });
   fx('star');
   await momo.act('jump');
 }
@@ -6126,7 +6378,7 @@ async function askMomoName(ui) {
 
 return { names, sure, near, strangers, meet, askMomoName };
 })();
-const m26 = (() => {
+const m27 = (() => {
 // 묻고 답해요: 서로 주고받는 대화.
 //  1) 몸풀기 문제 하나
 //  2) 이어지는 이야기: 아이의 대답에 따라 모모의 다음 말과 행동이 달라집니다 (세 번 주고받기)
@@ -6138,18 +6390,18 @@ const m26 = (() => {
 const { art, h, topBar, bump, calm, one, picture, rand, shuffle, some, wait } = m1;
 const C = m4;
 const { state, save, practice, tried } = m2;
-const { createCrew, grows } = m10;
+const { createCrew, grows } = m11;
 const { say, preload, fx, textOf } = m3;
-const { whole } = m9;
-const { createLine } = m22;
-const { mode } = m8;
-const { createMomo } = m6;
-const { auto, micButton, takeTurn } = m20;
-const { meet } = m27;
-const { again, bring, fresh, praise } = m17;
-const { answerBack, full, lead, target } = m19;
-const { asked, converse, personal, question, shown } = m18;
-const { encore, recall } = m21;
+const { whole } = m10;
+const { createLine } = m23;
+const { mode } = m9;
+const { createMomo } = m7;
+const { auto, micButton, takeTurn } = m21;
+const { meet } = m28;
+const { again, bring, fresh, praise } = m18;
+const { answerBack, full, lead, target } = m20;
+const { asked, converse, personal, question, shown } = m19;
+const { encore, recall } = m22;
 
 const ansOf = (w) => ({ id: w.id, en: w.en, hear: w.hear });
 const blob = (c) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M52 6c22-2 40 14 41 36 1 20-6 28-14 38-9 11-24 15-40 12C18 88 6 72 7 50 8 26 28 8 52 6z" fill="${c.hex}"/><path d="M30 30c6-9 16-12 24-11" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".6"/></svg>`;
@@ -6669,7 +6921,7 @@ async function kidAsks(ui) {
 
 return { blob, pics, play, momoAsks };
 })();
-const m28 = (() => {
+const m29 = (() => {
 // 냠냠 먹여요: 듣고 고르기. 끌어다 먹여도 되고, 톡 눌러도 됩니다.
 // 큰 화면 놀이에서는 음식 이름이나 개수를 말하면 그 접시가 모모 입으로 날아갑니다.
 // 고른 다음에는 문장을 말해야 먹습니다.
@@ -6679,15 +6931,15 @@ const { art, h, topBar, bump, calm, one, picture, shuffle, some, wait } = m1;
 const { ASKS, byTheme, number, sentence, FEED_COUNTABLE } = m4;
 const { state, practice, tried } = m2;
 const { say, preload, fx, textOf } = m3;
-const { createMomo } = m6;
-const { createCrew, grows } = m10;
-const { createLine } = m22;
-const { again, bring } = m17;
-const { askOn, converse } = m18;
-const { encore, recall } = m21;
-const { answerBack, lead } = m19;
-const { mode } = m8;
-const { auto, micButton, patience, takeTurn } = m20;
+const { createMomo } = m7;
+const { createCrew, grows } = m11;
+const { createLine } = m23;
+const { again, bring } = m18;
+const { askOn, converse } = m19;
+const { encore, recall } = m22;
+const { answerBack, lead } = m20;
+const { mode } = m9;
+const { auto, micButton, patience, takeTurn } = m21;
 
 const TREAT = [2, 3]; // 아이가 메뉴를 고르는 판
 const taste = (w) => ASKS.find((q) => q.food === w.id); // 모모가 그 음식을 좋아하는지
@@ -6909,7 +7161,7 @@ async function eat(plate, momo, signal) {
 
 return { play };
 })();
-const m29 = (() => {
+const m30 = (() => {
 // 풍선 팡팡: 문장으로 말하면 풍선이 터지고, 안에서 무언가 나옵니다.
 //  1) "What color do you like?" 아이가 색을 고르면 모모가 되받아 확인합니다: "Red! I like red, too!"
 //  2) "Pop the red balloons!" 하고 말하면 그 색이 한꺼번에 터집니다. 낱말만 말하면 흔들리기만 합니다
@@ -6920,15 +7172,15 @@ const { art, h, topBar, bump, calm, one, picture, wait } = m1;
 const { COLORS, LETTERS, SOUNDS, WORDS, byTheme, color, sentence } = m4;
 const { state, tried } = m2;
 const { say, preload, fx, textOf } = m3;
-const { createLine } = m22;
-const { createMomo } = m6;
-const { createCrew, grows } = m10;
-const { again, bring, fresh, praise } = m17;
-const { askOn, converse } = m18;
-const { encore, recall } = m21;
-const { answerBack, full, lead } = m19;
-const { whole } = m9;
-const { auto, micButton, takeTurn } = m20;
+const { createLine } = m23;
+const { createMomo } = m7;
+const { createCrew, grows } = m11;
+const { again, bring, fresh, praise } = m18;
+const { askOn, converse } = m19;
+const { encore, recall } = m22;
+const { answerBack, full, lead } = m20;
+const { whole } = m10;
+const { auto, micButton, takeTurn } = m21;
 
 const ROUNDS = 3; // 그리고 마지막에 다 함께 한 판
 const TAPS = 3;   // 손으로 터뜨릴 때는 세 개
@@ -7112,7 +7364,7 @@ function createSky(signal) {
     wobble() { for (const b of live) if (inView(b)) bump(b.el.firstElementChild, 'shake'); fx('boing'); },
     hit(b) {
       if (!live.delete(b)) return;
-      fx('pop');
+      fx(one(['pop', 'bang', 'pop', 'down', 'squish']));
       b.el.classList.add('burst');
       setTimeout(() => b.el.remove(), 260);
     },
@@ -7166,7 +7418,7 @@ function createSky(signal) {
 
 return { play };
 })();
-const m30 = (() => {
+const m31 = (() => {
 // 방울 톡톡: 손으로 고르고, 말로 터뜨립니다. 카메라에 아이가 거울처럼 보이고 방울이 떠 있어요.
 //  1) "What do you want to eat?" 방울에 손을 대면 그 방울이 가운데로 옵니다 (말로 골라도 됩니다)
 //  2) "Some pizza, please!" 문장으로 말하면 방울이 커지고, 한 번 더 말하면 펑! 둘이 놀 때는 친구가 터뜨립니다. 낱말만 말하면 흔들리기만 합니다
@@ -7178,16 +7430,16 @@ const { art, h, topBar, bump, calm, confetti, one, picture, rand, shuffle, some,
 const { COLORS, PETS, TRICKS, WORDS, byTheme, sentence, word } = m4;
 const { state } = m2;
 const { say, preload, fx, textOf } = m3;
-const { asked, converse, follow, nextAfter, question } = m18;
-const { createLine } = m22;
-const { createMomo } = m6;
-const { createCrew } = m10;
-const { answerBack, lead } = m19;
-const { keepLine, recall } = m21;
-const { openEyes } = m25;
-const { tuneMusic } = m11;
-const { bring, fresh, praise, tell } = m17;
-const { auto, micButton, patience, takeTurn } = m20;
+const { asked, converse, follow, nextAfter, question } = m19;
+const { createLine } = m23;
+const { createMomo } = m7;
+const { createCrew } = m11;
+const { answerBack, lead } = m20;
+const { keepLine, recall } = m22;
+const { openEyes } = m26;
+const { tuneMusic } = m12;
+const { bring, fresh, praise, tell } = m18;
+const { auto, micButton, patience, takeTurn } = m21;
 
 const item = (w, face = art(w.art, '', w.ko)) => ({ id: w.id, en: w.en || w.id, hear: w.hear, face, w });
 const menu = (list, kid) => { const w = bring(list, kid, WORDS.filter((x) => list.includes(x))); return shuffle([w, ...some(list.filter((x) => x !== w), 3)]); };
@@ -7250,7 +7502,7 @@ async function play(root, { signal, home, finish }) {
     await lead(ui, s, { prompt: m.secret ? [m.ask] : [s.id], said: x.said, kid, choices, part });
     x.face.classList.remove('shadow');
     x.el.classList.add('big'); // 한 번 말하면 커지고, 한 번 더 말하면 펑!
-    fx('boing');
+    fx('drip');
     bump(x.face, 'hop');
     momo.act('surprise').catch(() => {});
     await wait(700, signal);
@@ -7291,7 +7543,7 @@ async function play(root, { signal, home, finish }) {
     for (const [i, x] of m.items.entries()) x.el = h('button', { class: `drop ${x.tint ? 'dyed' : ''}`, 'aria-label': x.w.ko, style: { '--i': i, '--tint': x.tint || '#fff' } }, h('span', { class: 'ball' }, x.face));
     drops.replaceChildren(...m.items.map((x) => x.el));
     show(m.ask, m.ko);
-    fx('whoosh');
+    fx('splash');
     let x = null, prompt = [m.ask], misses = 0, chats = 0;
     while (!x) {
       const stop = eyes?.watch(m.items, { onHover: (y, v) => y.el.style.setProperty('--fill', v.toFixed(2)) });
@@ -7314,7 +7566,7 @@ async function play(root, { signal, home, finish }) {
   }
 
   async function burst(x) {
-    fx('pop');
+    fx('bubble');
     x.el.classList.add('burst');
     spray(x.el);
     if (!calm()) bump(x.face, 'hop');
@@ -7368,7 +7620,7 @@ async function play(root, { signal, home, finish }) {
     for (let i = 0; i < 12; i++) {
       const w = one(WORDS), el = h('button', { class: 'drop rain', 'aria-label': w.ko, style: { left: `${4 + ((i * 37) % 84)}%`, '--y': `${8 + ((i * 29) % 66)}%`, '--t': `${5 + Math.random() * 2.5}s`, '--d': `${(i * 0.45).toFixed(2)}s` } }, h('span', { class: 'ball' }, art(w.art)));
       const d = { el };
-      el.addEventListener('click', () => { if (!live.delete(d)) return; fx('pop'); spray(el, 8); el.classList.add('burst'); setTimeout(() => el.remove(), 260); });
+      el.addEventListener('click', () => { if (!live.delete(d)) return; fx('bubble'); spray(el, 8); el.classList.add('burst'); setTimeout(() => el.remove(), 260); });
       live.add(d);
       drops.append(el);
     }
@@ -7391,7 +7643,49 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m33 = (() => {
+const m34 = (() => {
+// 목소리 악기: 아이가 말한 소리 하나를 높낮이를 바꿔 가며 연주합니다. 소리는 메모리에만 두고 저장하지 않습니다.
+const { context } = m3;
+
+// 소리에서 가장 힘 있는 곳부터 씁니다 (말하기 전의 조용한 틈을 건너뜀)
+function begin(buffer, from) {
+  const d = buffer.getChannelData(0), step = Math.round(buffer.sampleRate * 0.01), start = Math.round(from * buffer.sampleRate);
+  let peak = 0;
+  for (let i = start; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+  for (let i = start; i < d.length; i += step) if (Math.abs(d[i]) > peak * 0.22) return [Math.max(0, i / buffer.sampleRate - 0.015), peak];
+  return [from, peak];
+}
+// buffer가 없으면(소리를 못 읽은 기기) 부드러운 "뚜" 소리로 대신합니다. sec: 끝에서 이만큼만 쓰기 (0이면 처음부터)
+function sampler(buffer, sec = 0) {
+  const ctx = context(), out = ctx.createGain(), live = new Set();
+  out.gain.value = 0.9;
+  out.connect(ctx.destination);
+  const [at, peak] = buffer ? begin(buffer, sec ? Math.max(0, buffer.duration - sec) : 0) : [0, 1];
+  const loud = Math.min(4, 0.34 / (peak || 1));
+  return {
+    seconds: buffer ? buffer.duration - at : 0.3,
+    // semi: 반음(0이 제 목소리, 12면 한 옥타브 위), when: 지금부터 몇 초 뒤, t: 길이, v: 세기
+    note(semi = 0, when = 0, { v = 1, t = 0.45 } = {}) {
+      const s = ctx.currentTime + Math.max(0, when), g = ctx.createGain(), src = buffer ? ctx.createBufferSource() : ctx.createOscillator();
+      if (buffer) { src.buffer = buffer; src.playbackRate.value = 2 ** (semi / 12); } else { src.type = 'triangle'; src.frequency.value = 262 * 2 ** (semi / 12); }
+      g.gain.setValueAtTime(0.0001, s);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.001, v * (buffer ? loud : 0.3)), s + 0.012);
+      g.gain.setValueAtTime(Math.max(0.001, v * (buffer ? loud : 0.3)), s + Math.max(0.02, t - 0.06));
+      g.gain.exponentialRampToValueAtTime(0.0001, s + t);
+      src.connect(g).connect(out);
+      if (buffer) src.start(s, at); else src.start(s);
+      src.stop(s + t + 0.02);
+      live.add(src);
+      src.onended = () => { live.delete(src); g.disconnect(); };
+    },
+    stop() { for (const s of live) { try { s.stop(); } catch { /* 이미 끝남 */ } } live.clear(); },
+    close() { this.stop(); setTimeout(() => out.disconnect(), 200); },
+  };
+}
+
+return { sampler };
+})();
+const m35 = (() => {
 // 종이 극장의 종이: 오려 낸 모양을 만드는 도구들.
 // 빛은 언제나 왼쪽 위에서 듭니다. 그래서 종이의 왼쪽 위 단면은 밝고(cut), 접은 종이는 빛 쪽 면이 더 밝습니다(fold).
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
@@ -7508,25 +7802,38 @@ function at(spot, w, hgt, box, inner, fit = 'meet') {
 
 return { mix, lite, deep, row, cut, hole, put, over, SHADE, leaf, monstera, frond, burst, foam, cloud, sun, tree, flower, stem, tuft, bird, bunting, scallop, ply, wide, at };
 })();
-const m32 = (() => {
+const m33 = (() => {
 // 이야기 놀이가 함께 쓰는 종이 무대. 놀이는 장면만 적고, 차례·듣기·종이·카메라는 여기서 맡습니다.
 //  자리는 무대 상자(b.box)의 백분율입니다: x 0(왼쪽)–100(오른쪽), y 0(바닥)–100(꼭대기), w는 상자의 짧은 쪽을 100으로 본 너비
 //  말하기: b.speak(문장, { by, to }) → 듣는 상대(to)가 귀를 기울이고, 아이가 말하면 그 목소리를 되돌려준 뒤 다음 줄로 넘어갑니다
 const { h, art, bump, calm, confetti, picture, rand, topBar, wait } = m1;
 const { state } = m2;
-const { fx, playVoice, preload, say, textOf } = m3;
+const { fx, load, playVoice, preload, say, sinceFx, textOf } = m3;
+const { sampler } = m34;
 const { sentence } = m4;
-const { converse, on, personal, question } = m18;
-const { createLine } = m22;
-const { createMomo } = m6;
-const { createCrew } = m10;
-const { lead } = m19;
-const { keepLine, recall } = m21;
-const { openEyes } = m25;
-const { SHADE } = m33;
-const { auto, micButton, patience, takeTurn } = m20;
+const { converse, on, personal, question } = m19;
+const { createLine } = m23;
+const { createMomo } = m7;
+const { createCrew } = m11;
+const { lead } = m20;
+const { keepLine, recall } = m22;
+const { openEyes } = m26;
+const { playTheme } = m12;
+const { SHADE } = m35;
+const { auto, micButton, patience, takeTurn } = m21;
 
 const FLOOR = 14; // 바닥 종이의 윗선. 무대 상자 아래에서 이만큼 위
+const num = (el, k, or) => { const v = parseFloat(el.style.getPropertyValue(`--${k}`)); return Number.isNaN(v) ? or : v; };
+// 움직임에 어울리는 소리: 커지면 쑥, 작아지면 삐융, 구르면 데굴데굴, 올라가고 내려가면 피리, 옆으로 가면 스르륵
+function moveSound(from, to, ms) {
+  const w = to.w == null ? 1 : to.w / from.w, x = to.x == null ? 0 : to.x - from.x, y = to.y == null ? 0 : to.y - from.y, turn = to.turn == null ? 0 : Math.abs(to.turn - from.turn);
+  if (w > 1.35) return 'grow';
+  if (w < 0.74) return 'shrink';
+  if (turn >= 300) return 'roll';
+  if (Math.abs(y) > 24 && Math.abs(y) > Math.abs(x) * 0.8) return y > 0 ? 'up' : 'down';
+  if (Math.hypot(x, y) > 14) return ms < 420 ? 'whoosh' : 'slide';
+  return '';
+}
 
 function openBoard(root, { signal, home, finish }, name, stars = 5) {
   const crew = createCrew(root, signal, state.plays[name] % 2);
@@ -7535,7 +7842,9 @@ function openBoard(root, { signal, home, finish }, name, stars = 5) {
   const box = h('div', { class: 'b-box' }), glow = h('div', { class: 'glow' });
   const scene = h('div', { class: 'scene tank board' }, box, glow, order, momo.el, mic.el);
   root.append(bar.el, scene);
-  const ui = { mic, momo, line, signal, voice: null };
+  const ui = { mic, momo, line, signal, voice: null, loud: null };
+  const place = (el) => { const r = el.getBoundingClientRect(); return { at: (r.left + r.width / 2) / innerWidth }; };
+  playTheme(name); // 놀이마다 다른 음악
   let draw = null, back = root.querySelector('.back');
 
   const show = (id, hint) => { // 위쪽 종이에 할 말을 적습니다. null이면 걷습니다
@@ -7553,6 +7862,7 @@ function openBoard(root, { signal, home, finish }, name, stars = 5) {
     root, box, scene, crew, momo, mic, signal, ui, show, fx, bump, preload,
     duo: crew.duo,
     wait: (ms) => wait(ms, signal),
+    music: playTheme, // 장면이 바뀔 때 음악도 바꾸기: b.music('night')
     // 배경 갈아 끼우기: f(바닥 윗선의 세로 자리, 0–1000)가 ply(...)들을 돌려줍니다. 앞 배경 위로 새 배경이 떠오릅니다
     async paper(f) {
       draw = f;
@@ -7566,15 +7876,19 @@ function openBoard(root, { signal, home, finish }, name, stars = 5) {
       el.classList.remove('fresh');
     },
     // 종이 인형 세우기: what은 그림 이름이나 직접 만든 요소(svg 글이면 { svg: '...', box: [너비, 높이] })
-    put(what, { x = 50, y = 4, w = 24, z, turn, flip, fade, size, cls = '', before } = {}) {
+    // sound: 이 인형이 움직일 때마다 낼 소리(예: 'engine'). 없으면 움직임을 보고 고릅니다. ''이면 조용히
+    put(what, { x = 50, y = 4, w = 24, z, turn, flip, fade, size, cls = '', before, sound } = {}) {
       const face = typeof what === 'string' ? art(what) : what.svg ? h('span', { class: 'cutout', style: { aspectRatio: `${what.box[0]} / ${what.box[1]}` }, html: `<svg viewBox="0 0 ${what.box[0]} ${what.box[1]}" overflow="visible">${what.svg}</svg>` }) : what;
       const el = h('div', { class: `prop ${cls}` }, h('div', { class: 'fig' }, face));
       set(el, { x, y, w, z, turn, flip, fade, size });
+      if (sound != null) el.dataset.sound = sound;
       if (before) before.before(el); else box.append(el);
       return el;
     },
     // 옮기기: { x, y, w, turn(도), size(배율), flip, fade } 가운데 바꿀 것만. ms 동안 움직이고 끝날 때까지 기다립니다
     async go(el, to, ms = 700, ease = 'cubic-bezier(.35, 0, .25, 1)') {
+      const noise = document.body.classList.contains('hearing') ? '' : el.dataset.sound ?? (ms >= 200 && sinceFx() > 160 && to.fade == null ? moveSound({ x: num(el, 'x', 50), y: num(el, 'y', 4), w: num(el, 'w', 24), turn: num(el, 'turn', 0) }, to, ms) : '');
+      if (noise) fx(noise, { ...place(el), t: Math.min(1.6, ms / 1000), size: (to.w || num(el, 'w', 24)) / 24, v: 0.8 });
       if (calm()) ms = Math.min(ms, 60);
       el.style.setProperty('--t', `${ms}ms`);
       el.style.setProperty('--ease', ease);
@@ -7582,19 +7896,20 @@ function openBoard(root, { signal, home, finish }, name, stars = 5) {
       set(el, to);
       await wait(ms, signal);
     },
-    pop: (el) => { bump(el.querySelector('.fig') || el, 'hop'); fx('boing'); },
+    pop: (el) => { bump(el.querySelector('.fig') || el, 'hop'); fx('boing', { ...place(el), size: num(el, 'w', 24) / 24 }); },
     shake: (el) => bump(el.querySelector('.fig') || el, 'shake'),
     // 폴짝폴짝 건너가기
     async hop(el, to, n = 3, ms = 260) {
       const from = { x: Number(el.style.getPropertyValue('--x')), y: Number(el.style.getPropertyValue('--y')) };
       for (let i = 1; i <= n; i++) {
         const t = i / n, x = from.x + ((to.x ?? from.x) - from.x) * t, y = from.y + ((to.y ?? from.y) - from.y) * t;
-        fx('boing');
+        fx('boing', { ...place(el), size: num(el, 'w', 24) / 24 });
         await b.go(el, { x: (x + from.x + ((to.x ?? from.x) - from.x) * (i - 1) / n) / 2, y: y + 9 }, ms / 2, 'ease-out');
         await b.go(el, { x, y }, ms / 2, 'ease-in');
       }
     },
     spark(el, n = 12) { // 반짝이가 사방으로 튑니다
+      if (sinceFx() > 200) fx('sparkle', place(el));
       if (calm()) return;
       const a = el.getBoundingClientRect(), at = scene.getBoundingClientRect();
       const dots = h('div', { class: 'spray stars', style: { left: `${a.left + a.width / 2 - at.left}px`, top: `${a.top + a.height / 2 - at.top}px` } },
@@ -7602,7 +7917,7 @@ function openBoard(root, { signal, home, finish }, name, stars = 5) {
       scene.append(dots);
       setTimeout(() => dots.remove(), 700);
     },
-    party: () => confetti(scene),
+    party: () => { if (sinceFx() > 400) fx('tada'); confetti(scene); },
 
     // 모모나 친구(from)가 하는 말. 아이가 따라 할 말이 아니므로 종이는 걷습니다
     async tell(ids, { act, from } = {}) {
@@ -7613,7 +7928,7 @@ function openBoard(root, { signal, home, finish }, name, stars = 5) {
     turn: (n) => crew.turn(n), // "토끼! 네 차례!"
     // 문장 하나를 말하게 합니다.
     //  by: 말할 아이 번호('both'면 함께), to: 들을 상대, first: 먼저 할 말, part(): 낱말만 말했을 때, as: 되돌려줄 목소리(me|mouse|giant|cave|robot), said: 방금 한 말
-    //  → { full: 문장으로 말했는지, voice: 아이 목소리(없으면 null) }
+    //  → { full: 문장으로 말했는지, voice: 아이 목소리(없으면 null), loud: 목소리 크기 0(속삭임)–1(외침), 알 수 없는 기기에서는 null }
     async speak(id, { by = 0, to, first = [], part, as, said, chances = 2, hint, replay } = {}) {
       const s = sentence(id), both = by === 'both', kid = both ? undefined : crew.kid(by);
       preload([id, ...first]);
@@ -7621,6 +7936,7 @@ function openBoard(root, { signal, home, finish }, name, stars = 5) {
       show(id, hint);
       to?.classList.add('hears');
       ui.voice = null;
+      mic.peak = 0;
       let full;
       try {
         full = await lead(ui, s, { prompt: [...first, id], kid, chances, said, as, replay, choices: to ? [{ id: 'go', el: to }] : [], part: () => { if (to) b.shake(to); fx('boing'); part?.(); } });
@@ -7629,7 +7945,7 @@ function openBoard(root, { signal, home, finish }, name, stars = 5) {
       crew.cheer();
       fx('star');
       show(null);
-      return { full, voice: ui.voice };
+      return { full, voice: ui.voice, loud: mic.peak || null };
     },
     // 둘 가운데 고르기. list: [{ id: 문장, el: 그 그림 }]. 하나씩 들려주고 물어봅니다 → 고른 것 (고른 문장을 끝까지 말해 본 뒤)
     async pick(list, { by = 0, first = [], as } = {}) {
@@ -7659,6 +7975,43 @@ function openBoard(root, { signal, home, finish }, name, stars = 5) {
       ui.voice = r.voice || null;
       const spoken = await b.speak(x.id, { by, to: x.el, said: r.guesses || [], chances: 1, as });
       return { ...x, voice: spoken.voice || r.voice || null };
+    },
+    // 무엇이든 말하기: ids(문장 id들) 가운데 아이가 말하는 것이 그대로 일어납니다. 모모는 ideas 둘을 귀띔만 합니다.
+    //  → { id: 말한 것(못 알아들었으면 null), idea: 그때 반짝이던 귀띔, voice, loud, heard, text }
+    async anything(ids, { by = 0, first = [], ideas = [], as, replay = true } = {}) {
+      const all = ids.map(sentence).filter(Boolean), hints = ideas.map(sentence).filter(Boolean);
+      preload([...first, ...hints.map((s) => s.id)]);
+      crew.pass(by);
+      const rows = hints.map((s) => h('span', { class: 'pick-row' }, picture(s), h('span', { lang: 'en' }, s.en))), two = h('div', { class: 'picks' }, rows);
+      show(hints[0]?.id || all[0].id);
+      order.classList.add('two');
+      line.el.before(two);
+      const light = (i) => rows.forEach((r, k) => r.classList.toggle('lit', k === i));
+      let r, tries = 0, pulse = 0, hit = null, prompt = [...first, ...hints.map((s) => s.id), 'your-turn'];
+      mic.peak = 0;
+      const beat = setInterval(() => { if (rows.length && document.body.classList.contains('hearing')) light(++pulse % rows.length); }, 1100);
+      try {
+        for (;;) {
+          r = await takeTurn({ kind: 'ask', mic, momo, answers: all.map((s) => ({ ...s.key, id: s.id, say: s.en })), prompt, signal, as, replay, choices: rows.map((el, i) => ({ id: hints[i].id, el })), onPlay: (id) => light(hints.findIndex((s) => s.id === id)) });
+          if (r.changed) { prompt = ['your-turn']; continue; }
+          hit = r.by === 'tap' ? r.id : r.match?.id || null;
+          if (hit || r.by !== 'voice' || r.heard || ++tries >= Math.min(2, patience())) break;
+          prompt = ['louder', ...hints.map((s) => s.id)];
+        }
+      } finally { clearInterval(beat); two.remove(); order.classList.remove('two'); }
+      show(null);
+      crew.cheer();
+      fx('star');
+      if (hit) keepLine(sentence(hit));
+      return { id: hit, idea: hints[pulse % (hints.length || 1)]?.id || null, voice: r.voice || null, loud: mic.peak || null, heard: !!r.heard, text: r.text || '' };
+    },
+    // 말하는 동안 목소리 크기(0–1)를 그때그때 받습니다. 크기를 알 수 없는 기기에서는 불리지 않습니다. 돌려받은 함수로 그만둡니다
+    onVoice(fn) { mic.watch.add(fn); return () => mic.watch.delete(fn); },
+    // 목소리로 악기 만들기: 아이 목소리가 있으면 그것으로, 없으면 녹음(id)의 끝 sec초로 → { note(반음, 몇 초 뒤, { v, t }), stop() }
+    async instrument(voice, id, sec) {
+      const s = sampler(voice || await load(id).catch(() => null), voice ? 0 : sec);
+      signal.addEventListener('abort', () => s.close(), { once: true });
+      return s;
     },
     // 잠깐 이야기 나누기: 그것(낱말)에 대해, 없으면 아이 자신에 대해. 놀이마다 한 번쯤
     async chat(by = 0, about = '') {
@@ -7701,12 +8054,12 @@ function openBoard(root, { signal, home, finish }, name, stars = 5) {
 
 return { openBoard };
 })();
-const m31 = (() => {
+const m32 = (() => {
 // 하루 놀이: 말 한마디에 종이집과 친구들이 움직입니다.
-const { openBoard } = m32;
-const { cloud, cut, over, ply, put, row, sun, tree, tuft, wide } = m33;
-const { mode } = m8;
-const { fresh } = m17;
+const { openBoard } = m33;
+const { cloud, cut, over, ply, put, row, sun, tree, tuft, wide } = m35;
+const { mode } = m9;
+const { fresh } = m18;
 const rect = (x, y, w, h, c, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
 const dot = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
 const oval = (x, y, rx, ry, c) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}"/>`;
@@ -7864,7 +8217,7 @@ async function meal(b) {
   prop(BOWL, 53, 19, 40);
   const soup = prop(SOUP, 53, 33, 20, { fade: true }), pot = prop('bowl-with-spoon', 75, 26, 24, { z: 3 });
   await cue('day-more', momo, async () => {
-    await move(pot, { x: 63, y: 44, turn: -55 }); b.fx('pop'); await together(spring(soup, { w: 34, y: 37, fade: false }), move(pot, { x: 77, y: 27, turn: 0 }, 820));
+    await move(pot, { x: 63, y: 44, turn: -55 }); b.fx('splash'); await together(spring(soup, { w: 34, y: 37, fade: false }), move(pot, { x: 77, y: 27, turn: 0 }, 820));
   }, { reply: 'day-me-soup' });
   await b.star(); await scene('kitchen'); table();
   const cat = pal('cat-face'), duck = pal('duck', 27, 15), pepper = prop('hot-pepper', 53, 23, 23), plain = prop('bowl-with-spoon', 66, 20, 20);
@@ -7896,7 +8249,7 @@ async function outing(b) {
   const car = prop('elevator', 57, 35, 44), arrow = prop(ARROW, 57, 69, 10, { z: 5 }), doors = [48, 66].map((x, i) => prop(DOOR, x, 37, 17, { z: 4, flip: !!i }));
   const basket = prop('basket', 57, 38, 14, { fade: true, z: 6 });
   await cue('day-down', momo, async () => {
-    b.fx('whoosh'); await together(move(car, { y: 12 }, 1350), move(arrow, { y: 48 }, 1350), ...doors.map((d) => move(d, { y: 14 }, 1350)));
+    b.fx('bell'); b.fx('down', { t: 1.3 }); await together(move(car, { y: 12 }, 1350), move(arrow, { y: 48 }, 1350), ...doors.map((d) => move(d, { y: 14 }, 1350)));
   });
   await cue('day-open', momo, () => together(move(doors[0], { x: 42 }), move(doors[1], { x: 72 }), spring(basket, { y: 21, fade: false })), { reply: 'day-out-lobby' });
   await b.star(); await scene('rain');
@@ -7946,7 +8299,7 @@ async function playground(b) {
   const seat = prop(SEAT, 57, 21, 25, { cls: 'day-piece day-seat' });
   bear = prop('teddy-bear', 57, 25, 19, { z: 4, cls: 'day-piece day-rider' });
   const swing = async (angles) => {
-    for (const turn of angles) { b.fx('whoosh'); await together(move(seat, { turn }, 710), move(bear, { x: 57 + turn * .32, y: 25 + Math.abs(turn) * .15, turn }, 710)); }
+    for (const turn of angles) { b.fx('wind', { t: 0.7 }); await together(move(seat, { turn }, 710), move(bear, { x: 57 + turn * .32, y: 25 + Math.abs(turn) * .15, turn }, 710)); }
   };
   await cue('day-push', momo, () => swing([12, -8, 0]));
   await cue('day-again', momo, () => swing([38, -34, 24, -16, 0]), { reply: 'day-pl-ears' });
@@ -7956,7 +8309,7 @@ async function playground(b) {
   prop('star', 67, 12, 15);
   await cue('day-again', slidePal, async () => {
     await b.hop(bear, { x: 46, y: 56 }, 3, 480);
-    b.fx('whoosh'); await move(bear, { x: 68, y: 16, turn: 22 }, 790);
+    b.fx('down', { t: 0.8 }); await move(bear, { x: 68, y: 16, turn: 22 }, 790);
     await b.hop(bear, { x: 67 }, 1, 880);
   }, { reply: 'day-pl-slide' });
   await b.star(); await scene('grove');
@@ -7979,6 +8332,7 @@ async function playground(b) {
   await b.star();
 }
 async function bedtime(b) {
+  b.music('night');
   const { prop, pal, momo, scene, cue, move, together, spring } = theatre(b);
   await scene('bath'); prop('bathtub', 54, 14, 55);
   prop('duck', 67, 34, 17);
@@ -8035,10 +8389,10 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m34 = (() => {
+const m36 = (() => {
 // 부릉부릉: 차와 친구들에게 말해서 소풍길을 이어요.
-const { openBoard } = m32;
-const { cloud, cut, flower, ply, put, row, tree, tuft, wide } = m33;
+const { openBoard } = m33;
+const { cloud, cut, flower, ply, put, row, tree, tuft, wide } = m35;
 const { state } = m2;
 const { calm } = m1;
 
@@ -8108,7 +8462,7 @@ async function play(root, { signal, home, finish }) {
   const move = (el, where, ms) => b.go(el, where, ms).catch(() => {});
   const roll = async (ms) => {
     root.classList.add('race-rolling');
-    b.fx('whoosh');
+    b.fx('engine', { t: ms / 1000 });
     try {
       if (calm()) { await b.wait(900); return; }
       await b.go(car, { x: 56, y: 16, turn: -3 }, ms * .42);
@@ -8119,7 +8473,7 @@ async function play(root, { signal, home, finish }) {
   };
   const speak = (id, to, by) => b.speak(id, { to, by, as: id === 'race-fill' ? undefined : 'robot' }); // 차 안 확성기로 들리는 목소리
   const brake = async (x) => {
-    b.fx('pop');
+    b.fx('brake');
     await b.go(car, { x, turn: 12 }, 320);
     await b.go(car, { turn: -5 }, 400);
     await b.go(car, { turn: 0 }, 530);
@@ -8181,13 +8535,13 @@ async function play(root, { signal, home, finish }) {
   if (mud) {
     const rope = b.put(ROPE, { x: (x + 50) / 2, y: 21, w: 31, z: 5, turn: x > 50 ? -21 : 21 });
     move(pal, { x: x > 50 ? 86 : 15, y: 18 }, 840);
-    b.fx('pop');
+    b.fx('spring');
     await b.go(car, { x: x > 50 ? 63 : 37, turn: x > 50 ? -14 : 14 }, 720);
     rope.remove();
     const splat = b.put(SPLAT, { x, y: 20, w: 13, z: 6 });
     move(splat, { x: 58, y: 43, w: 26, turn: 50, fade: true }, 850);
     car.classList.add('race-muddy');
-    b.fx('pop');
+    b.fx('squish');
     await b.go(car, { x: 50, y: 17, turn: 0 }, 700);
   } else {
     pal.classList.add('race-wings');
@@ -8207,16 +8561,16 @@ async function play(root, { signal, home, finish }) {
   const bus = b.put('bus', { x: 77, y: 18, w: 27, z: 4, flip: true, cls: 'race-bus' });
   await b.turn(5);
   await speak('race-stop', bus, 5);
-  b.fx('burp');
+  b.fx('honk');
   b.pop(bus);
   await brake(49);
   await b.tell('race-empty');
   await speak('race-fill', pump, 6);
   const hose = b.put(HOSE, { x: 32, y: 17, w: 26, z: 5, cls: 'race-hose' });
-  b.fx('pop');
+  b.fx('bubble');
   gauge.classList.add('race-full');
   await b.wait(780);
-  b.fx('boing');
+  b.fx('spring');
   b.shake(car);
   hose.remove();
   await speak('race-go', bus, 7);
@@ -8236,7 +8590,7 @@ async function play(root, { signal, home, finish }) {
   await b.tell('race-finish', { from: momo });
   if (b.duo) await b.crew.both();
   await speak('race-go', momo, 'both');
-  b.fx('whoosh');
+  b.fx('engine');
   move(grip, { x: 21, y: 39, turn: -135, fade: true }, 630);
   move(momo, { x: 22, y: 26, turn: -20 }, 570);
   car.classList.add('race-fold');
@@ -8264,11 +8618,11 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m36 = (() => {
+const m38 = (() => {
 // 놀이방마다 다른 무대. 종이를 겹겹이 세운 작은 극장입니다: 뒤로 갈수록 밝고, 가운데는 비워 둡니다.
 // 장(ply)은 뒤에서 앞으로 쌓이고, 저마다 아주 천천히 흔들립니다. 색은 방 색에서 가져옵니다.
 const { h } = m1;
-const { SHADE, at, bird, bunting, burst, cloud, cut, deep, flower, foam, frond, hole, leaf, lite, mix, monstera, over, ply, put, row, scallop, stem, sun, tree, tuft, wide } = m33;
+const { SHADE, at, bird, bunting, burst, cloud, cut, deep, flower, foam, frond, hole, leaf, lite, mix, monstera, over, ply, put, row, scallop, stem, sun, tree, tuft, wide } = m35;
 
 const critter = (cls, w, hgt, inner) => `<div class="critter ${cls}"><svg viewBox="0 0 ${w} ${hgt}" overflow="visible">${inner}</svg></div>`;
 const birdie = (cls, c, wing) => critter(`birdie ${cls}`, 120, 90, put(60, 56, bird(c, wing)));
@@ -8471,13 +8825,13 @@ function scenery(name) {
 
 return { star, doorFace, doorSet, ticket, book, rosette, scenery };
 })();
-const m35 = (() => {
+const m37 = (() => {
 // 달빛 잠옷 파티. 부르면 단서가 움직이고, 찾아 주면 친구마다 다르게 나와요.
-const { openBoard } = m32;
-const { mayOpen, openEyes } = m25;
-const { bunting, cut, lite, over, ply, put, row, wide } = m33;
-const { star } = m36;
-const { fresh } = m17;
+const { openBoard } = m33;
+const { mayOpen, openEyes } = m26;
+const { bunting, cut, lite, over, ply, put, row, wide } = m35;
+const { star } = m38;
+const { fresh } = m18;
 const MOON = 'M53 2C18-6-8 27 4 56C15 84 55 90 76 62C45 71 22 31 53 2z';
 const windowPane = (x, y) => put(x, y, over(
   cut('M0 210V86A92 86 0 0 1 184 86V210z', '#FFE3AB', 6) +
@@ -8561,7 +8915,7 @@ async function tumble(b, spot, pal, base, cover, other, seat) {
   if (spot.id === 'hide-bed') {
     const board = place(b, 'carrot', [64, 28, 29], 'hide-carrot', 6);
     move(b, cover, { y: 54, turn: 23 }, 800);
-    b.fx('whoosh');
+    b.fx('door');
     move(b, board, { x: 78, y: 20, turn: -12 }, 1080);
     await b.go(pal, { x: 78, y: 35, turn: 18, w: 28 }, 1080);
     move(b, board, { x: 45, y: 12, turn: 18 }, 1500);
@@ -8571,7 +8925,7 @@ async function tumble(b, spot, pal, base, cover, other, seat) {
     await b.go(pal, land, 1300);
   } else if (spot.id === 'hide-box') {
     for (const [x, y, turn] of [[74, 43, 17], [63, 24, -13], [44, 39, -19], [32, 17, 10]]) {
-      b.fx('boing');
+      b.fx('knock');
       move(b, base, { x, y, turn }, 870, 'ease-in-out');
       move(b, cover, { x: x - 9, y: y + 23, turn: turn - 28, w: 29 }, 870);
       await b.go(pal, { x: x + 1, y: y + 14, turn, w: 25 }, 870, 'ease-in-out');
@@ -8584,7 +8938,7 @@ async function tumble(b, spot, pal, base, cover, other, seat) {
   } else if (spot.id === 'hide-curtain') {
     const cord = place(b, shape(22, 122, cut('M8 2H13V96L20 115Q11 123 2 115L8 96z', '#FFD280', 2)), [70, 35, 7], 'hide-cord', 4);
     for (const [x, turn] of [[76, 23], [55, -33], [72, 16], [60, -12]]) {
-      b.fx('whoosh');
+      b.fx('zip');
       move(b, cord, { x, turn: turn * -.5 }, 810, 'ease-in-out');
       await b.go(pal, { x, y: 35, turn, w: 26 }, 810, 'ease-in-out');
     }
@@ -8620,7 +8974,7 @@ async function play(root, { signal, home, finish }) {
   await b.go(house, { size: 1.15, fade: true }, 720);
   const guests = route.map((spot, i) => place(b, spot.pal, [seats[i], 7, 17], 'hide-guest', 5));
   await Promise.all(guests.map((pal, i) => b.hop(pal, { x: 32 + 18 * i, y: 23 }, i + 1, 650)));
-  b.fx('whoosh');
+  b.fx('up');
   await Promise.all(guests.map((pal, i) => b.go(pal, { x: 15 + i * 35, y: 44, turn: 30 - i * 30, fade: true, w: 9 }, 720)));
   b.clear(...mats);
 
@@ -8639,7 +8993,7 @@ async function play(root, { signal, home, finish }) {
       await b.go(clue, { y: 17, w: 17, turn: -16 }, 750);
     } else {
       b.shake(cover);
-      b.fx('tap');
+      b.fx('steps');
       await b.go(clue, { x: spot.clueAt[0] + 5, turn: -16 }, 870);
     }
     await b.tell(spot.hint);
@@ -8682,7 +9036,7 @@ async function play(root, { signal, home, finish }) {
     eyes?.video.remove();
   }
   await speak('ask-hide', socks[1], turn++);
-  b.fx('boing');
+  b.fx('spring');
   await Promise.all(socks.map((s, i) => b.hop(s, { x: 24 + 58 * i, y: 12 }, 3, 750)));
   await b.star();
   if (b.duo) await b.crew.both();
@@ -8707,14 +9061,14 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m37 = (() => {
+const m39 = (() => {
 // 마법 뿅: 말이 곧 주문입니다. "Make it big!" 하면 커지고, "Make it small!" 하면 작아집니다.
 //  꼬마 별을 키워 불을 켜고 → 생쥐와 코끼리가 막을 열고 → 모모를 파란 개구리로 바꿨다가 → 구해서 되돌립니다
 // 커지는 주문은 거인 목소리로, 작아지는 주문은 생쥐 목소리로 되돌려줍니다.
 const { h, art, one, shuffle } = m1;
-const { openBoard } = m32;
-const { bunting, cut, over, ply, put, row, wide } = m33;
-const { star } = m36;
+const { openBoard } = m33;
+const { bunting, cut, over, ply, put, row, wide } = m35;
+const { star } = m38;
 
 // 극장 안: 불이 꺼졌을 때(밤)와 켜졌을 때
 const hall = (lit) => (f) => {
@@ -8846,10 +9200,10 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m38 = (() => {
-const { openBoard } = m32;
-const { grows } = m10;
-const { at, bunting, cut, over, ply, put, row, wide } = m33;
+const m40 = (() => {
+const { openBoard } = m33;
+const { grows } = m11;
+const { at, bunting, cut, over, ply, put, row, wide } = m35;
 const { shuffle } = m1;
 const BODY = 'M61 205C39 171 55 88 83 65C113 39 191 39 222 69C251 97 262 177 239 215C218 251 89 251 61 205Z';
 const ARM = cut('M65 136C37 127 10 146 10 180C10 195 18 216 36 214C48 212 49 201 41 194C31 184 36 167 55 168Z', '#EDA265');
@@ -8956,7 +9310,7 @@ async function play(root, { signal, home, finish }) {
     await fly(el, { x, y: y + 11, w: 21, turn: -20 }, 530);
     await fly(el, { y, w: 8, fade: true, turn: 20 }, 400);
     el.remove();
-    b.fx('pop');
+    b.fx('squish');
   };
   const smile = (big) => put(-35, -65, mouth(big));
   // 서랍에서 눈이 쟁반으로 쏟아집니다.
@@ -8968,7 +9322,7 @@ async function play(root, { signal, home, finish }) {
   await b.tell(['make-door', 'make-eyes-cue']);
   const eyeChoice = await choose(['make-big-eyes', eyes(false, 112, 49)], ['make-three-eyes', eyes(true, 112, 49)], { drawer: true });
   const three = eyeChoice.id === 'make-three-eyes';
-  b.fx('pop');
+  b.fx('bubble');
   const loose = b.put(shape(eyes(three, 112, 38), 225, 78), { x: eyeChoice.el.style.getPropertyValue('--x'), y: 31, w: 23, z: 6, cls: 'make-loose' });
   await b.hop(loose, { x: 50, y: 7 }, three ? 3 : 2, 540);
   await fly(eyeChoice.el, { w: 13, fade: true, y: 15 }, 480); eyeChoice.el.remove();
@@ -8978,11 +9332,11 @@ async function play(root, { signal, home, finish }) {
   await scene(1);
   friend.classList.remove('make-peek');
   await b.speak(eyeChoice.id, { by: by++, to: friend });
-  b.fx('pop');
+  b.fx('zip');
   await fly(loose, { y: 11, w: 20, turn: -10 }, 420);
   friend.classList.add('make-look-down');
   await wobble(loose, [17, -17, 12, 0], 540);
-  b.fx('boing');
+  b.fx('spring');
   await fly(loose, { y: 27, w: 29 }, 620);
   fill(friend, 'face', eyes(three));
   loose.remove(); tray.remove();
@@ -9014,7 +9368,7 @@ async function play(root, { signal, home, finish }) {
   }
   const rug = b.put(shape(RUG, 225, 110), { x: 82, y: 20, w: 26 });
   await b.speak(limbLine, { by: by++, to: rug });
-  b.fx('whoosh');
+  b.fx('slide');
   await fly(rug, { x: 51, y: 2, w: 57, turn: 0 }, 930);
   await b.hop(friend, { x: 53 }, 3, 790);
   await wobble(friend, [17, -15, 15, -10, 0], 780);
@@ -9033,7 +9387,7 @@ async function play(root, { signal, home, finish }) {
   await b.speak(color.id, { by: by++, to: palette });
   for (const [x, y, r] of [[116, 207, 8], [151, 223, 10], [185, 207, 7]]) {
     friend.querySelector('.make-spots').insertAdjacentHTML('beforeend', `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--make-light)"/>`);
-    b.fx('pop'); await b.go(friend, { turn: (x - 151) / r }, 570);
+    b.fx('drip'); await b.go(friend, { turn: (x - 151) / r }, 570);
   }
   await fly(palette, { x: 84, y: 11, w: 11, fade: true }, 590); palette.remove();
   await b.tell('make-dress-cue', { from: friend });
@@ -9064,7 +9418,7 @@ async function play(root, { signal, home, finish }) {
     await b.voice(voice, 'me', friend, id);
     await b.wait(520);
   }
-  b.fx('whoosh');
+  b.fx('thud');
   friend.classList.add('make-foot-hat');
   await b.wait(850);
   b.fx('boing');
@@ -9080,12 +9434,12 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m39 = (() => {
+const m41 = (() => {
 // 쿠키를 사고, 포장하고, 앞치마를 받아요. "Here you are!"가 가게를 움직입니다.
-const { openBoard } = m32;
-const { cut, cloud, ply, put, row, tuft, wide } = m33;
-const { grows } = m10;
-const { fresh } = m17;
+const { openBoard } = m33;
+const { cut, cloud, ply, put, row, tuft, wide } = m35;
+const { grows } = m11;
+const { fresh } = m18;
 
 const cloth = ['#EE6C84', '#F5A746', '#36AE9A', '#8D79D8'];
 const palette = [
@@ -9154,7 +9508,7 @@ const appear = (b, art, x, y, w, z = 4, cls = '') => b.put(art, { x, y, w, z, cl
 async function trick(b, item, guest, toy) {
   if (item === 'bus') {
     await b.go(toy, { x: 77, y: 35, turn: 24 }, 750);
-    for (const turn of [-24, 20, 0]) { b.fx('boing'); await b.go(toy, { turn, y: 41 }, 850); }
+    for (const turn of [-24, 20, 0]) { b.fx('honk'); await b.go(toy, { turn, y: 41 }, 850); }
     await Promise.all([b.hop(guest, { x: 76, y: 27 }, 2, 880), b.go(toy, { x: 76, y: 54, turn: 12 }, 970)]);
     b.fx('tap'); b.spark(toy, 10);
   } else if (item === 'umbrella') {
@@ -9162,7 +9516,7 @@ async function trick(b, item, guest, toy) {
     await b.go(toy, { x: 72, y: 34, turn: 173, w: 26 }, 700);
     await Promise.all([b.go(guest, { y: 21, w: 23 }, 850), b.go(water, { w: 52 }, 850)]);
     for (const x of [60, 82, 73]) {
-      b.spark(water, 7); b.fx('pop');
+      b.spark(water, 7); b.fx('splash');
       await Promise.all([b.go(guest, { x }, 700), b.go(toy, { x, turn: x === 60 ? 161 : 180 }, 700)]);
     }
   } else {
@@ -9200,7 +9554,7 @@ async function play(root, { signal, home, finish }) {
   b.pop(sign);
   await b.tell('shop-door');
   await b.speak(order, { by: 0, to: clerk, chances: 1 });
-  b.fx('whoosh');
+  b.fx('door');
   await Promise.all([b.go(door, { y: 58, w: 46 }, 940), b.go(sign, { x: 28, y: 60, w: 11 }, 940)]);
   b.pop(clerk);
   const coin = appear(b, 'coin', 16, 19, 13, 8, 'shop-offer');
@@ -9209,7 +9563,7 @@ async function play(root, { signal, home, finish }) {
   await handoff(1, clerk);
   payHand.remove();
   coin.classList.remove('shop-offer');
-  b.fx('whoosh');
+  b.fx('coin');
   await b.go(coin, { x: 44, y: 37, turn: 440, w: 8 }, 1320);
   await b.go(coin, { x: 47, y: 35, size: .15, fade: true }, 650);
   coin.remove(); b.pop(till);
@@ -9293,7 +9647,7 @@ async function play(root, { signal, home, finish }) {
   await pass(b, sack, 69, 37, 21, 1490);
   sack.remove();
   const halves = [appear(b, half, 67, 40, 12, 8), appear(b, half, 73, 40, 12, 8)];
-  b.fx('pop');
+  b.fx('crunch');
   await Promise.all([pass(b, halves[0], 28, 25, 19, 1400), b.go(halves[1], { y: 49, turn: 180 }, 1400)]);
   await b.voice(voices[0], 'mouse', rabbit, 'here-you-are');
   voices.length = 0;
@@ -9313,12 +9667,12 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m40 = (() => {
+const m42 = (() => {
 // 몸으로 놀아요. 모모와 동물이 네 별을 켜면 달도 무대로 내려옵니다.
 const { h, shuffle, one } = m1;
-const { openBoard } = m32;
-const { at, cloud, cut, over, ply, put, row, tree, wide } = m33;
-const { star } = m36;
+const { openBoard } = m33;
+const { at, cloud, cut, over, ply, put, row, tree, wide } = m35;
+const { star } = m38;
 
 const CLAP = { key: 'clap', id: 'moves-clap', art: 'clapping-hands', pal: 'dog-face', cue: 'together', colors: ['#6757AD', '#9C78CF', '#FFD39C', '#F69F82'] };
 const NOSE = { key: 'nose', id: 'moves-nose', art: 'nose', pal: 'cat-face', cue: 'moves-paws', colors: ['#286A82', '#509EA0', '#C3EAAE', '#81C899'] };
@@ -9376,7 +9730,7 @@ async function momoMoves(b, move, momo, curtains) {
   const { key, art } = move;
   if (key === 'clap') {
     const hands = b.put(art, { x: 38, y: 28, w: 20, z: 7, cls: 'moves-hands' });
-    b.fx('tap');
+    b.fx('knock');
     await b.wait(380);
     b.fx('pop');
     b.spark(hands);
@@ -9387,7 +9741,7 @@ async function momoMoves(b, move, momo, curtains) {
   } else if (key === 'nose') {
     momo.classList.add('moves-touch');
     const nose = b.put(art, { x: 39, y: 37, w: 10, z: 7 });
-    b.fx('boing');
+    b.fx('honk');
     await b.go(nose, { x: 26, y: 44 }, 500);
     await b.go(nose, { x: 19, y: 52, turn: -35 }, 450);
     b.pop(nose);
@@ -9396,7 +9750,7 @@ async function momoMoves(b, move, momo, curtains) {
     nose.remove();
   } else if (key === 'turn') {
     const cape = b.put(CAPE, { x: 26, y: 22, w: 28, z: 4, cls: 'moves-cape' });
-    b.fx('whoosh');
+    b.fx('wind');
     b.go(momo, { turn: 360 }, 890).catch(() => {});
     await b.go(cape, { x: 40, y: 28, turn: 380 }, 890);
     for (const x of [36, 30, 26]) await b.go(cape, { x, turn: 320 + x * 2, y: 22 }, 360);
@@ -9405,7 +9759,7 @@ async function momoMoves(b, move, momo, curtains) {
   } else {
     const socks = [-1, 1].map((s) => b.put('socks', { x: 26 + s * 5, y: 23, w: 13, z: 7, flip: s < 0 }));
     await b.momo.act('jump');
-    b.fx('pop');
+    b.fx('thud');
     b.go(socks[0], { x: 12, y: 45, turn: -145 }, 620).catch(() => {});
     await b.go(socks[1], { x: 47, y: 51, turn: 160 }, 620);
     await b.go(socks[0], { x: 13, y: 8, turn: -360, fade: true }, 550);
@@ -9456,7 +9810,7 @@ async function sendLight(b, key, pal, lamp, x) {
   b.pop(light);
   await b.wait(600);
   for (const [i, [a, y, ms]] of route.entries()) {
-    b.fx('tap');
+    b.fx('drip');
     await b.go(light, { x: a, y, turn: (i + 1) * 72 }, ms, 'ease-in-out');
   }
   light.remove();
@@ -9492,7 +9846,7 @@ async function play(root, { signal, home, finish }) {
     if (!i) await b.paper(hall(move.colors));
     const pal = b.put(move.pal, { x: 76, y: 18, w: 23, z: 6, fade: true, cls: 'moves-pal' });
     stageBeats(pal, 600 - i * 40);
-    b.fx('whoosh');
+    b.fx('steps');
     await b.go(pal, { x: 62, y: 23, w: 34, fade: false }, 900);
     await b.hop(pal, {}, 2, 500);
     await b.tell(move.cue, { from: move === STAMP ? momo : pal });
@@ -9543,17 +9897,17 @@ async function play(root, { signal, home, finish }) {
 
 return { play };
 })();
-const m41 = (() => {
+const m43 = (() => {
 // 처음 만나는 날: 이름을 묻고 확인한 다음, 두 아이가 차례로 좋아하는 동물을 골라 자기 친구로 삼습니다.
 // 마지막에는 아이들이 모모의 이름을 물어봅니다.
 const { h, topBar, some } = m1;
 const { word, PALS } = m4;
 const { state, save } = m2;
-const { createMomo } = m6;
-const { TINT, badge } = m10;
-const { askMomoName, meet, strangers } = m27;
-const { micButton } = m20;
-const { momoAsks, pics } = m26;
+const { createMomo } = m7;
+const { TINT, badge } = m11;
+const { askMomoName, meet, strangers } = m28;
+const { micButton } = m21;
+const { momoAsks, pics } = m27;
 
 async function play(root, { signal, home, next }) {
   const crew = h('div', { class: 'crew' });
@@ -9567,6 +9921,7 @@ async function play(root, { signal, home, next }) {
     h('div', { class: 'chat' }, momo.el, h('div', { class: 'says' }, bubble, ko)),
     tray, h('div', { class: 'dock-mic' }, mic.el)));
   const ui = { bar, momo, mic, bubble, ko, tray, signal, star: true };
+  const first = state.kids.some((k) => !k.pal);
   for (const [i, kid] of state.kids.entries()) {
     root.style.setProperty('--tint', TINT[i]);
     const other = state.kids[1 - i];
@@ -9582,17 +9937,17 @@ async function play(root, { signal, home, next }) {
     save();
   }
   root.style.setProperty('--tint', '#FF822D');
-  await askMomoName(ui);
+  if (first) await askMomoName(ui); // 이름만 다시 확인하는 날에는 바로 놀러 갑니다
   next();
 }
 
 return { play };
 })();
-const m42 = (() => {
+const m44 = (() => {
 // 비밀번호 화면: 온라인 주소를 처음 연 기기에서 한 번만 나옵니다. 비밀번호가 맞는지는 이 화면이 아니라 서버가 확인합니다.
 const { h, bump } = m1;
-const { MOMO_SVG } = m6;
-const { PIN, openDoor } = m13;
+const { MOMO_SVG } = m7;
+const { PIN, openDoor } = m14;
 
 const SAID = {
   wrong: '비밀번호가 달라요. 다시 넣어 주세요.',
@@ -9644,33 +9999,33 @@ const m0 = (() => {
 const { h, aborted, art, bump, confetti, wait, tapped, calm } = m1;
 const { state, save } = m2;
 const { context, unlock, say, preload, hush, fx } = m3;
-const { createMomo } = m6;
-const { openParent } = m7;
-const stickers = m15;
-const sayGame = m16;
-const talk = m26;
-const feed = m28;
-const pop = m29;
-const splash = m30;
-const day = m31;
-const race = m34;
-const hide = m35;
-const magic = m37;
-const make = m38;
-const shop = m39;
-const moves = m40;
-const pals = m41;
-const { strangers } = m27;
-const { badge, kids } = m10;
-const { book, doorFace, doorSet, rosette, scenery, ticket } = m36;
-const { askMic, missing } = m8;
-const { askCamera } = m25;
-const { auto, isGo, micButton, takeTurn } = m20;
+const { createMomo } = m7;
+const { openParent } = m8;
+const stickers = m16;
+const sayGame = m17;
+const talk = m27;
+const feed = m29;
+const pop = m30;
+const splash = m31;
+const day = m32;
+const race = m36;
+const hide = m37;
+const magic = m39;
+const make = m40;
+const shop = m41;
+const moves = m42;
+const pals = m43;
+const { strangers } = m28;
+const { badge, kids } = m11;
+const { book, doorFace, doorSet, rosette, scenery, ticket } = m38;
+const { askMic, missing } = m9;
+const { askCamera } = m26;
+const { auto, isGo, micButton, takeTurn } = m21;
 const { YESNO, sentence } = m4;
-const { startMusic } = m11;
-const { findHelper, needsPass } = m13;
-const { passScreen } = m42;
-const { keepFresh, madeOn, onComing, settled } = m12;
+const { playTheme, startMusic } = m12;
+const { findHelper, needsPass } = m14;
+const { passScreen } = m44;
+const { keepFresh, madeOn, onComing, settled } = m13;
 
 const stage = document.getElementById('stage');
 const wipe = document.getElementById('wipe');
@@ -9715,6 +10070,7 @@ async function go(name, from) {
   entering = '';
   place = name;
   since = Date.now();
+  playTheme(name);
   running?.abort();
   hush();
   const ac = new AbortController();
@@ -9769,7 +10125,7 @@ async function reward(name, room, signal) {
       await open;
     }
     hush();
-    fx('pop');
+    fx('bang');
     confetti(el, 24);
     gift.classList.add('open');
     gift.replaceChildren(art(w.art, '', w.ko));
@@ -9810,7 +10166,7 @@ async function home(root, { signal }) {
       if (root.dataset.leaving) return;
       if (show && show.list[show.at] !== name) show = null; // 직접 고르면 고른 놀이만
       root.dataset.leaving = '1';
-      fx('whoosh');
+      fx('door');
       el.classList.add('opened');
       const line = say(`play-${name}`, signal).catch(() => {});
       await Promise.all([line, wait(420, signal).catch(() => {})]);

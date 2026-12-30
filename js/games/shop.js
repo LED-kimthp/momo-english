@@ -71,7 +71,7 @@ const appear = (b, art, x, y, w, z = 4, cls = '') => b.put(art, { x, y, w, z, cl
 async function trick(b, item, guest, toy) {
   if (item === 'bus') {
     await b.go(toy, { x: 77, y: 35, turn: 24 }, 750);
-    for (const turn of [-24, 20, 0]) { b.fx('boing'); await b.go(toy, { turn, y: 41 }, 850); }
+    for (const turn of [-24, 20, 0]) { b.fx('honk'); await b.go(toy, { turn, y: 41 }, 850); }
     await Promise.all([b.hop(guest, { x: 76, y: 27 }, 2, 880), b.go(toy, { x: 76, y: 54, turn: 12 }, 970)]);
     b.fx('tap'); b.spark(toy, 10);
   } else if (item === 'umbrella') {
@@ -79,7 +79,7 @@ async function trick(b, item, guest, toy) {
     await b.go(toy, { x: 72, y: 34, turn: 173, w: 26 }, 700);
     await Promise.all([b.go(guest, { y: 21, w: 23 }, 850), b.go(water, { w: 52 }, 850)]);
     for (const x of [60, 82, 73]) {
-      b.spark(water, 7); b.fx('pop');
+      b.spark(water, 7); b.fx('splash');
       await Promise.all([b.go(guest, { x }, 700), b.go(toy, { x, turn: x === 60 ? 161 : 180 }, 700)]);
     }
   } else {
@@ -117,7 +117,7 @@ export async function play(root, { signal, home, finish }) {
   b.pop(sign);
   await b.tell('shop-door');
   await b.speak(order, { by: 0, to: clerk, chances: 1 });
-  b.fx('whoosh');
+  b.fx('door');
   await Promise.all([b.go(door, { y: 58, w: 46 }, 940), b.go(sign, { x: 28, y: 60, w: 11 }, 940)]);
   b.pop(clerk);
   const coin = appear(b, 'coin', 16, 19, 13, 8, 'shop-offer');
@@ -126,7 +126,7 @@ export async function play(root, { signal, home, finish }) {
   await handoff(1, clerk);
   payHand.remove();
   coin.classList.remove('shop-offer');
-  b.fx('whoosh');
+  b.fx('coin');
   await b.go(coin, { x: 44, y: 37, turn: 440, w: 8 }, 1320);
   await b.go(coin, { x: 47, y: 35, size: .15, fade: true }, 650);
   coin.remove(); b.pop(till);
@@ -210,7 +210,7 @@ export async function play(root, { signal, home, finish }) {
   await pass(b, sack, 69, 37, 21, 1490);
   sack.remove();
   const halves = [appear(b, half, 67, 40, 12, 8), appear(b, half, 73, 40, 12, 8)];
-  b.fx('pop');
+  b.fx('crunch');
   await Promise.all([pass(b, halves[0], 28, 25, 19, 1400), b.go(halves[1], { y: 49, turn: 180 }, 1400)]);
   await b.voice(voices[0], 'mouse', rabbit, 'here-you-are');
   voices.length = 0;

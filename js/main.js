@@ -24,7 +24,7 @@ import { askMic, missing } from './speech.js';
 import { askCamera } from './eyes.js';
 import { auto, isGo, micButton, takeTurn } from './turn.js';
 import { YESNO, sentence } from './content.js';
-import { startMusic } from './music.js';
+import { playTheme, startMusic } from './music.js';
 import { findHelper, needsPass } from './helper.js';
 import { passScreen } from './door.js';
 import { keepFresh, madeOn, onComing, settled } from './fresh.js';
@@ -72,6 +72,7 @@ async function go(name, from) {
   entering = '';
   place = name;
   since = Date.now();
+  playTheme(name);
   running?.abort();
   hush();
   const ac = new AbortController();
@@ -126,7 +127,7 @@ async function reward(name, room, signal) {
       await open;
     }
     hush();
-    fx('pop');
+    fx('bang');
     confetti(el, 24);
     gift.classList.add('open');
     gift.replaceChildren(art(w.art, '', w.ko));
@@ -167,7 +168,7 @@ async function home(root, { signal }) {
       if (root.dataset.leaving) return;
       if (show && show.list[show.at] !== name) show = null; // 직접 고르면 고른 놀이만
       root.dataset.leaving = '1';
-      fx('whoosh');
+      fx('door');
       el.classList.add('opened');
       const line = say(`play-${name}`, signal).catch(() => {});
       await Promise.all([line, wait(420, signal).catch(() => {})]);

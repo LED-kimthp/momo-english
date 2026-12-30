@@ -60,7 +60,8 @@ export function micButton() {
         : s === 'ready' && !auto() ? (none ? '말하고 눌러요' : '누르고 말해요') : '';
       btn.setAttribute('aria-label', none ? '말했어요' : '마이크');
     },
-    level(v) { el.style.setProperty('--v', v.toFixed(2)); if (v > 0.3) el.classList.add('heard'); },
+    peak: 0, watch: new Set(), // 이번에 말한 목소리의 크기, 크기를 함께 볼 무대
+    level(v) { el.style.setProperty('--v', v.toFixed(2)); if (v > 0.3) el.classList.add('heard'); m.peak = Math.max(m.peak, v); m.watch.forEach((f) => f(v)); },
     heard() { el.classList.add('heard'); bump(who.childElementCount ? who : icon, 'hop'); }, // 아이 목소리가 들어올 때마다 폴짝
     cue(id) { if (AGAIN.test(id)) el.classList.add('again'); },
   };

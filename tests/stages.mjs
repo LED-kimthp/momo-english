@@ -12,7 +12,7 @@ const TV = [1280, 720], PHONE = [390, 844], WIDE = [844, 390];
 const CASES = Object.entries(PLAY).flatMap(([id, line]) => [[id, line, TV, 'good'], [id, line, PHONE, 'quiet'], [id, line, WIDE, 'none']]).filter(([id, , size]) => id.startsWith(match) && (id !== 'splash' || size === TV)); // 놀이 하나를 통째로 보는 것은 큰 화면에서만 (다른 화면은 session.mjs)
 
 function pretend(how) {
-  localStorage.setItem('momo-english-1', JSON.stringify({ metName: true, kids: [{ name: '하나', pal: 'rabbit', level: 'grow', met: true, words: {} }, { name: '두리', pal: 'lion', level: 'grow', met: true, words: {} }], set: { auto: true, music: false } }));
+  localStorage.setItem('momo-english-1', JSON.stringify({ metName: true, kids: [{ name: '하나', pal: 'rabbit', level: 'grow', met: true, sure: true, seen: 2, words: {} }, { name: '두리', pal: 'lion', level: 'grow', met: true, sure: true, seen: 2, words: {} }], set: { auto: true, music: false } }));
   globalThis.__errors = [];
   addEventListener('error', (e) => __errors.push(e.message));
   addEventListener('unhandledrejection', (e) => __errors.push(`${e.reason?.message || e.reason}`));

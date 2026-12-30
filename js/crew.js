@@ -23,6 +23,7 @@ export function createCrew(root, signal, first = 0) {
   root.append(card);
   const who = (n) => (n + first) % 2;
   let now = [];
+  const called = new Set(); // 이름은 놀이마다 처음 한 번만 부르고, 그다음에는 모모 목소리로 동물 친구를 부릅니다
   const mark = (list) => { // 지금 말할 아이: 위쪽 얼굴, 화면 테두리 색, 마이크를 든 친구
     now = list;
     small.forEach((b, i) => b.classList.toggle('on', list.includes(i)));
@@ -36,7 +37,7 @@ export function createCrew(root, signal, first = 0) {
     bump(card, 'card-in');
     fx('whoosh');
     try {
-      if (kid && await callKid(kid, signal)) ids = ids.slice(1); // 이름을 알면 동물 대신 이름을 부릅니다
+      if (kid && !called.has(kid)) { called.add(kid); if (await callKid(kid, signal)) ids = ids.slice(1); }
       await say(ids, signal);
     } finally { card.hidden = true; }
   };

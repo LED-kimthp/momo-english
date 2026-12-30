@@ -87,7 +87,7 @@ async function tumble(b, spot, pal, base, cover, other, seat) {
   if (spot.id === 'hide-bed') {
     const board = place(b, 'carrot', [64, 28, 29], 'hide-carrot', 6);
     move(b, cover, { y: 54, turn: 23 }, 800);
-    b.fx('whoosh');
+    b.fx('door');
     move(b, board, { x: 78, y: 20, turn: -12 }, 1080);
     await b.go(pal, { x: 78, y: 35, turn: 18, w: 28 }, 1080);
     move(b, board, { x: 45, y: 12, turn: 18 }, 1500);
@@ -97,7 +97,7 @@ async function tumble(b, spot, pal, base, cover, other, seat) {
     await b.go(pal, land, 1300);
   } else if (spot.id === 'hide-box') {
     for (const [x, y, turn] of [[74, 43, 17], [63, 24, -13], [44, 39, -19], [32, 17, 10]]) {
-      b.fx('boing');
+      b.fx('knock');
       move(b, base, { x, y, turn }, 870, 'ease-in-out');
       move(b, cover, { x: x - 9, y: y + 23, turn: turn - 28, w: 29 }, 870);
       await b.go(pal, { x: x + 1, y: y + 14, turn, w: 25 }, 870, 'ease-in-out');
@@ -110,7 +110,7 @@ async function tumble(b, spot, pal, base, cover, other, seat) {
   } else if (spot.id === 'hide-curtain') {
     const cord = place(b, shape(22, 122, cut('M8 2H13V96L20 115Q11 123 2 115L8 96z', '#FFD280', 2)), [70, 35, 7], 'hide-cord', 4);
     for (const [x, turn] of [[76, 23], [55, -33], [72, 16], [60, -12]]) {
-      b.fx('whoosh');
+      b.fx('zip');
       move(b, cord, { x, turn: turn * -.5 }, 810, 'ease-in-out');
       await b.go(pal, { x, y: 35, turn, w: 26 }, 810, 'ease-in-out');
     }
@@ -146,7 +146,7 @@ export async function play(root, { signal, home, finish }) {
   await b.go(house, { size: 1.15, fade: true }, 720);
   const guests = route.map((spot, i) => place(b, spot.pal, [seats[i], 7, 17], 'hide-guest', 5));
   await Promise.all(guests.map((pal, i) => b.hop(pal, { x: 32 + 18 * i, y: 23 }, i + 1, 650)));
-  b.fx('whoosh');
+  b.fx('up');
   await Promise.all(guests.map((pal, i) => b.go(pal, { x: 15 + i * 35, y: 44, turn: 30 - i * 30, fade: true, w: 9 }, 720)));
   b.clear(...mats);
 
@@ -165,7 +165,7 @@ export async function play(root, { signal, home, finish }) {
       await b.go(clue, { y: 17, w: 17, turn: -16 }, 750);
     } else {
       b.shake(cover);
-      b.fx('tap');
+      b.fx('steps');
       await b.go(clue, { x: spot.clueAt[0] + 5, turn: -16 }, 870);
     }
     await b.tell(spot.hint);
@@ -208,7 +208,7 @@ export async function play(root, { signal, home, finish }) {
     eyes?.video.remove();
   }
   await speak('ask-hide', socks[1], turn++);
-  b.fx('boing');
+  b.fx('spring');
   await Promise.all(socks.map((s, i) => b.hop(s, { x: 24 + 58 * i, y: 12 }, 3, 750)));
   await b.star();
   if (b.duo) await b.crew.both();
