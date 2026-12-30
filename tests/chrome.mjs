@@ -40,7 +40,15 @@ export async function openChrome(flags = []) {
       await send('Page.enable', {}, s);
       if (before) await send('Page.addScriptToEvaluateOnNewDocument', { source: before }, s);
       return {
-        goto: (url) => send('Page.navigate', { url }, s),
+        async goto(url) { // 컴퓨터가 바쁘면 처음 여는 데 실패할 때가 있어 몇 번 더 열어 봅니다
+          for (let i = 0; ; i++) {
+            const { errorText } = await send('Page.navigate', { url }, s);
+            if (!errorText) return;
+            if (i === 4) throw new Error(`${url} 을 열지 못했어요: ${errorText}`);
+            console.log(`  다시 엽니다 (${errorText})`);
+            await wait(500 * (i + 1));
+          }
+        },
         async ask(expression) {
           const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true }, s);
           if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
