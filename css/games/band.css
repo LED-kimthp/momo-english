@@ -1,1 +1,181 @@
-/* band */
+/* 복숭아빛 하늘 아래, 종이로 오린 작은 야외 음악당 */
+.band-stage {
+  --band-ink: #532c56;
+  --band-rose: #ba3e67;
+  --band-gold: #ffe2a0;
+  --band-floor: clamp(48px, 13%, 132px);
+  overflow: hidden;
+}
+.band-stage .b-box { inset: 26% 15% 2% 19%; }
+
+.band-drape {
+  position: absolute;
+  z-index: 2;
+  inset: -6% auto 13% 0;
+  width: 52%;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, #9b315e 0 4%, #ce4b79 9%, #ec7494 14%, #af3767 20%);
+  clip-path: polygon(0 0, 100% 0, 100% 94%, 91% 98%, 81% 96%, 72% 100%, 62% 96%, 51% 99%, 38% 96%, 25% 100%, 13% 96%, 0 99%);
+  transform-origin: top left;
+  transition: transform .9s cubic-bezier(.45,.05,.34,1);
+}
+.band-drape::before {
+  position: absolute;
+  inset: 4px 2% 4%;
+  content: "";
+  border-bottom: clamp(5px, 1vw, 15px) solid #ffc86d;
+  border-right: clamp(3px, .5vw, 8px) solid #edaa63;
+}
+.band-drape-1 { inset-inline: auto 0; transform-origin: top right; scale: -1 1; }
+.band-open .band-drape { transform: scaleX(.125) skewY(-5deg); }
+
+.band-string {
+  position: absolute;
+  z-index: 2;
+  inset: 12% 4% auto;
+  height: 10%;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.band-string::before {
+  position: absolute;
+  content: "";
+  inset: -57% 0 12%;
+  border-bottom: clamp(2px, .3vw, 5px) solid #764951;
+  border-radius: 0 0 50% 50%;
+}
+.band-string i {
+  position: relative;
+  width: clamp(11px, 2.1vmin, 29px);
+  aspect-ratio: .86;
+  translate: 0 var(--band-drop, 0);
+  border: 2px solid #925361;
+  border-radius: 50% 50% 55% 55%;
+  background: var(--band-light);
+  box-shadow: inset 3px 2px #fff9deaa, 0 4px #532c562a;
+  transition: scale .16s, filter .17s, box-shadow .22s;
+}
+.band-string i::before { position: absolute; content: ""; inset: -5px 22% auto; height: 5px; border-radius: 2px; background: #805363; }
+.band-string i:nth-of-type(6n + 1) { --band-drop: -7px; }
+.band-string i:nth-of-type(12n + 1) { --band-drop: -22px; }
+.band-string .band-active { scale: 1.32; filter: brightness(1.28); box-shadow: 0 0 1.15em .25em #fff8bb; }
+
+.band-keyboard {
+  position: absolute;
+  z-index: 4;
+  inset: auto 23% calc(var(--band-floor) * .88);
+  height: clamp(20px, 5.2%, 62px);
+  display: flex;
+  padding-inline: 3px;
+  border: 3px solid #76436d;
+  border-radius: 9px;
+  background: #76436d;
+  box-shadow: 0 5px #512b53, 0 9px 12px #4a2b4655;
+  pointer-events: none;
+}
+.band-keyboard i {
+  position: relative;
+  flex: 1;
+  margin: 0 1px 2px;
+  border-radius: 0 0 5px 5px;
+  background: linear-gradient(#fff9e9 72%, #efc69e 73%);
+  transition: translate .12s, background .15s;
+}
+.band-keyboard i:is(:nth-child(2), :nth-child(4), :nth-child(7), :nth-child(9), :nth-child(11))::before {
+  position: absolute;
+  content: "";
+  inset: 0 -33% 39% 66%;
+  z-index: 1;
+  border-radius: 0 0 3px 3px;
+  background: #67466f;
+  box-shadow: inset 0 -3px #452645;
+}
+.band-keyboard .band-active { translate: 0 3px; background: var(--band-key); box-shadow: 0 0 12px var(--band-key); }
+.band-crowd { position: absolute; z-index: 3; bottom: 0; width: 100%; height: calc(var(--band-floor) * .97); pointer-events: none; }
+.band-crowd svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.band-hands { opacity: 0; transform-box: fill-box; }
+.band-applause .band-hands {
+  opacity: 1;
+  animation: band-clap .35s var(--band-delay) ease-in-out infinite alternate;
+}
+@keyframes band-clap { 60% { transform: translateY(-9px) scaleX(.62); } 100% { transform: translateY(-12px) scaleX(.36); } }
+
+.band-player .fig { position: relative; }
+.band-listener { min-width: 64px; }
+.band-baton { min-width: 64px; transform-origin: bottom left; }
+.band-mouth {
+  position: absolute;
+  width: 17%;
+  height: 13%;
+  translate: -50% -50%;
+  border-radius: 39% 42% 50% 49%;
+  background: radial-gradient(ellipse at 55% 100%, #f18891 0 29%, #5e294f 32%);
+  opacity: 0;
+  scale: .85 .12;
+}
+.band-hit .band-mouth { animation: band-sing .25s ease-out; }
+.band-player.band-hit .fig { animation: band-beat .28s cubic-bezier(.18,.77,.47,1); }
+.band-fly { position: absolute; inset: 0; pointer-events: none; }
+.band-flying-note {
+  position: absolute;
+  top: -7%;
+  left: 34%;
+  width: 37%;
+  filter: drop-shadow(1px 2px 2px #522b5150);
+  animation: band-note .73s ease-out both;
+}
+.band-flying-note svg { display: block; width: 100%; }
+.band-listen-hit .fig { filter: drop-shadow(0 0 9px #fff3a0); }
+.band-listen-hit::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+  inset: -9%;
+  border: 3px solid #fff3a0;
+  border-radius: 50%;
+  opacity: calc(.4 + .6 * var(--band-voice, 0));
+  scale: calc(1 + .24 * var(--band-voice, 0));
+  animation: band-heard .52s ease-out both;
+}
+.band-hiccup .fig { animation: band-surprise .54s ease-out both; }
+.band-conduct { animation: band-wand .29s ease-out; }
+.band-rattle { animation: band-surprise .42s ease-out; }
+.band-freeze .band-player .fig { filter: drop-shadow(0 0 5px #e9ffff) saturate(.54); }
+.band-stage .pick-row { min-height: 64px; }
+.band-choice-icon { flex: none; width: 1.5em; height: 1.5em; }
+.band-choice-icon svg { display: block; width: 100%; height: 100%; }
+.band-stage .order.two { max-width: calc(100vw - 96px); }
+@keyframes band-sing { 14%, 57% { opacity: 1; scale: 1 1; } }
+@keyframes band-beat { 32% { transform: translateY(var(--band-bounce)) scale(.96, 1.08); } 72% { transform: scale(1.08, .94); } }
+@keyframes band-note { from { opacity: .9; transform: scale(.55); } 23% { opacity: 1; } to { opacity: 0; transform: translate(var(--band-side), -118%) rotate(16deg) scale(1.26); } }
+@keyframes band-heard { to { opacity: 0; scale: 1.45; } }
+@keyframes band-surprise { 28% { transform: translateY(-16%) rotate(-17deg); } 65% { transform: rotate(12deg) scale(1.14, .86); } }
+@keyframes band-wand { 32% { transform: rotate(-28deg); } 69% { transform: rotate(13deg); } }
+
+@media (orientation: portrait) {
+  .band-stage { --band-floor: clamp(105px, 19%, 185px); }
+  .band-stage .b-box { inset: 31% 3% 19%; }
+  .band-drape { bottom: 21%; }
+  .band-string { inset: 21% 6% auto; height: 6%; }
+  .band-keyboard { inset-inline: 19%; }
+  .band-crowd { height: min(12%, 85px); bottom: 4%; }
+  .band-crowd svg { width: 143%; left: -21.5%; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .band-stage .b-box { inset: 29% 16% 0 19%; }
+  .band-string { top: 10%; }
+  .band-keyboard { inset-inline: 27%; }
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  .band-stage .pick-row { padding-block: 0; }
+  .band-choice-icon { width: 1.35em; height: 1.35em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .band-stage .band-drape, .band-stage .band-string i, .band-stage .band-keyboard i { transition: none; }
+  .band-stage .band-hit .fig, .band-stage .band-hiccup .fig, .band-stage .band-conduct, .band-stage .band-rattle, .band-applause .band-hands { animation: none; }
+  .band-stage .band-flying-note { animation-name: band-note-calm; }
+  .band-stage .band-listen-hit::after { animation-name: band-note-calm; }
+  @keyframes band-note-calm { 80% { opacity: .86; } to { opacity: 0; } }
+}
