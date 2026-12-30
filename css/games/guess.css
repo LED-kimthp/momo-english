@@ -211,3 +211,5 @@
   .guess-crash .guess-rip, .guess-crash .guess-rail, .guess-crash .guess-sill { visibility: hidden; }
   .guess-rain i { top: calc((var(--guess-drop-x) + 15%) / 1.2); }
 }
+/* 가장자리 종이 테두리가 화면 옆으로 비치지 않게 */
+.room.guess .back { inset: 0 -12px; }

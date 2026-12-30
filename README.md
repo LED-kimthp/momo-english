@@ -43,6 +43,14 @@ curl -fsSL https://github.com/LED-kimthp/momo-english/archive/refs/heads/main.ta
 | **괴물 친구** | 눈, 입, 귀, 팔을 말로 골라 붙입니다. 다 만들면 괴물이 아이가 고를 때 낸 목소리로 말합니다. |
 | **가게 놀이** | 손님이 되고 주인이 되어 "Here you are!", "Thank you!"를 주고받습니다. |
 | **흔들흔들** | 손뼉 치기, 코 만지기, 한 바퀴 돌기를 말로 시키고 같이 몸을 움직입니다. |
+| **말하면 뿅** | 살아 있는 선물 상자에게 무엇이든 말하면 그것이 튀어나옵니다. 나온 것끼리 만나면 냠냠 먹거나 올라타고, "Turn into a frog!" 하면 모두 개구리가 됩니다. |
+| **소리 악단** | 아이가 낸 소리로 동물 악단이 "반짝반짝 작은 별" 같은 노래를 연주합니다. 말로 빠르게, 느리게, 멈추게 지휘합니다. |
+| **쉿! 사자** | 자는 사자 곁을 지나갑니다. 소곤거리면 살금살금 걷고, 크게 말하면 사자가 깨서 우당탕 굴러갑니다. |
+| **그림자 극장** | 그림자가 누구인지 말하면 막에서 튀어나옵니다. 틀린 친구도 나와서 객석에 앉습니다. |
+
+**뜻밖의 손님:** 이야기 놀이 도중에 커다란 사자가 길을 막거나 하늘에서 상자가 떨어집니다. 누가 올지는 할 때마다 다르고, 문장을 말해야 움직입니다.
+
+**소리와 음악:** 놀이마다 음악이 다르고(아홉 곡), 터지고 구르고 뛰는 소리가 움직임에 맞춰 납니다. 모두 기기 안에서 그때그때 만듭니다.
 
 **묻는 말과 따라 할 말:** 모모가 물을 때는 노란 종이와 물음표, 따라 말할 때는 하늘색 종이와 앵무새가 나오고 소리도 다릅니다.
 
@@ -103,8 +111,10 @@ https://led-kimthp.github.io/momo-english/ 를 열면 키도 비밀번호도 없
 | 파일 | 내용 |
 |---|---|
 | `js/content.js` | 낱말, 문장, 질문, 모모의 말 전부 |
-| `js/games/`, `css/games/` | 놀이 열두 가지 |
-| `js/board.js`, `js/plays.js`, `css/board.css` | 이야기 놀이 일곱 가지가 함께 쓰는 무대와 문장 |
+| `js/games/`, `css/games/` | 놀이 열여섯 가지 |
+| `js/board.js`, `js/plays.js`, `css/board.css` | 이야기 놀이 열한 가지가 함께 쓰는 무대와 문장 |
+| `js/guest.js` | 이야기 놀이에 끼어드는 뜻밖의 손님 |
+| `js/sounds.js`, `js/band.js` | 효과음 쉰 가지, 아이 목소리로 연주하기 |
 | `js/encore.js`, `js/gadgets/`, `css/gadgets.css` | 같은 문장을 다시 말하는 무대 열 가지 |
 | `js/eyes.js` | 카메라로 손과 움직임 보기 (기기 안에서만) |
 | `js/speech.js`, `js/match.js` | 마이크, 말 알아듣기 |
@@ -113,12 +123,12 @@ https://led-kimthp.github.io/momo-english/ 를 열면 키도 비밀번호도 없
 | `js/door.js`, `server/` | 온라인 비밀번호 화면, Supabase에 올리는 연결 |
 | `js/line.js` | 문장의 낱말에 불 켜기 |
 | `js/claude.js`, `js/helper.js`, `tools/helper.mjs`, `tools/key.ps1`, `tools/mac.sh` | Claude 도움 (골라서 쓰는 기능) |
-| `js/music.js` | 배경 피아노 곡 (악보가 글자로 적혀 있습니다) |
+| `js/music.js` | 배경 음악 아홉 곡 (악보가 글자로 적혀 있습니다) |
 | `js/momo.js`, `js/paper.js`, `js/scenery.js`, `css/style.css` | 모모와 종이 극장 배경, 화면 |
 | `tools/voice.py` | 영어 음성 만들기 |
 | `tools/build.mjs` | 한 파일 앱과 오프라인 목록 만들기 |
 
-고친 뒤에는 `npm run build`와 `npm test`를 실행합니다. `npm run session`은 크롬으로 두 아이가 노는 상황 28가지를 3분쯤 돌려 봅니다. 무대는 `node tests/stages.mjs`로 실제 속도로, 이야기 놀이는 `node tests/plays.mjs <스크린샷 폴더> [놀이 이름]`으로 봅니다. 비밀번호 화면은 `node tests/door.mjs`로 봅니다(진짜 인터넷에는 나가지 않습니다). 손으로 노는 화면을 더 자세히 보는 점검은 `node tests/smoke.mjs`입니다(Playwright 필요).
+고친 뒤에는 `npm run build`와 `npm test`를 실행합니다. `npm run session`은 크롬으로 두 아이가 노는 상황 31가지를 3분쯤 돌려 봅니다. 무대는 `node tests/stages.mjs`로 실제 속도로, 이야기 놀이는 `node tests/plays.mjs <스크린샷 폴더> [놀이 이름]`으로 봅니다. 비밀번호 화면은 `node tests/door.mjs`로 봅니다(진짜 인터넷에는 나가지 않습니다). 손으로 노는 화면을 더 자세히 보는 점검은 `node tests/smoke.mjs`입니다(Playwright 필요).
 
 ## 쓴 재료
 

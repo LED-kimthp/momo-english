@@ -1469,7 +1469,190 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
 .guest-dark.off { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .guest-rain i { animation: none; display: none; } }
 
-/* band */
+/* 복숭아빛 하늘 아래, 종이로 오린 작은 야외 음악당 */
+.band-stage {
+  --band-ink: #532c56;
+  --band-rose: #ba3e67;
+  --band-gold: #ffe2a0;
+  --band-floor: clamp(48px, 13%, 132px);
+  overflow: hidden;
+}
+.band-stage .b-box { inset: 26% 15% 2% 19%; }
+
+.band-drape {
+  position: absolute;
+  z-index: 2;
+  inset: -6% auto 13% 0;
+  width: 52%;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, #9b315e 0 4%, #ce4b79 9%, #ec7494 14%, #af3767 20%);
+  clip-path: polygon(0 0, 100% 0, 100% 94%, 91% 98%, 81% 96%, 72% 100%, 62% 96%, 51% 99%, 38% 96%, 25% 100%, 13% 96%, 0 99%);
+  transform-origin: top left;
+  transition: transform .9s cubic-bezier(.45,.05,.34,1);
+}
+.band-drape::before {
+  position: absolute;
+  inset: 4px 2% 4%;
+  content: "";
+  border-bottom: clamp(5px, 1vw, 15px) solid #ffc86d;
+  border-right: clamp(3px, .5vw, 8px) solid #edaa63;
+}
+.band-drape-1 { inset-inline: auto 0; transform-origin: top right; scale: -1 1; }
+.band-open .band-drape { transform: scaleX(.125) skewY(-5deg); }
+
+.band-string {
+  position: absolute;
+  z-index: 2;
+  inset: 12% 4% auto;
+  height: 10%;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.band-string::before {
+  position: absolute;
+  content: "";
+  inset: -57% 0 12%;
+  border-bottom: clamp(2px, .3vw, 5px) solid #764951;
+  border-radius: 0 0 50% 50%;
+}
+.band-string i {
+  position: relative;
+  width: clamp(11px, 2.1vmin, 29px);
+  aspect-ratio: .86;
+  translate: 0 var(--band-drop, 0);
+  border: 2px solid #925361;
+  border-radius: 50% 50% 55% 55%;
+  background: var(--band-light);
+  box-shadow: inset 3px 2px #fff9deaa, 0 4px #532c562a;
+  transition: scale .16s, filter .17s, box-shadow .22s;
+}
+.band-string i::before { position: absolute; content: ""; inset: -5px 22% auto; height: 5px; border-radius: 2px; background: #805363; }
+.band-string i:nth-of-type(6n + 1) { --band-drop: -7px; }
+.band-string i:nth-of-type(12n + 1) { --band-drop: -22px; }
+.band-string .band-active { scale: 1.32; filter: brightness(1.28); box-shadow: 0 0 1.15em .25em #fff8bb; }
+
+.band-keyboard {
+  position: absolute;
+  z-index: 4;
+  inset: auto 23% calc(var(--band-floor) * .88);
+  height: clamp(20px, 5.2%, 62px);
+  display: flex;
+  padding-inline: 3px;
+  border: 3px solid #76436d;
+  border-radius: 9px;
+  background: #76436d;
+  box-shadow: 0 5px #512b53, 0 9px 12px #4a2b4655;
+  pointer-events: none;
+}
+.band-keyboard i {
+  position: relative;
+  flex: 1;
+  margin: 0 1px 2px;
+  border-radius: 0 0 5px 5px;
+  background: linear-gradient(#fff9e9 72%, #efc69e 73%);
+  transition: translate .12s, background .15s;
+}
+.band-keyboard i:is(:nth-child(2), :nth-child(4), :nth-child(7), :nth-child(9), :nth-child(11))::before {
+  position: absolute;
+  content: "";
+  inset: 0 -33% 39% 66%;
+  z-index: 1;
+  border-radius: 0 0 3px 3px;
+  background: #67466f;
+  box-shadow: inset 0 -3px #452645;
+}
+.band-keyboard .band-active { translate: 0 3px; background: var(--band-key); box-shadow: 0 0 12px var(--band-key); }
+.band-crowd { position: absolute; z-index: 3; bottom: 0; width: 100%; height: calc(var(--band-floor) * .97); pointer-events: none; }
+.band-crowd svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.band-hands { opacity: 0; transform-box: fill-box; }
+.band-applause .band-hands {
+  opacity: 1;
+  animation: band-clap .35s var(--band-delay) ease-in-out infinite alternate;
+}
+@keyframes band-clap { 60% { transform: translateY(-9px) scaleX(.62); } 100% { transform: translateY(-12px) scaleX(.36); } }
+
+.band-player .fig { position: relative; }
+.band-listener { min-width: 64px; }
+.band-baton { min-width: 64px; transform-origin: bottom left; }
+.band-mouth {
+  position: absolute;
+  width: 17%;
+  height: 13%;
+  translate: -50% -50%;
+  border-radius: 39% 42% 50% 49%;
+  background: radial-gradient(ellipse at 55% 100%, #f18891 0 29%, #5e294f 32%);
+  opacity: 0;
+  scale: .85 .12;
+}
+.band-hit .band-mouth { animation: band-sing .25s ease-out; }
+.band-player.band-hit .fig { animation: band-beat .28s cubic-bezier(.18,.77,.47,1); }
+.band-fly { position: absolute; inset: 0; pointer-events: none; }
+.band-flying-note {
+  position: absolute;
+  top: -7%;
+  left: 34%;
+  width: 37%;
+  filter: drop-shadow(1px 2px 2px #522b5150);
+  animation: band-note .73s ease-out both;
+}
+.band-flying-note svg { display: block; width: 100%; }
+.band-listen-hit .fig { filter: drop-shadow(0 0 9px #fff3a0); }
+.band-listen-hit::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+  inset: -9%;
+  border: 3px solid #fff3a0;
+  border-radius: 50%;
+  opacity: calc(.4 + .6 * var(--band-voice, 0));
+  scale: calc(1 + .24 * var(--band-voice, 0));
+  animation: band-heard .52s ease-out both;
+}
+.band-hiccup .fig { animation: band-surprise .54s ease-out both; }
+.band-conduct { animation: band-wand .29s ease-out; }
+.band-rattle { animation: band-surprise .42s ease-out; }
+.band-freeze .band-player .fig { filter: drop-shadow(0 0 5px #e9ffff) saturate(.54); }
+.band-stage .pick-row { min-height: 64px; }
+.band-choice-icon { flex: none; width: 1.5em; height: 1.5em; }
+.band-choice-icon svg { display: block; width: 100%; height: 100%; }
+.band-stage .order.two { max-width: calc(100vw - 96px); }
+@keyframes band-sing { 14%, 57% { opacity: 1; scale: 1 1; } }
+@keyframes band-beat { 32% { transform: translateY(var(--band-bounce)) scale(.96, 1.08); } 72% { transform: scale(1.08, .94); } }
+@keyframes band-note { from { opacity: .9; transform: scale(.55); } 23% { opacity: 1; } to { opacity: 0; transform: translate(var(--band-side), -118%) rotate(16deg) scale(1.26); } }
+@keyframes band-heard { to { opacity: 0; scale: 1.45; } }
+@keyframes band-surprise { 28% { transform: translateY(-16%) rotate(-17deg); } 65% { transform: rotate(12deg) scale(1.14, .86); } }
+@keyframes band-wand { 32% { transform: rotate(-28deg); } 69% { transform: rotate(13deg); } }
+
+@media (orientation: portrait) {
+  .band-stage { --band-floor: clamp(105px, 19%, 185px); }
+  .band-stage .b-box { inset: 31% 3% 19%; }
+  .band-drape { bottom: 21%; }
+  .band-string { inset: 21% 6% auto; height: 6%; }
+  .band-keyboard { inset-inline: 19%; }
+  .band-crowd { height: min(12%, 85px); bottom: 4%; }
+  .band-crowd svg { width: 143%; left: -21.5%; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .band-stage .b-box { inset: 29% 16% 0 19%; }
+  .band-string { top: 10%; }
+  .band-keyboard { inset-inline: 27%; }
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  .band-stage .pick-row { padding-block: 0; }
+  .band-choice-icon { width: 1.35em; height: 1.35em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .band-stage .band-drape, .band-stage .band-string i, .band-stage .band-keyboard i { transition: none; }
+  .band-stage .band-hit .fig, .band-stage .band-hiccup .fig, .band-stage .band-conduct, .band-stage .band-rattle, .band-applause .band-hands { animation: none; }
+  .band-stage .band-flying-note { animation-name: band-note-calm; }
+  .band-stage .band-listen-hit::after { animation-name: band-note-calm; }
+  @keyframes band-note-calm { 80% { opacity: .86; } to { opacity: 0; } }
+}
+@media (orientation: landscape) and (min-height: 481px) { .band-stage .b-box { --k: 1.66; } }
+/* 가장자리 종이 테두리가 화면 옆으로 비치지 않게 */
+.room.band .back { inset: 0 -12px; }
 
 /* 하루 놀이의 종이 무대 */
 .room.day .day-wall {
@@ -1596,7 +1779,221 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   .room.day .momo.day-listener.hears::before { animation: none; }
 }
 
-/* guess */
+/* 그림자 극장. 등불, 얇은 종이 막, 낮은 객석이 앞뒤로 겹칩니다. */
+.guess-theater .top { color: #fff4dc; }
+.guess-theater .b-box { --k: 1; }
+.guess-theater .scene.tank .order.two { max-width: min(82%, 940px); pointer-events: auto; }
+.guess-theater .picks { min-width: 0; }
+.guess-theater .pick-row {
+  min-height: 64px; min-width: 64px; white-space: normal; line-height: 1.1;
+  font-size: clamp(18px, calc(var(--u) * 2.8), 52px); cursor: pointer;
+}
+.guess-theater .pick-row > .art { flex: none; }
+.guess-theater .pick-row.lit { background: #ffe280; }
+.guess-theater .order:has(.cue.echo) { background: #edfaff; }
+.guess-theater .order.two { background: #fff5c9; }
+
+.guess-frame {
+  position: absolute; z-index: 3; left: 50%; bottom: calc(14% + 11cqmin);
+  width: min(87cqw, 115cqmin); height: min(52cqh, 71cqmin);
+  translate: -50% 0; isolation: isolate; pointer-events: none;
+  --guess-edge: #ffba72; --guess-rail: #a74e58;
+}
+.guess-recess, .guess-sheet, .guess-rip {
+  position: absolute; inset: 0; border-radius: 8% 7% 5% 4% / 12% 11% 7% 6%;
+}
+.guess-recess {
+  background: radial-gradient(ellipse at 50% 85%, #816095 0, #543962 52%, #372445 100%);
+  border: max(4px, 1cqmin) solid #b56364;
+  box-shadow: 0 1.5cqmin 0 #48304e, 0 2.8cqmin 3cqmin #1d18357a, inset 0 0 1.6cqmin #20172c;
+}
+.guess-sheet, .guess-rip {
+  background: repeating-linear-gradient(96deg, #fff8d138 0 1px, transparent 1px 5px),
+    linear-gradient(113deg, #ffc263, #fff0ab 45%, #ffe092 72%, #efac59);
+}
+.guess-sheet {
+  overflow: hidden; transform-origin: 50% 0;
+  box-shadow: inset 0 0 0 .65cqmin #fff5c6d0, inset 0 -2.9cqmin 5cqmin #da924771;
+  transition: transform .64s cubic-bezier(.35,.08,.25,1), opacity .46s;
+}
+.guess-sheet::after {
+  content: ""; position: absolute; inset: 2.6% 1.65%; pointer-events: none;
+  border: max(1px, .25cqmin) dashed #a66d4052; border-radius: inherit;
+}
+.guess-light {
+  position: absolute; inset: -12%; opacity: .93;
+  background: radial-gradient(ellipse at 46% 54%, #fffbd8 0 21%, #fff4b4bc 45%, transparent 70%);
+  transform: translateX(calc(var(--guess-level, 0) * 3%)) scale(calc(1 + var(--guess-level, 0) * .22));
+  animation: guess-lantern-drift 4.6s ease-in-out infinite alternate;
+  transition: transform .1s, opacity .1s;
+}
+.guess-rail, .guess-sill {
+  position: absolute; left: -3%; right: -3%;
+  box-shadow: inset 0 .4cqmin 0 var(--guess-edge), 0 .55cqmin 0 #663a50, 0 1cqmin 1cqmin #20172c44;
+  background: linear-gradient(#c97768, var(--guess-rail));
+  border-radius: 4% 4% 5% 5% / 42% 42% 45% 45%;
+}
+.guess-rail {
+  top: -5%; height: 10%; min-height: 9px; display: flex; align-items: center; justify-content: space-evenly;
+  transform-origin: 16% 60%;
+}
+.guess-bulb {
+  width: 1.1cqmin; min-width: 4px; aspect-ratio: 1; border-radius: 50%;
+  background: #fff4b9; box-shadow: 0 0 1.4cqmin #ffdc88, 0 .2cqmin 0 #b36a48;
+}
+.guess-bulb:nth-child(even) { background: #ffd278; }
+.guess-sill { bottom: -3%; height: 7%; min-height: 6px; transform-origin: 88% 50%; }
+.guess-sill::after {
+  content: ""; position: absolute; inset: 48% 4% auto; border-top: max(1px, .22cqmin) dashed #ffc1709c;
+}
+.guess-lamp .fig {
+  transform-origin: 50% 4%; animation: guess-lamp-sway 2.8s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 1cqmin #ffac464b);
+}
+.guess-lamp::after {
+  content: ""; position: absolute; inset: -42% -60%; z-index: -1;
+  background: radial-gradient(ellipse, #ffbc5e5e, #ffbe4117 52%, transparent 70%);
+  scale: calc(1 + var(--guess-level, 0) * .65); transition: scale .09s;
+}
+.guess-open .guess-sheet { transform: translateY(-4%) scaleY(.075); opacity: .86; }
+
+/* 그림자와 색종이 인형이 같은 조각을 씁니다. */
+.guess-projection {
+  position: absolute; display: grid; place-items: center; inset: 0;
+  scale: calc(1 + var(--guess-level, 0) * .19) calc(1 + var(--guess-level, 0) * .13);
+  rotate: calc(var(--guess-level, 0) * -5deg); transition: rotate .1s, scale .1s, opacity .18s;
+}
+.guess-projection > .guess-puppet {
+  width: min(65%, 39cqmin, 45cqh); filter: brightness(0);
+  transform: rotate(var(--guess-spin, 0deg)) scale(var(--guess-scale, 1));
+  transition: transform .74s cubic-bezier(.28,.01,.26,1.12), clip-path .51s ease, translate .51s ease;
+}
+.guess-open .guess-projection { opacity: 0; }
+.guess-puppet {
+  position: relative; display: block; width: 100%; aspect-ratio: 1;
+  transform-origin: 50% 64%;
+}
+.guess-puppet > .art { width: 100%; height: 100%; display: block; }
+.guess-costume { position: absolute; inset: 0; }
+.guess-costume > * { position: absolute; display: block; height: auto; }
+.guess-costume svg { width: 100%; display: block; }
+.guess-piece-0 { width: 63%; left: 22%; bottom: 68%; rotate: 19deg; }
+.guess-piece-1 { width: 51%; left: -10%; bottom: 38%; rotate: -28deg; }
+.guess-piece-2 { width: 48%; left: 69%; bottom: 40%; rotate: 18deg; }
+.guess-trick-double .guess-piece-1 { left: -16%; bottom: 57%; width: 66%; }
+.guess-trick-upside:not(.guess-clear) > .guess-puppet { transform: rotate(173deg) scale(.91); }
+.guess-trick-pile:not(.guess-clear) > .guess-puppet { transform: rotate(-11deg) translateY(12%); }
+.guess-trick-dance:not(.guess-clear) > .guess-puppet { animation: guess-trip 2.35s ease-in-out infinite; }
+.guess-trick-peek:not(.guess-clear) > .guess-puppet {
+  translate: 10% 34%; clip-path: inset(0 0 55% 0); transform: rotate(11deg) scale(1.15);
+}
+.guess-trick-echo:not(.guess-clear) > .guess-puppet { transform: scale(.93, 1.2) skewX(-11deg); }
+.guess-clear > .guess-puppet { transform: scale(1.14); }
+.guess-clear .guess-piece { opacity: 0; transition: opacity .4s; }
+.guess-finale > .guess-puppet { width: min(47%, 30cqmin, 35cqh); }
+.guess-finale-stack .guess-piece-0 { left: -22%; bottom: 31%; width: 74%; rotate: -17deg; }
+.guess-finale-stack .guess-piece-1 { left: 47%; bottom: 42%; width: 67%; rotate: 22deg; }
+.guess-horns { width: 93%; left: 3%; bottom: 72%; rotate: -4deg; }
+.guess-ears { width: 85%; left: 8%; bottom: 64%; rotate: 6deg; }
+.guess-hat { width: 64%; left: 22%; bottom: 68%; rotate: 12deg; }
+.guess-horns, .guess-hat, .guess-ears { animation: guess-dress .64s cubic-bezier(.2,.7,.3,1.2) both; }
+.guess-actor.hears .art { scale: calc(1 + var(--guess-level, 0) * .23); transition: scale .11s; }
+.guess-theater:has(.mic-box.heard) .guess-light { opacity: 1; }
+.guess-theater:has(.mic-box.heard) .guess-bulb { box-shadow: 0 0 1.9cqmin #ffe291, 0 0 .65cqmin #fff; }
+.guess-theater:has(.mic-box[data-s="listen"].heard) .guess-projection {
+  scale: calc(1.06 + var(--guess-level, 0) * .19) calc(1.05 + var(--guess-level, 0) * .13);
+}
+.guess-projection.talks > .guess-puppet > .art { animation: guess-talk .29s ease-in-out infinite alternate; }
+.guess-reveal .guess-puppet { filter: drop-shadow(0 .5cqmin .6cqmin #21122c88); }
+.guess-reveal .guess-puppet::after {
+  content: ""; position: absolute; top: 83%; left: 49%; height: 40%; width: 5%; z-index: -1;
+  background: linear-gradient(90deg, #ad6951, #ffc788 45%, #ffd89c); border-radius: 30%; rotate: -6deg;
+}
+.guess-theater .scene .guess-double-momo { width: 100%; position: relative; inset: auto; }
+.guess-theater .guess-momo-trick > .momo { visibility: hidden; }
+
+/* 막이 찢어지고 난 뒤 종이 부스러기와 빗방울이 떨어집니다. */
+.guess-rip { visibility: hidden; }
+.guess-rip-left {
+  clip-path: polygon(0 0, 49% 0, 55% 14%, 45% 28%, 52% 43%, 44% 55%, 53% 72%, 46% 82%, 51% 100%, 0 100%);
+}
+.guess-rip-right {
+  clip-path: polygon(49% 0, 100% 0, 100% 100%, 51% 100%, 46% 82%, 53% 72%, 44% 55%, 52% 43%, 45% 28%, 55% 14%);
+}
+.guess-crash .guess-sheet { visibility: hidden; }
+.guess-crash :is(.guess-rip, .guess-rail, .guess-sill) { opacity: 0; }
+.guess-crash .guess-rip-left { visibility: visible; animation: guess-fall-left .85s cubic-bezier(.32,.02,.64,1) both; }
+.guess-crash .guess-rip-right { visibility: visible; animation: guess-fall-right .96s cubic-bezier(.32,.02,.64,1) both; }
+.guess-crash .guess-rail { animation: guess-rail-fall .95s ease-out both; }
+.guess-crash .guess-sill { animation: guess-sill-fall .75s ease-out both; }
+.guess-crash .guess-recess { opacity: .48; transition: opacity .6s; }
+.guess-rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.guess-rain i {
+  position: absolute; top: -18%; left: var(--guess-drop-x); width: .72cqmin; height: 3.6cqmin;
+  background: #75c9f5; border-radius: 65% 65% 55% 55%; box-shadow: inset 1px 0 #e1fcff;
+  animation: guess-drip .83s linear var(--guess-drop-delay) infinite;
+}
+.guess-flutter { position: absolute; width: 0; height: 0; z-index: 11; pointer-events: none; }
+.guess-flutter i {
+  position: absolute; display: block; width: 1.3cqmin; aspect-ratio: 1;
+  background: var(--guess-bit); clip-path: polygon(50% 0, 68% 32%, 100% 52%, 63% 70%, 46% 100%, 28% 68%, 0 49%, 30% 31%);
+  animation: guess-fleck .75s cubic-bezier(.1,.54,.38,1) var(--guess-delay) both;
+}
+.guess-flutter i:nth-child(3n) { background: #fff0ab; }
+.guess-flutter i:nth-child(3n + 1) { background: #ff9ab0; }
+.guess-enter { animation: guess-appear .58s ease-out both; }
+.guess-jolt { animation: guess-jolt .53s ease-out; }
+.guess-rattle { animation: guess-rattle .52s ease-out; }
+.guess-projection > .guess-frog-hop { animation: guess-hop .66s ease-out; }
+.guess-squash { animation: guess-squash .45s ease-out; }
+.guess-costume > .guess-squash { animation-name: guess-squash; }
+.guess-tilt { animation: guess-tilt .65s ease-in-out; }
+.guess-still *, .guess-still *::after { animation: none !important; transition: none !important; }
+
+@keyframes guess-lantern-drift { from { translate: -3% 1%; } to { translate: 3% -1%; } }
+@keyframes guess-lamp-sway { from { rotate: -8deg; } to { rotate: 9deg; } }
+@keyframes guess-trip {
+  0%, 100% { rotate: -7deg; translate: 0 0; }
+  24% { rotate: 12deg; translate: 13% -9%; }
+  52% { rotate: -16deg; translate: -10% 0; }
+  68% { rotate: 55deg; translate: 13% 10%; }
+  83% { rotate: 38deg; translate: 14% 13%; }
+}
+@keyframes guess-dress { from { translate: 4% -56%; opacity: .3; } to { translate: 0 0; } }
+@keyframes guess-talk { from { scale: 1.04 .95; } to { scale: .95 1.06; } }
+@keyframes guess-fall-left { from { opacity: 1; } to { transform: translate(-28%, 55%) rotate(-33deg) scale(.64,.21); opacity: 0; } }
+@keyframes guess-fall-right { from { opacity: 1; } to { transform: translate(30%, 58%) rotate(31deg) scale(.64,.23); opacity: 0; } }
+@keyframes guess-rail-fall { from { opacity: 1; } to { transform: translate(-21%, 385%) rotate(-27deg); opacity: 0; } }
+@keyframes guess-sill-fall { from { opacity: 1; } to { transform: translate(19%, 115%) rotate(12deg); opacity: 0; } }
+@keyframes guess-drip { to { transform: translate(-4cqmin, 68cqmin) rotate(12deg); } }
+@keyframes guess-fleck { from { transform: rotate(var(--guess-angle)) translateX(0); } to { transform: rotate(var(--guess-angle)) translateX(var(--guess-far)) rotate(115deg); opacity: 0; } }
+@keyframes guess-appear { from { opacity: 0; scale: .92; } }
+@keyframes guess-jolt { 25% { rotate: -3deg; } 52% { rotate: 2.3deg; } 78% { rotate: -.8deg; } }
+@keyframes guess-rattle { 30% { translate: 2% 0; } 62% { translate: -2% 0; } }
+@keyframes guess-hop { 36% { translate: 0 -22%; scale: .9 1.12; } 75% { translate: 0 3%; scale: 1.13 .86; } }
+@keyframes guess-squash { 27% { scale: 1.17 .78; } 66% { scale: .95 1.09; } }
+@keyframes guess-tilt { 50% { rotate: -14deg; } }
+
+@media (orientation: portrait) {
+  .guess-frame { width: 84cqw; bottom: calc(14% + 13cqmin); height: min(49cqh, 75cqmin); }
+  .guess-theater .picks { flex-direction: row; gap: 5px; }
+  .guess-theater .scene.tank .order.two { max-width: 92%; padding-inline: 10px; }
+  .guess-theater .pick-row { padding-inline: 7px; }
+  .guess-theater .scene.board .order.two > .cue { bottom: calc(var(--u) * -5.4); }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .guess-frame { height: 47cqh; }
+  .guess-theater .scene.tank .order.two { top: 2%; padding-block: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guess-theater .guess-frame, .guess-theater .guess-frame *, .guess-theater .guess-lamp .fig,
+  .guess-theater .guess-actor .fig, .guess-theater .guess-reveal *,
+  .guess-theater .guess-rattle, .guess-theater .guess-crash * { animation: none; transition: none; }
+  .guess-crash .guess-rip, .guess-crash .guess-rail, .guess-crash .guess-sill { visibility: hidden; }
+  .guess-rain i { top: calc((var(--guess-drop-x) + 15%) / 1.2); }
+}
+/* 가장자리 종이 테두리가 화면 옆으로 비치지 않게 */
+.room.guess .back { inset: 0 -12px; }
 
 /* 달빛 아래 펼치는 잠옷 파티 */
 .room.hide {
@@ -1723,7 +2120,105 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 5px solid 
   }
 }
 
-/* lion */
+/* 쉿! 사자: 달빛, 반 접은 풀, 기지개를 켜는 종이 인형 */
+.room.lion { background: #2C315F; --tint: #615B9B; }
+.lion .top { color: #FFF4D0; }
+.lion .b-box { inset-inline: 17% 14%; }
+.lion-moon { inset: 15% auto auto 7%; width: min(13vmin, 172px); aspect-ratio: 1; }
+.lion-moon > svg { width: 100%; height: 100%; overflow: visible; }
+.lion-sky > svg, .lion-land > svg { filter: none; }
+.lion .order.two { max-width: calc(100% - var(--u) * 8); }
+.lion .pick-row { min-height: 64px; white-space: normal; line-height: 1.13; }
+.lion .pick-row .art { flex: none; }
+.lion-obstacle { animation: lion-paper-in .52s ease-out both; }
+.lion-particle { pointer-events: none; }
+
+.lion-belly, .lion-tail, .lion-ear, .lion-head, .lion-paws, .lion-ear-signal { transform-box: fill-box; }
+.lion-belly, .lion-ear, .lion-head, .lion-paws { transform-origin: 50% 100%; }
+.lion-tail { transform-origin: 0 70%; }
+.lion-bubble { transform-origin: 80px 173px; }
+.lion-sleeper[data-pose="sleep"] .lion-belly, .lion-sleeper[data-pose="giggle"] .lion-belly { animation: lion-breathe 2.45s ease-in-out infinite; }
+.lion-sleeper[data-pose="sleep"] .lion-bubble, .lion-sleeper[data-pose="giggle"] .lion-bubble { animation: lion-balloon 2.45s ease-in-out infinite; }
+.lion-sleeper[data-pose="sleep"] .lion-ear { animation: lion-ear-twitch 4.9s ease-in-out infinite; }
+.lion-sleeper .lion-tail { animation: lion-tail-swish 3.7s ease-in-out infinite; }
+.lion-open-eye, .lion-smile { opacity: 0; }
+.lion-sleeper[data-pose="giggle"] .lion-head { animation: lion-giggle .26s ease-in-out 4; }
+.lion-sleeper:is([data-pose="giggle"], [data-pose="up"]) .lion-smile { opacity: 1; }
+.lion-sleeper:is([data-pose="alert"], [data-pose="startled"], [data-pose="up"]) .lion-ear { rotate: 17deg; }
+.lion-sleeper[data-pose="alert"] .lion-bubble { scale: .54; }
+.lion-sleeper[data-pose="startled"] .lion-head { animation: lion-startle .46s cubic-bezier(.12,.7,.38,1.4) both; }
+.lion-sleeper:is([data-pose="startled"], [data-pose="up"]) .lion-open-eye { opacity: 1; }
+.lion-sleeper:is([data-pose="startled"], [data-pose="up"]) :is(.lion-bubble, .lion-lid) { opacity: 0; }
+.lion-sleeper[data-pose="up"] .lion-head { translate: 0 -16px; rotate: -9deg; }
+.lion-sleeper[data-pose="up"] .lion-paws { animation: lion-gallop .29s ease-in-out infinite alternate; }
+
+.lion-lantern { pointer-events: none; --lion-volume: 1; }
+.lion-lantern .fig { opacity: .56; transition: opacity .16s, filter .16s; }
+.lion-ready .fig { opacity: .78; }
+.hearing .lion-ready .fig { opacity: 1; filter: drop-shadow(0 0 12px #FFCD77); }
+.lion-ear-signal { transform-origin: center; scale: var(--lion-volume); transition: scale .085s ease-out; }
+.hearing .lion-caught .lion-ear-signal { scale: max(1.25, var(--lion-volume)); }
+.lion-race-cue .fig { opacity: 1; filter: drop-shadow(0 0 12px #FFAD70); animation: lion-call .6s ease-in-out infinite alternate; }
+
+.lion-pal-picture { display: block; position: relative; isolation: isolate; padding: 0 7% 8%; }
+.lion-pal-picture .art { display: block; width: 100%; filter: drop-shadow(1px 4px 3px rgb(43 32 63 / .27)); }
+.lion-pal-picture::before, .lion-pal-picture::after {
+  content: ""; position: absolute; bottom: 1%; width: 27%; height: 15%; z-index: -1;
+  border-radius: 65% 52% 44% 42%; background: #FFD68A; border-bottom: 2px solid #B87050; rotate: -12deg;
+}
+.lion-pal-picture::before { left: 22%; }
+.lion-pal-picture::after { right: 17%; rotate: 11deg; }
+.lion-tiptoe .lion-pal-picture, .lion-running .lion-pal-picture { animation: lion-steps .36s ease-in-out infinite alternate; }
+.lion-running .lion-pal-picture { animation-duration: .17s; }
+.lion-tiptoe:nth-child(even) .lion-pal-picture { animation-delay: -.18s; }
+.lion-pal :is(.lion-rock-mask, .lion-tree-mask) { display: none; position: absolute; inset: 15% 0 0; }
+.lion-freeze .lion-pal-picture { opacity: .33; scale: .76; }
+.lion-freeze :is(.lion-rock-mask, .lion-tree-mask) { display: block; }
+.lion-rock-mask {
+  background: linear-gradient(163deg, #CEC1E4 24%, #9D8FBC 25% 62%, #71648E 63%);
+  clip-path: polygon(0 79%, 16% 38%, 42% 8%, 72% 13%, 91% 45%, 100% 87%, 47% 100%);
+}
+.lion-tree-mask {
+  background: linear-gradient(160deg, #ABE29A 14%, #5BBB8E 15% 53%, #3E967C 54% 84%, #A26D5F 85%);
+  clip-path: polygon(48% 0, 76% 34%, 63% 34%, 93% 64%, 73% 64%, 100% 86%, 58% 86%, 58% 100%, 43% 100%, 43% 86%, 0 86%, 27% 64%, 10% 64%, 37% 34%, 24% 34%);
+}
+.lion-snoozer .lion-pal-picture { animation: lion-breathe 2.45s ease-in-out infinite; }
+.lion-pal-bubble { display: none; position: absolute; left: 50%; top: 26%; width: 25%; aspect-ratio: 1; border-radius: 62% 58% 47% 12%;
+  border: 2px solid #E0FCFF; background: radial-gradient(circle at 30% 29%, #F7FFFF 8%, #A4DDE5BB 19%); transform-origin: 0 100%; }
+.lion-snoozer .lion-pal-bubble { display: block; animation: lion-friend-snore 2.45s ease-in-out infinite; }
+.lion-snoozer:nth-child(even) .lion-pal-bubble { animation-delay: -.8s; }
+.lion-box-guest { animation: lion-paper-in .22s ease-out both; }
+.lion-blue .cutout { filter: hue-rotate(235deg) saturate(1.5); }
+.lion-half-left .fig { clip-path: inset(0 50% 0 0); translate: 25% 0; }
+.lion-half-right .fig { clip-path: inset(0 0 0 50%); translate: -25% 0; }
+
+@keyframes lion-paper-in { from { opacity: 0; transform: translateY(11%) scale(.86); } }
+@keyframes lion-breathe { 50% { transform: scale(1.035, 1.12); } }
+@keyframes lion-balloon { 0%, 100% { transform: scale(.40); } 54% { transform: scale(1.16); } }
+@keyframes lion-friend-snore { 0%, 100% { scale: .48; } 58% { scale: 1.13; } }
+@keyframes lion-ear-twitch { 73%, 84%, 100% { rotate: 0deg; } 79%, 89% { rotate: 16deg; } }
+@keyframes lion-tail-swish { 45% { rotate: 15deg; } 75% { rotate: -8deg; } }
+@keyframes lion-giggle { 50% { translate: 0 -5px; rotate: -5deg; } }
+@keyframes lion-startle { 45% { translate: 0 -24px; rotate: -14deg; } }
+@keyframes lion-gallop { to { rotate: -13deg; translate: 0 -4px; } }
+@keyframes lion-call { from { scale: .91; } to { scale: 1.15; } }
+@keyframes lion-steps { from { translate: 0 -5%; rotate: -7deg; } to { translate: 0 0; rotate: 6deg; } }
+
+@media (orientation: portrait) {
+  .lion .b-box { inset-inline: 4%; }
+  .lion .pick-row { font-size: clamp(19px, calc(var(--u) * 3.4), 40px); }
+  .lion-moon { top: 21%; left: 7%; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .lion .order.two { padding-block: 2px; }
+  .lion .pick-row { font-size: clamp(17px, calc(var(--u) * 3.2), 26px); }
+}
+.lion-still :is(.lion-sleeper *, .lion-lantern *, .lion-pal-picture, .lion-pal-bubble, .lion-obstacle, .lion-box-guest) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .lion :is(.lion-obstacle, .lion-sleeper *, .lion-lantern *, .lion-pal-picture, .lion-pal-bubble, .lion-box-guest) { animation: none !important; }
+  .lion .lion-ear-signal { transition: none; }
+}
+@media (orientation: landscape) and (min-height: 481px) { .lion .b-box { --k: 1.5; } }
 
 /* js/games/magic.js */
 .magic-drape { position: absolute; top: -28%; bottom: 13%; width: 62%; background: repeating-linear-gradient(90deg, rgb(255 255 255 / .16) 0 7%, transparent 7% 14%, rgb(50 27 65 / .14) 14% 17%, transparent 17% 21%) #F8443F; border-radius: 0 0 calc(var(--u) * 3) calc(var(--u) * 3); box-shadow: var(--lift-3); transition: transform .8s cubic-bezier(.4, 0, .2, 1); transform-origin: 0 0; z-index: 2; }
@@ -10421,31 +10916,1247 @@ async function play(root, { signal, home, finish }) {
 return { play };
 })();
 const m45 = (() => {
+// 소리 악단. 방금 한 말의 끝 소리로 친구들이 독주하고, 두 아이가 번갈아 악단을 지휘해요.
+const { context } = m3;
 const { openBoard } = m33;
+const { cloud, cut, flower, ply, put: paperAt, row, sun, tree, tuft, wide } = m36;
+const { createSounds } = m6;
+const { fresh } = m18;
+const { calm, confetti, h, shuffle } = m1;
+
+// 옛 악보의 첫 소절. 숫자는 으뜸음에서 센 반음, 쌍의 둘째 숫자는 박자 길이.
+const TUNES = [
+  // 반짝반짝 작은 별: Mozart K.265 주제, Breitkopf & Härtel (1872).
+  { id: 'star', notes: [0, 0, 7, 7, 9, 9, [7, 2], 5, 5, 4, 4, 2, 2, [0, 2]], bass: [0, 5, 5, 7] },
+  // Old MacDonald: “Ohio”, Tommy's Tunes (1917), 84쪽.
+  { id: 'farm', notes: [0, 0, 0, -5, -3, -3, [-5, 2], 4, 4, 2, 2, [0, 3]], bass: [0, 5, 0, 7] },
+  // Row, Row, Row Your Boat: Franklin Square Song Collection (1881), 69쪽.
+  { id: 'boat', notes: [[0, 3], [0, 3], [0, 2], 2, [4, 3], [4, 2], 2, [4, 2], 5, [7, 6]], bass: [0, 0, 0, 7], round: 6 },
+  // Mary Had a Little Lamb: Brotherhood Hymns (1911), 84쪽.
+  { id: 'lamb', notes: [4, 2, 0, 2, 4, 4, [4, 2], 2, 2, [2, 2], 4, 7, [7, 2]], bass: [0, 0, 7, 0] },
+  // Frère Jacques: Les chansons de Lisette (1926-07-18).
+  { id: 'bell', notes: [0, 2, 4, 0, 0, 2, 4, 0, 4, 5, [7, 2], 4, 5, [7, 2]], bass: [0, 0, 0, 0], round: 4 },
+  // London Bridge: Jessie H. Bancroft, Games for the Playground, Home, School and Gymnasium (1909).
+  { id: 'bridge', notes: [[7, 1.5], [9, .5], 7, 5, 4, 5, [7, 2], 2, 4, [5, 2], 4, 5, [7, 2]], bass: [0, 0, 7, 0] },
+];
+
+const ANIMALS = [
+  { id: 'cat', art: 'cat-face', line: 'said-cat', ask: 'what-cat', mouth: [50, 80], color: '#f5a637', entrance: 'drum' },
+  { id: 'dog', art: 'dog-face', line: 'said-dog', ask: 'says-dog', mouth: [50, 79], color: '#bd793e', entrance: 'wheel' },
+  { id: 'duck', art: 'duck', line: 'said-duck', ask: 'what-duck', mouth: [18, 44], color: '#f28340', entrance: 'chute' },
+  { id: 'cow', art: 'cow-face', line: 'said-cow', ask: 'what-cow', mouth: [50, 83], color: '#8f6ed0', entrance: 'curtain' },
+  { id: 'frog', art: 'frog', line: 'said-frog', ask: 'what-frog', mouth: [50, 63], color: '#40bd7e', entrance: 'spring' },
+  { id: 'pig', art: 'pig-face', line: 'said-pig', ask: 'says-pig', mouth: [50, 79], color: '#f07992', entrance: 'balloon' },
+  { id: 'lion', art: 'lion', line: 'said-lion', ask: 'what-lion', mouth: [50, 77], color: '#f47a42', entrance: 'cymbal' },
+];
+const COMMANDS = ['magic-big', 'magic-small', 'race-go', 'race-stop', 'moves-turn'];
+const SEATS = [22, 50, 78];
+const COLORS = ['#ffbc52', '#f8748a', '#83dfcd', '#b2a0f3', '#ffd979'];
+const shape = (w, height, svg) => ({ box: [w, height], svg });
+const note = (c) => `<path d="M21 30V8L38 4v9L25 16v14Q23 42 11 37Q5 32 14 29Q18 27 21 30z" fill="${c}"/>`;
+const star = (c) => cut('M24 1L30 16L47 17L34 28L38 45L24 36L10 45L14 28L1 17L18 16z', c, 2);
+
+function park(f) {
+  const hill = (d, c) => cut(d, c, 8), k = (1.6 / (innerWidth / innerHeight)).toFixed(2);
+  const fair = (x, y, inner) => `<g transform="translate(${x} ${y}) scale(${k} 1)">${inner}</g>`; // 세운 화면에서도 홀쭉해지지 않게
+  return [
+    ply('band-sky', wide('<path d="M-20-20H1620V1040H-20z" fill="#ffdec4"/>' + fair(1300, 278, sun(0, 0, 73, '#ffc94f')) +
+      fair(180, 223, cloud(0, 0, .68, 1, '#fff5de')) + fair(1220, 408, cloud(0, 0, 1.04, 0, '#fff0d9')) + fair(480, 342, cloud(0, 0, .64, 2, '#fff2de')))),
+    ply('band-garden', wide(hill(`M-20 ${f - 265}Q190 ${f - 425} 522 ${f - 185}Q630 ${f - 97} 930 ${f - 228}Q1320 ${f - 450} 1620 ${f - 224}V1030H-20z`, '#9bd0a7') +
+      hill(`M-20 ${f - 132}Q272 ${f - 300} 630 ${f - 99}Q960 ${f - 220} 1620 ${f - 127}V1030H-20z`, '#63af90') +
+      fair(148, f - 91, tree(0, 0, 1.3, 'round', '#388e7e')) + fair(1458, f - 69, tree(0, 0, 1.16, 'tall', '#388e7e')) +
+      row(14, (i) => tuft(32 + i * 117, f - 58 - i % 3 * 23, .8, '#3c9a7f')))),
+    ply('band-floor', wide(cut(`M-20 ${f + 12}Q800 ${f + 22} 1620 ${f + 12}V1030H-20z`, '#bd694f', 8) +
+      cut(`M0 ${f - 25}Q800 ${f - 53} 1600 ${f - 25}L1630 ${f + 13}Q800 ${f + 44} -30 ${f + 13}z`, '#f5bb76', 5) +
+      row(10, (i) => `<path d="M${i * 177} ${f - 31}l${(i - 4.5) * 12} 52" stroke="#a85248" stroke-width="3" opacity=".38"/>`))),
+  ];
+}
+
+const DRUM = shape(120, 86, cut('M8 24H111V65Q111 83 59 83Q8 83 8 65z', '#eb5c67', 3) +
+  '<path d="M10 34L29 75L51 37L72 78L94 35L110 65" fill="none" stroke="#ffca68" stroke-width="6"/><ellipse cx="59" cy="24" rx="52" ry="18" fill="#fff0c6"/>');
+const CYMBAL = shape(90, 92, cut('M45 4Q69 10 81 27Q95 51 75 75Q58 94 28 85Q5 79 5 48Q6 14 45 4z', '#ffc344', 4) +
+  '<path d="M20 43Q26 23 47 18M62 70q15-11 12-29" fill="none" stroke="#ffe895" stroke-width="5"/>' +
+  '<circle cx="45" cy="46" r="12" fill="#d78233"/><circle cx="43" cy="43" r="8" fill="#ffeb92"/>');
+const WHEEL = shape(100, 100, cut('M50 5a45 45 0 1 1 0 90a45 45 0 1 1 0-90z', '#427e91', 3) +
+  '<circle cx="50" cy="50" r="33" fill="#a2e0d9"/><path d="M18 50H82M50 18V82M27 27L73 73M73 27L27 73" stroke="#fff3cd" stroke-width="5"/>' +
+  '<circle cx="50" cy="50" r="11" fill="#f69456"/>');
+const CHUTE = shape(122, 86, cut('M4 43Q12 4 61 3Q107 3 116 43Q85 35 61 43Q35 35 4 43z', '#f67892', 3) +
+  '<path d="M30 39Q33 11 61 4Q87 10 90 39Q61 33 30 39" fill="#ffe29a"/><path d="M9 45L53 85M61 44V84M113 45L69 85" fill="none" stroke="#81566a" stroke-width="2"/>');
+const SPRING = shape(98, 84, '<path d="M22 72H84L16 57L80 42L18 28L79 11" fill="none" stroke="#7657ba" stroke-width="12" stroke-linejoin="round"/>' +
+  cut('M7 69H91V79H7zM6 3H89V14H6z', '#be9ffa', 3));
+const CURTAIN = shape(102, 126, cut('M7 12H94V100Q71 123 49 108Q27 123 7 103z', '#db4875', 4) +
+  '<path d="M29 15H40V110L29 111zM65 15H75V111L65 112z" fill="#f8879e"/><path d="M4 12H100" stroke="#ffd177" stroke-width="10" stroke-linecap="round"/>');
+const BALLOON = shape(104, 116, cut('M50 76C-2 55 7 5 44 4C96 1 98 54 55 77L62 86H43z', '#91d9f7', 4) +
+  '<path d="M30 36Q30 23 41 18M51 86Q67 96 54 113" fill="none" stroke="#fff5da" stroke-width="4" stroke-linecap="round"/>');
+const SCORE = shape(172, 77, cut('M10 11Q42 1 84 12Q124 2 161 11L167 67Q129 57 85 72Q46 60 5 67z', '#ffefc8') +
+  '<path d="M84 14V69M20 29Q51 24 73 34M20 37Q51 32 73 42M20 45Q51 40 73 50' +
+  'M95 30Q125 21 150 27M95 38Q125 29 150 35M95 46Q125 37 150 43" fill="none" stroke="#ba8069" stroke-width="2"/>' +
+  paperAt(106, 20, note('#ba537b'), 0, .76));
+const PODIUM = shape(162, 72, cut('M8 28H152L143 59Q80 74 17 59z', '#7c58a3', 4) +
+  '<path d="M50 42L54 65M109 42L105 65" stroke="#d0a9e4" stroke-width="9"/>' +
+  '<ellipse cx="80" cy="26" rx="73" ry="23" fill="#c9aded"/><ellipse cx="80" cy="24" rx="61" ry="15" fill="#e4ccef"/>');
+const BATON = shape(62, 75, '<path d="M11 65L44 26" stroke="#784d70" stroke-width="8" stroke-linecap="round"/>' +
+  paperAt(22, 2, star('#ffd25f'), 0, .75));
+const CHOICES = {
+  'magic-big': paperAt(3, 3, star('#f3a545'), 0, 1.23),
+  'magic-small': `<path d="M4 4H60V60H4z" fill="#e2f6ff" stroke="#92cfe8" stroke-width="2" stroke-dasharray="4 4"/>${paperAt(23, 22, star('#8d6bcc'), 0, .4)}`,
+  'race-go': '<path d="M5 20H27M2 32H19M7 44H27" stroke="#eb716c" stroke-width="5" stroke-linecap="round"/><path d="M26 24H45V13L63 32L45 51V40H26z" fill="#ee9655"/>',
+  'race-stop': '<path d="M19 3H45L61 19V45L45 61H19L3 45V19z" fill="#de5b73"/><path d="M18 20H29V44H18zM35 20H46V44H35z" fill="#fff5da"/>',
+  'moves-turn': '<path d="M51 28a20 20 0 1 0-6 18" fill="none" stroke="#378e88" stroke-width="7" stroke-linecap="round"/><path d="M41 27L54 39L62 24z" fill="#378e88"/>',
+};
+const REVEALS = { drum: DRUM, wheel: WHEEL, chute: CHUTE, curtain: CURTAIN, spring: SPRING, balloon: BALLOON, cymbal: CYMBAL };
+const at = (b, picture, x, y, w, z, options = {}) => b.put(picture, { x, y, w, z, sound: '', ...options });
+const drift = (b, el, to, ms, ease) => b.go(el, to, ms, ease).catch(() => {});
+
+function stageProps(b) {
+  b.scene.classList.add('band-stage');
+  const bulbs = Array.from({ length: 13 }, (_, i) => h('i', { style: { '--band-light': COLORS[i % COLORS.length] } }));
+  const string = h('div', { class: 'band-string', 'aria-hidden': 'true' }, bulbs);
+  const drapes = [0, 1].map((i) => h('div', { class: `band-drape band-drape-${i}`, 'aria-hidden': 'true' }));
+  const keys = Array.from({ length: 12 }, (_, i) => h('i', { style: { '--band-key': COLORS[i % COLORS.length] } }));
+  const keyboard = h('div', { class: 'band-keyboard', 'aria-hidden': 'true' }, keys);
+  const crowd = h('div', { class: 'band-crowd', 'aria-hidden': 'true', html: `<svg viewBox="0 0 1000 122" preserveAspectRatio="none">${row(19, (i) => {
+    const color = ['#422c58', '#593663', '#70416b'][i % 3];
+    const head = i % 3 === 1 ? 'M-20 39V11L-9 16Q3 10 14 16L23 10V39a22 20 0 0 1-43 0z' : 'M-21 38a22 23 0 1 1 44 0a22 22 0 0 1-44 0z';
+    return `<g class="band-spectator" transform="translate(${28 + i * 53} ${17 + i * 19 % 27})" fill="${color}" style="--band-delay:${i % 5 * -60}ms">
+      <path d="${head}M-35 110V96Q-31 63 0 61Q31 63 35 96V110z"/>
+      <path class="band-hands" d="M-26 78L-12 60M26 78L12 60" stroke="#b477a0" stroke-width="9" stroke-linecap="round"/>
+    </g>`;
+  })}</svg>` });
+  b.scene.prepend(...drapes, string);
+  b.scene.append(keyboard, crowd);
+  const podium = at(b, PODIUM, 50, 13, 21, 4);
+  const stand = shape(172, 126, cut('M77 38H93V113H147V122H20V113H77z', '#6c3d65') + SCORE.svg);
+  const score = at(b, stand, 50, 16, 22, 5, { cls: 'band-listener' });
+  const baton = at(b, BATON, 58, 23, 9, 6, { cls: 'band-baton' });
+  const cymbal = at(b, CYMBAL, 93, 15, 10, 4, { turn: 28 });
+  for (const [i, x] of SEATS.entries()) {
+    const mat = shape(128, 26, `<ellipse cx="64" cy="14" rx="62" ry="11" fill="${COLORS[i]}"/><ellipse cx="64" cy="11" rx="54" ry="6" fill="#fff1c6" opacity=".5"/>`);
+    at(b, mat, x, i === 1 ? 30 : 16, 23, 3);
+  }
+  return { bulbs, keys, keyboard, podium, score, baton, cymbal };
+}
+
+function makePlayer(b, animal, i, pose) {
+  const x = SEATS[i], y = i === 1 ? 32 : 18;
+  const el = at(b, animal.art, x, y, 22, 7, { cls: 'band-player band-listener', ...pose });
+  const fig = el.querySelector('.fig');
+  fig.style.setProperty('--band-color', animal.color);
+  fig.append(h('i', { class: 'band-mouth', 'aria-hidden': 'true', style: { left: `${animal.mouth[0]}%`, top: `${animal.mouth[1]}%` } }));
+  const fly = h('div', { class: 'band-fly', 'aria-hidden': 'true' });
+  el.append(fly);
+  return { ...animal, el, fig, fly, x, y, instrument: null, loud: .5 };
+}
+
+async function arrive(b, animal, i, fx) {
+  const mode = animal.entrance, x = SEATS[i], y = i === 1 ? 32 : 18;
+  const side = i === 2 ? 1 : -1;
+  const starts = {
+    drum: { y: y - 7, w: 13, fade: true },
+    wheel: { x: side < 0 ? -15 : 115, turn: side * 440 },
+    chute: { y: 71, x: x - side * 11, turn: -19 },
+    curtain: { y, x: x + side * 4, fade: true },
+    spring: { y: y - 9, w: 13, fade: true },
+    balloon: { y: 6, x: x + side * 23, turn: 19 },
+    cymbal: { x: side < 0 ? -12 : 112, y: y + 4, turn: -side * 55 },
+  };
+  const player = makePlayer(b, animal, i, starts[mode]);
+  const prop = at(b, REVEALS[mode], starts[mode].x ?? x, mode === 'chute' ? 86 : mode === 'balloon' ? 26 : y - 3, 24, 9, { cls: 'band-reveal' });
+  const land = { x, y, w: 22, turn: 0, fade: false };
+  if (mode === 'drum' || mode === 'spring' || mode === 'curtain') {
+    fx('knock', { at: x / 100 });
+    await b.go(prop, { turn: side * 15 }, 520);
+    fx(mode === 'drum' ? 'bang' : mode === 'spring' ? 'spring' : 'zip', { at: x / 100, v: .78 });
+    drift(b, prop, { x: x + side * 15, y: y + (mode === 'drum' ? 10 : 3), turn: side * 80, fade: true }, 880);
+    await b.go(player.el, { ...land, y: y + (mode === 'curtain' ? 7 : 22), turn: -side * 17 }, 530, 'ease-out');
+  } else {
+    fx({ chute: 'flap', balloon: 'up', cymbal: 'roll', wheel: 'roll' }[mode], { at: x / 100, t: 1.2 });
+    drift(b, prop, { x, y: mode === 'chute' || mode === 'balloon' ? y + 30 : y - 3, turn: mode === 'wheel' ? 600 : 25 }, 1150);
+    await b.go(player.el, { ...land, y: y + 9, turn: mode === 'wheel' ? side * 14 : -12 }, 1180, 'ease-out');
+    fx(mode === 'cymbal' ? 'crash' : mode === 'balloon' ? 'pop' : 'whoosh', { at: x / 100, v: .67 });
+    drift(b, prop, { x: x + side * 26, y: mode === 'chute' ? 71 : y - 13, turn: side * 130, fade: true }, 900);
+  }
+  fx('thud', { at: x / 100, v: .58 });
+  await b.go(player.el, land, 690, 'cubic-bezier(.34,.7,.45,1.25)');
+  prop.remove();
+  return player;
+}
+
+// 크기를 잴 수 없는 기기도 속삭임과 우렁찬 소리를 번갈아 만나요.
+const strength = (loud, turn) => loud == null ? [.36, .73, .52][turn % 3] : Math.max(.21, Math.min(.92, loud));
+
+function watchVoice(b, target, respond) {
+  let rose = false;
+  const set = (v) => {
+    if (!document.body.classList.contains('hearing')) return;
+    target.style.setProperty('--band-voice', Math.min(1, v * 1.7));
+    if (v >= .11 && !rose) { rose = true; respond(); }
+  };
+  const stop = b.onVoice(set);
+  const observer = new MutationObserver(() => { if (b.mic.el.classList.contains('heard') && !rose) set(.35); });
+  observer.observe(b.mic.el, { attributes: true, attributeFilter: ['class'] });
+  return () => {
+    observer.disconnect();
+    stop();
+    target.style.removeProperty('--band-voice');
+  };
+}
+
+function pulse(b, player, semi, tune) {
+  const p = (semi + 24) % 12;
+  player.fig.style.setProperty('--band-bounce', `${-4 - 11 * player.loud}%`);
+  b.bump(player.el, 'band-hit');
+  const spark = h('i', { class: 'band-flying-note', style: { '--band-side': `${(p % 3 - 1) * 67}%` },
+    html: `<svg viewBox="0 0 49 49">${tune.id === 'star' ? star(COLORS[p % COLORS.length]) : note(COLORS[p % COLORS.length])}</svg>` });
+  player.fly.append(spark);
+  spark.addEventListener('animationend', () => spark.remove(), { once: true });
+}
+
+function playScore(b, stage, fx, instruments) {
+  // 같은 오디오 시각에 음을 예약하고, 화면은 그 시각을 따라갑니다.
+  return async (players, tune, style = '', guests = []) => {
+    const clock = context();
+    const lead = players.at(-1), cues = [], voices = [];
+    const phrase = tune.notes.map((n) => Array.isArray(n) ? n : [n, 1]);
+    const beats = phrase.reduce((sum, [, d]) => sum + d, 0);
+    const fast = style === 'race-go', freeze = style === 'race-stop', spin = style === 'moves-turn';
+    const length = freeze ? 4.7 : fast ? 5 : 5.4, copies = fast ? 2 : 1;
+    const beat = (freeze ? 3.1 : length - .5) / (beats * copies);
+    const shift = style === 'magic-big' ? -9 : style === 'magic-small' ? 3 : 0;
+    const visual = (at, run) => cues.push({ at, run });
+    const active = (keys, el) => { keys.forEach((k) => k.classList.toggle('band-active', k === el)); };
+    const add = (player, semi, at, dur, v) => {
+      if (at >= length - .22) return;
+      const pitch = Math.max(-9, Math.min(12, semi + shift));
+      const t = Math.min(.72, dur, length - at - .13);
+      voices.push({ player, pitch, at, t, v: v * (.4 + player.loud * .6) });
+      visual(at, () => {
+        pulse(b, player, pitch, tune);
+        active(stage.keys, stage.keys[(pitch + 24) % 12]);
+        active(stage.bulbs, stage.bulbs[(pitch + 24 + players.indexOf(player) * 3) % stage.bulbs.length]);
+        b.bump(stage.baton.querySelector('.fig'), 'band-conduct');
+      });
+    };
+    for (let i = 0, at = 0; i < copies; i++) {
+      for (const [semi, d] of phrase) {
+        add(lead, semi, at, beat * d * .9, shift < 0 ? 1 : .82);
+        if (tune.round && players.length > 1 && !freeze) {
+          const echo = at + tune.round * beat;
+          if (echo < length - .6) add(players[0], semi, echo, beat * d * .8, .44);
+        }
+        at += d * beat;
+      }
+    }
+    if (players.length > 1) {
+      const bass = players[players.length === 3 ? 1 : 0];
+      const interval = beat * beats / 4;
+      for (let i = 0; i < 4 * copies; i++) {
+        const at = i * interval, root = tune.bass[i % 4];
+        if (at >= (freeze ? 3 : length - .4)) break;
+        if (!tune.round || bass !== players[0] || freeze) add(bass, root > 2 ? root - 12 : root - 5, at, .52, .57);
+        visual(at, () => b.fx('thud', { at: bass.x / 100, size: 1.3, v: .23 }));
+        if (players.length === 3 && at + interval / 2 < (freeze ? 3 : length - .4)) {
+          const off = at + interval / 2;
+          if (!tune.round || freeze) add(players[0], root, off, .24, .42);
+          visual(off, () => {
+            if (i % 4 === 1) {
+              b.bump(stage.cymbal, 'band-hiccup');
+              fx('crash', { at: .84, v: .16 });
+            } else {
+              b.fx('click', { at: players[0].x / 100, v: .4 });
+            }
+          });
+        }
+      }
+    }
+    guests.forEach((guest, i) => {
+      add(guest, i ? 2 : -2, .21 + i * .39, .3, .57);
+      add(guest, i ? 7 : 5, length - 1.55 + i * .45, .34, .62);
+      if (!freeze) add(guest, 0, length - .6, .38, .62);
+    });
+    if (spin && !calm()) for (const [i, player] of players.entries()) {
+      visual(i * .25, () => drift(b, player.el, { turn: (i % 2 ? -1 : 1) * 360 }, 1150));
+      visual(2.7 + i * .25, () => drift(b, player.el, { turn: 0 }, 1150));
+    }
+    if (freeze) {
+      visual(3.13, () => {
+        instruments.forEach((s) => s.stop());
+        b.scene.classList.add('band-freeze');
+        active(stage.keys); active(stage.bulbs);
+        fx('brake', { v: .7 });
+      });
+      visual(3.7, () => { b.bump(lead.el, 'band-hiccup'); fx('zip', { at: lead.x / 100, v: .55 }); });
+    }
+    if (fast) visual(length - .45, () => { b.bump(stage.keyboard, 'band-rattle'); fx('crash', { v: .55 }); });
+    if (style === 'magic-big' || style === 'magic-small') {
+      const size = shift < 0 ? 1.26 : .68;
+      players.forEach((p) => drift(b, p.el, { size }, 380));
+      fx(shift < 0 ? 'grow' : 'shrink', { t: .32, v: .63 });
+    }
+    cues.sort((a, c) => a.at - c.at);
+    const hasClock = clock?.state === 'running';
+    const wallStart = performance.now() + 50;
+    const start = hasClock ? clock.currentTime + .05 : wallStart / 1000;
+    const now = () => hasClock && clock.state === 'running' ? clock.currentTime : start + (performance.now() - wallStart) / 1000;
+    for (const { player, pitch, at, t, v } of voices) {
+      if (!b.signal.aborted && !document.body.classList.contains('hearing')) player.instrument?.note(pitch, hasClock ? start + at - clock.currentTime : at + .05, { t, v });
+    }
+    let index = 0, frame, stop;
+    try {
+      await new Promise((resolve) => {
+        const draw = () => {
+          const elapsed = now() - start;
+          while (index < cues.length && cues[index].at <= elapsed) cues[index++].run();
+          if (elapsed >= length) resolve();
+          else frame = requestAnimationFrame(draw);
+        };
+        stop = resolve;
+        if (b.signal.aborted) return stop();
+        b.signal.addEventListener('abort', stop, { once: true });
+        frame = requestAnimationFrame(draw);
+      });
+    } finally {
+      cancelAnimationFrame(frame);
+      b.signal.removeEventListener('abort', stop);
+      instruments.forEach((s) => s.stop());
+      active(stage.keys); active(stage.bulbs);
+      b.scene.classList.remove('band-freeze');
+      for (const p of players) {
+        p.fly.replaceChildren();
+        if (!b.signal.aborted) drift(b, p.el, { size: 1, turn: 0 }, 320);
+      }
+      guests.forEach((guest) => guest.fly.replaceChildren());
+    }
+    await b.wait(0);
+  };
+}
+
+async function mishap(b, player, fx, scene) {
+  if (scene === 'sneeze') {
+    const sheets = Array.from({ length: 3 }, (_, i) => at(b, SCORE, player.x + i * 6 - 6, player.y + 18, 12, 10, { fade: true }));
+    b.bump(player.el, 'band-hiccup');
+    fx('sneeze', { at: player.x / 100 });
+    await b.wait(430);
+    await Promise.all(sheets.map((sheet, i) => b.go(sheet, { x: 12 + i * 37, y: 61 - i * 7, turn: -70 + i * 75, fade: false }, 900, 'ease-out')));
+    await Promise.all(sheets.map((sheet, i) => b.go(sheet, { x: 6 + i * 42, y: 10, turn: 55 - i * 44, fade: true }, 1050)));
+    sheets.forEach((sheet) => sheet.remove());
+  } else {
+    const disk = at(b, CYMBAL, player.x, player.y + 1, 14, 10);
+    fx('roll', { at: player.x / 100, t: .8 });
+    await b.go(disk, { x: player.x > 50 ? 9 : 91, y: 16, turn: player.x > 50 ? -630 : 630 }, 1150);
+    fx('crash', { at: player.x > 50 ? .13 : .87, v: .72 });
+    b.bump(player.el, 'band-hiccup');
+    await b.go(disk, { y: 1, turn: 710, fade: true }, 1140);
+    disk.remove();
+  }
+}
 
 async function play(root, { signal, home, finish }) {
   const b = openBoard(root, { signal, home, finish }, 'band', 5);
-  await b.end();
+  b.music('band');
+  const roster = fresh(ANIMALS, 3, (p) => `band-animal-${p.id}`);
+  const songs = fresh(TUNES, TUNES.length, (t) => `band-tune-${t.id}`);
+  const tricks = shuffle(COMMANDS), ending = fresh(['balloons', 'stars', 'flowers'], 1, (x) => `band-end-${x}`)[0];
+  const stunts = shuffle(['sneeze', 'cymbal']);
+  const players = [], instruments = new Set();
+  let turn = 0;
+  const clock = context(), bus = clock?.createGain();
+  if (bus) { bus.gain.value = .52; bus.connect(clock.destination); }
+  const sounds = bus && createSounds(clock, bus);
+  const fx = (name, o) => { if (!signal.aborted && !document.body.classList.contains('hearing')) sounds?.play(name, o); };
+  const stopAll = () => instruments.forEach((s) => s.stop());
+  const silence = () => { stopAll(); bus?.disconnect(); };
+  signal.addEventListener('abort', silence, { once: true });
+  b.preload([...roster.flatMap(({ line, ask }) => [line, ask]), ...COMMANDS, 'play-band', 'day-again']);
+
+  const stage = stageProps(b), perform = playScore(b, stage, fx, instruments);
+  const record = async (player, result, n, id = player.line) => {
+    player.loud = strength(result.loud, n);
+    if (player.instrument && id === player.line && !result.voice) return;
+    const sample = await b.instrument(result.voice, id).catch(() => null);
+    if (sample) instruments.add(sample);
+    if (signal.aborted) { sample?.close(); signal.throwIfAborted(); }
+    player.instrument = sample;
+  };
+  const listen = async (target, ask) => {
+    stopAll();
+    const react = () => b.bump(target, 'band-listen-hit');
+    const stop = watchVoice(b, target, react);
+    try { const r = await ask(); react(); return r; } finally { stop(); }
+  };
+  const say = async (id, to, first = []) => {
+    const n = turn++;
+    const r = await listen(to, () => b.speak(id, { by: n, to, first, chances: 1, replay: false }));
+    return { r, n };
+  };
+  const tuneFor = (p, i) => p.id === 'cat' ? TUNES[0] : songs[(i + 1) % songs.length];
+  const conduct = async (ideas, tune, used) => {
+    const n = turn++;
+    const choices = COMMANDS.filter((id) => id !== used);
+    const r = await listen(stage.baton, () => {
+      const answer = b.anything(choices, { by: n, ideas, replay: false });
+      for (const [i, chip] of [...b.scene.querySelectorAll('.pick-row')].entries()) {
+        chip.firstElementChild.replaceWith(h('span', { class: 'band-choice-icon', 'aria-hidden': 'true', html: `<svg viewBox="0 0 64 64">${CHOICES[ideas[i]]}</svg>` }));
+      }
+      return answer;
+    });
+    const command = r.id || r.idea || ideas[0];
+    const guest = { ...players[n % players.length], loud: strength(r.loud, n) };
+    if (r.voice) await record(guest, r, n, command);
+    if (!r.id && (r.heard || r.voice)) {
+      await mishap(b, guest, fx, stunts[n % stunts.length]);
+    }
+    await perform(players, tune, command, r.voice ? [guest] : []);
+    return command;
+  };
+
+  try {
+    await b.paper(park);
+    fx('whoosh', { t: .75 });
+    b.scene.classList.add('band-open');
+    await b.wait(calm() ? 160 : 900);
+    for (const [i, animal] of roster.entries()) {
+      const player = await arrive(b, animal, i, fx);
+      players.push(player);
+      const first = await say(player.line, player.el, [player.ask]);
+      await record(player, first.r, first.n);
+      await perform(players, tuneFor(player, i));
+      await b.star();
+    }
+
+    // 같은 말을 악보와 다른 단원에게. 독주하던 소리가 이제 낮은 반주와 돌림노래가 돼요.
+    const firstCommand = await conduct(tricks.slice(0, 2), songs[3]);
+    await mishap(b, players[1], fx, stunts[0]);
+    for (const [i, player] of shuffle(players).slice(0, 2).entries()) {
+      const listener = i === 0 ? stage.score : players[(players.indexOf(player) + 1) % players.length].el;
+      const { r, n } = await say(player.line, listener);
+      await record(player, r, n);
+      await perform(players.filter((p) => p !== player).concat(player), songs[i]);
+    }
+    await conduct(tricks.slice(2).filter((id) => id !== firstCommand).slice(0, 2), songs[4], firstCommand);
+    await b.star();
+
+    const together = await say('play-band', stage.baton);
+    const duet = { ...players[0] };
+    await record(duet, together.r, together.n, 'play-band');
+    await perform([players[1], duet], songs[5]);
+
+    const again = await say('day-again', stage.podium);
+    const encore = { ...players[2] };
+    await record(encore, again.r, again.n, 'day-again');
+    fx('drum');
+    b.bump(stage.podium, 'band-hiccup');
+    await b.wait(650);
+    await perform(players, songs[0], '', [duet, encore]);
+    fx('tada');
+    confetti(b.scene);
+    const finale = ending === 'balloons' ? BALLOON : ending === 'stars' ? shape(49, 49, star('#ffcf57')) : shape(82, 82, flower(41, 41, .9, '#fa829a'));
+    const gifts = SEATS.map((x, i) => at(b, finale, x, 16, 11 + i * 2, 10, { fade: true }));
+    await Promise.all(gifts.map((el, i) => b.go(el, { y: 51 + i * 6, turn: i * 22 - 20, fade: false }, 1100, 'ease-out')));
+    b.scene.classList.add('band-applause');
+    for (let i = 0; i < 12; i++) {
+      fx('click', { at: .15 + i * 7 % 11 / 15, v: .48 });
+      await b.wait(i % 3 ? 108 : 186);
+    }
+    await b.star();
+    b.show(null);
+    finish(); // 남은 문장은 다음 놀이에서 만나요.
+  } finally {
+    signal.removeEventListener('abort', silence);
+    if (!signal.aborted) { silence(); instruments.forEach((s) => s.close()); }
+    instruments.clear();
+    b.ui.voice = null;
+    b.scene.classList.remove('band-applause', 'band-freeze');
+  }
 }
 
 return { play };
 })();
 const m46 = (() => {
+// 쉿! 사자. 소곤소곤 발끝으로, 우당탕 달아나다가 사자와 친구가 됩니다.
 const { openBoard } = m33;
+const { PALS } = m4;
+const { bird, cut, leaf, over, ply, put, row, tree, tuft, wide } = m36;
+const { star } = m39;
+const { fresh } = m18;
+const { art, calm, h } = m1;
+
+const TREASURES = ['cookie', 'balloon', 'teddy-bear', 'kite', 'pizza', 'wrapped-gift'];
+const FACES = { cat: 'cat-face', dog: 'dog-face', rabbit: 'rabbit-face', pig: 'pig-face', monkey: 'monkey-face' };
+const shape = (w, h, svg) => ({ box: [w, h], svg });
+const pickFresh = (list, n, group) => fresh(list, n, (id) => `lion-${group}-${id}`);
+const softUntil = .42, loudAbove = .75;
+let previous = { names: [], treasure: '', path: '', ending: '' };
+
+function field(chase = false) {
+  return (f) => {
+    const arch = (x, y, w, foot) => `M${x} ${foot}L${x + 30} ${y + 130}Q${x + w * .4} ${y - 90} ${x + w * .72} ${y + 35}Q${x + w * .92} ${y + 97} ${x + w} ${foot}z`;
+    const cave = chase ? '' : over(cut(arch(770, f - 355, 790, f + 19), '#64649C', 9, '#8385B6') +
+      cut(arch(894, f - 255, 565, f + 16), '#322D59', 6, '#4E467B') +
+      `<path d="M841 ${f - 115}l71-107 51-18-59 100zM1412 ${f - 92}l-35-106 54 58 24 56z" fill="#A79BC4" opacity=".53"/>`);
+    return [
+      ply('lion-sky', wide(`<rect width="1600" height="1000" fill="#2C315F"/><path d="M0 0H1600V450Q1220 340 785 480T0 462z" fill="#393C77"/>` +
+        row(31, (i) => put(42 + i * 241 % 1530, 43 + i * 83 % 425, star(i % 7 ? 5 : 12, i % 2 ? '#FFF0BE' : '#A3AFE6'))))),
+      ply('lion-moon', '<svg viewBox="0 0 158 158">' + over(cut('M102 8C33-18-7 46 18 99C39 144 108 151 135 97C84 114 57 61 102 8z', '#FFE6A1', 5) +
+        put(144, 37, star(10, '#FFF1CC')) + put(18, 145, star(8, '#FFF1CC'))) + '</svg>'),
+      ply('lion-land', wide(over(cut(`M-20 ${f}V${f - 136}Q200 ${f - 294} 520 ${f - 132}T1070 ${f - 170}T1630 ${f - 150}V1040H-20z`, '#386E7E', 6) +
+        cut(`M-20 ${f}V${f - 54}Q245 ${f - 184} 768 ${f - 65}T1630 ${f - 117}V1040H-20z`, '#499888', 6)) +
+        over(tree(167, f - 70, 1.32, 'round', '#3A727A') + tree(1485, f - 43, .88, 'tall', '#45867D')) + cave +
+        over(cut(`M-20 ${f + 28}Q300 ${f - 62} 666 ${f + 3}T1630 ${f - 9}V1040H-20z`, '#72B795', 8) +
+        cut(`M-40 ${f + 113}Q315 ${f + 31} 710 ${f + 42}Q1110 ${f + 48} 1490 ${f + 5}L1640 ${f + 53}Q1120 ${f + 104} 782 ${f + 115}Q350 ${f + 112} -40 ${f + 265}z`, '#E9BC83', 5)) +
+        over(row(16, (i) => tuft(25 + i * 106, f + (i % 4 === 0 ? -8 : 135 + i % 3 * 21), .35 + i % 4 * .15, i % 2 ? '#3F8B77' : '#529D78'))))),
+    ];
+  };
+}
+
+const LION = shape(460, 246,
+  '<ellipse cx="241" cy="224" rx="192" ry="17" fill="#2C234B" opacity=".26"/>' +
+  '<g class="lion-tail"><path d="M369 175C448 190 463 127 424 115" stroke="#E3984A" stroke-width="19" stroke-linecap="round" fill="none"/>' +
+  cut('M429 126Q409 133 394 118Q404 92 429 102Q444 106 439 119z', '#A54E3D') + '</g>' +
+  `<g class="lion-belly">${cut('M107 193Q109 143 175 119Q244 81 330 126Q390 145 393 187Q415 229 335 229H155Q96 227 107 193z', '#E89B48', 5)}` +
+  cut('M185 200Q174 159 247 146Q334 124 355 173Q382 220 314 224H218Q189 223 185 200z', '#FFD485') +
+  '<path d="M255 153q48-10 74 18m-70-6q28-6 46 5" stroke="#FFE4A6" stroke-width="5" stroke-linecap="round" fill="none"/></g>' +
+  '<g class="lion-head">' +
+  cut('M54 213Q22 206 33 183Q19 166 32 149Q21 129 39 115Q34 92 57 84Q62 62 85 65Q104 44 124 62Q151 56 159 82Q189 79 190 104Q207 115 199 137Q217 153 200 174Q209 194 185 205Q175 226 147 219Q125 238 104 221Q70 236 54 213z', '#BF6545', 5) +
+  '<path d="M48 121l13 12m1-31 15 17m89-15-15 23m39 12-20 11m11 39-26-7" stroke="#F19B58" stroke-width="5" stroke-linecap="round" fill="none"/>' +
+  `<g class="lion-ear">${cut('M121 122C109 103 121 74 144 76C167 77 169 111 145 124z', '#FFD589', 3)}` +
+  '<path d="M135 114Q122 91 143 91Q156 96 145 113z" fill="#EB9392"/></g>' +
+  cut('M54 151C60 116 92 106 126 117C156 126 167 162 155 190C145 213 99 225 68 203C52 192 48 171 54 151z', '#FFC468', 3) +
+  '<g class="lion-open-eye"><ellipse cx="113" cy="151" rx="16" ry="18" fill="#FFF5D8"/><ellipse cx="107" cy="152" rx="7" ry="11" fill="#543446"/><circle cx="105" cy="148" r="2.5" fill="#FFF"/></g>' +
+  '<path class="lion-lid" d="M101 154q11 10 25-2" fill="none" stroke="#694050" stroke-width="5" stroke-linecap="round"/>' +
+  '<path d="M62 156q7 6 15 0" fill="none" stroke="#694050" stroke-width="4" stroke-linecap="round"/>' +
+  cut('M58 168Q67 162 80 174Q103 159 125 170Q143 190 120 200Q98 209 87 192Q64 204 53 187Q48 176 58 168z', '#FFE7B7', 2) +
+  '<path d="M65 169Q80 160 94 171Q90 181 80 184Q72 181 65 169z" fill="#643647"/>' +
+  '<path class="lion-mouth" d="M80 181q7 15 22 8" stroke="#A75455" stroke-width="4" stroke-linecap="round" fill="none"/>' +
+  '<path class="lion-smile" d="M79 181q14 24 31 1q-16 10-31-1z" fill="#733D54"/>' +
+  '<g class="lion-bubble"><path d="M80 173Q66 178 59 174Q10 182 13 144Q15 113 41 120Q72 122 69 152z" fill="#A1E3EE" fill-opacity=".78" stroke="#E1FBFB" stroke-width="3"/>' +
+  '<path d="M24 144Q26 132 36 130" stroke="#FFF" stroke-width="5" stroke-linecap="round" fill="none"/></g></g>' +
+  `<g class="lion-paws">${cut('M122 225Q117 203 152 199Q185 200 186 222Q181 233 122 225zM258 228Q258 206 288 202Q325 201 332 220Q329 232 258 228z', '#FFC675', 3)}` +
+  '<path d="M136 224l1-7m13 8 1-8m127 7 1-7m12 7 1-8" stroke="#D9874B" stroke-width="3" stroke-linecap="round"/></g>');
+
+const EAR = shape(100, 102, '<path d="M52 1L61 12L76 8L79 23L93 29L88 43L99 55L88 65L91 82L73 83L64 98L52 91L36 102L28 87L13 88L15 72L3 60L11 47L4 33L21 27L23 11L40 15z" fill="#FFD489"/>' +
+  '<circle cx="51" cy="51" r="38" fill="#FFF2B8"/><g class="lion-ear-signal">' +
+  cut('M40 54C25 42 33 25 50 24C71 22 78 41 65 56Q58 63 55 72Q43 84 38 71Q32 62 40 54z', '#FAAB86', 2) +
+  '<path d="M48 55q-12-8-5-16t15-2q5 5 1 11m17-14q8 9 4 20m-53-21q-7 10-4 19" stroke="#AE5670" stroke-width="3.5" stroke-linecap="round" fill="none"/></g>');
+const QUILT = shape(256, 113, cut('M8 24Q82-2 167 10Q215 11 242 23L251 87Q222 104 188 90Q155 110 119 96Q81 113 45 99Q21 106 0 95z', '#8F75D0', 5) +
+  '<path d="M11 29Q103 1 236 27L235 40Q112 12 9 42z" fill="#CAB2F3"/><path d="M93 24L82 100M171 22L164 97" stroke="#AF99EA" stroke-width="4" stroke-dasharray="4 6"/>' +
+  row(5, (i) => put(30 + i * 49, 57 + i % 2 * 20, star(12, i % 2 ? '#F8ADC5' : '#FFE7A4'))));
+const CUSHION = shape(146, 58, cut('M4 37Q-4 11 23 9Q48 17 76 6Q130-6 141 22Q144 29 139 43Q115 56 79 48Q37 58 10 49z', '#E681A0', 3) +
+  '<path d="M15 29Q48 30 77 18Q110 9 130 25M18 42Q48 47 79 35T132 37" stroke="#FFB6C8" stroke-width="4" stroke-linecap="round" fill="none"/>');
+const ROCK = shape(108, 60, cut('M4 48L15 26L43 5L76 8L101 29L104 51Q61 64 4 48z', '#9183B6') +
+  '<path d="M18 28L47 10L72 12L59 29z" fill="#C3B6D9"/><path d="M59 29L101 32L103 49L58 54z" fill="#736496"/>');
+const TREE = shape(144, 170, tree(70, 165, .98, 'round', '#42A781'));
+const PUDDLE = shape(230, 71, cut('M4 43Q11 24 55 25Q71-2 111 14Q143 25 173 17Q213 13 225 32Q244 55 205 59Q171 61 142 58Q101 72 68 59Q2 66 4 43z', '#60C6DD', 4) +
+  '<path d="M22 43q21-9 47-2t46-3m29-3q25 5 55-7m-85 23q24-10 53-1" stroke="#D4F4EE" stroke-width="5" stroke-linecap="round" fill="none"/>');
+const LILY = shape(108, 38, cut('M5 18Q-2 7 28 4Q74-4 101 12Q119 29 82 33Q23 38 5 18z', '#8DCA70') +
+  '<path d="M76 4L51 25L89 9z" fill="#D4EB9C"/>');
+const TWIG = shape(103, 150, '<path d="M22 146Q42 103 43 63Q45 29 90 18" fill="none" stroke="#A57061" stroke-width="10" stroke-linecap="round"/>' +
+  leaf(42, 98, -62, 45, 24, '#91B765') + leaf(53, 59, 37, 42, 25, '#56A682') + leaf(78, 24, 66, 35, 20, '#E8BF67'));
+const LEAF = (i) => shape(100, 112, leaf(50, 104, -18 + i * 8, 98, 67, ['#ED9D69', '#D5D671', '#F1C769'][i % 3]));
+const CRATE = shape(162, 107, cut('M5 19L78 3L154 21L149 91L83 102L11 89z', '#D98962', 4) +
+  '<path d="M6 23L78 8L154 24L83 48z" fill="#61405E"/><path d="M83 48L154 24L149 91L83 102z" fill="#FFBC7F"/><path d="M102 51L127 44L126 66L102 70z" fill="#FFE2A9"/>');
+const LID = shape(165, 56, cut('M4 19L79 3L159 22V32L84 53L4 33z', '#FFBF88', 3) +
+  '<path d="M57 9l18-4 79 21-16 4z" fill="#FFE8B5"/>');
+const MUSHROOM = shape(112, 119, cut('M43 45L68 46L78 103Q71 120 29 107z', '#FFF1C7', 3) +
+  cut('M4 55Q5 19 43 7Q94-9 108 47Q113 68 80 72Q-4 80 4 55z', '#E9839B', 3) +
+  '<path d="M19 41q5-15 17-15q11 2 5 12t-22 3m43-15q7-13 16-8t4 13q-14 8-20-5m12 23q14-10 20 0q2 12-16 11z" fill="#FFE3B5"/>');
+const BIRD = (i) => shape(111, 83, put(49, 62, bird(['#DDB4E7', '#93DCCB', '#FFC489'][i], '#FFF0C0')));
+const OWL = shape(122, 126, cut('M12 98Q3 76 19 47L12 16L39 28Q61 18 83 28L109 15L101 46Q118 69 110 101Q86 128 50 120Q24 117 12 98z', '#BF85CA', 4) +
+  '<path d="M20 88Q27 55 50 58Q54 39 61 40Q75 40 81 58Q106 57 105 89Q89 115 63 114Q34 114 20 88z" fill="#FFD2CA"/>' +
+  '<g fill="#FFF2D3"><circle cx="42" cy="62" r="22"/><circle cx="82" cy="62" r="22"/></g>' +
+  '<g fill="#5A4266"><circle cx="46" cy="63" r="9"/><circle cx="77" cy="58" r="10"/></g><path d="M51 75L72 73L64 90z" fill="#F4A64A"/>');
+const DUST = shape(144, 64, cut('M4 38Q11 24 31 30Q33 13 56 20Q71-4 94 17Q116 8 123 29Q140 25 141 44Q138 54 117 55Q91 68 73 55Q48 67 31 54Q5 56 4 38z', '#FCE4B4'));
+const POP = shape(120, 120, put(60, 60, star(55, '#FFDE81') + star(37, '#FFF7D3')));
+
+const PATH = [
+  { id: 'leaves', sound: 'crunch', lines: ['race-stop', 'moves-stamp'], props: [[LEAF(0), 43, 13, 14], [LEAF(1), 53, 14, 13], [LEAF(2), 61, 13, 11]] },
+  { id: 'puddle', sound: 'drip', lines: ['ask-jump', 'day-puddle'], props: [[PUDDLE, 49, 12, 37], [LILY, 49, 14, 13], ['duck', 51, 15, 8]] },
+  { id: 'birds', sound: 'flap', lines: ['day-night', 'ask-fly'],
+    props: [[TWIG, 53, 14, 16], [BIRD(0), 42, 25, 12], [BIRD(1), 50, 33, 12], [BIRD(2), 60, 40, 12]] },
+  { id: 'high', sound: 'up', lines: ['magic-small', 'day-reach'], props: [[TWIG, 54, 14, 29], ['kite', 60, 43, 13], [ROCK, 47, 14, 15]] },
+  { id: 'wait', sound: 'steps', lines: ['day-play', 'day-wait'], props: [[MUSHROOM, 40, 14, 12], ['mouse-face', 37, 14, 11]] },
+  { id: 'box', sound: 'knock', lines: ['day-open', 'hide-box'], props: [[CRATE, 51, 13, 24], [LID, 51, 25, 25]] },
+];
+const MAGIC = ['magic-big', 'magic-frog', 'itc-blue'];
+
+const prop = (b, art, x, y, w, cls = 'lion-prop', z = 5) => b.put(art, { x, y, w, cls, z, sound: '' });
+const pawsTo = (b, pals, positions, ms) => Promise.all(pals.map((p, i) => b.go(p, positions[i], ms)));
+const atX = (el) => Number(el.style.getPropertyValue('--x'));
+const onGround = (pals, x, to = {}) => pals.map((_, i) => ({ x: x + i * 17, y: 14, turn: 0, ...to }));
+const effects = (b, name, at = .5, size = 1, v = .8) => {
+  if (!b.signal.aborted && !document.body.classList.contains('hearing')) b.fx(name, { at, size, v });
+};
+
+async function scatter(b, x, y, dust = false) {
+  const propArt = dust ? DUST : POP;
+  const pieces = Array.from({ length: dust ? 4 : 5 }, (_, i) => prop(b, propArt, x, y, dust ? 11 : 7, 'lion-particle', 9));
+  try {
+    await Promise.all(pieces.map((p, i) => b.go(p, { x: x + (i - 1.5) * 10, y: y + (dust ? 2 : 11) + i % 2 * 7,
+      w: dust ? 17 + i * 2 : 3, fade: true, turn: dust ? i * 15 : 100 + i * 45 }, dust ? 640 : 480, 'ease-out')));
+  } finally { pieces.forEach((p) => p.remove()); }
+}
+
+async function walk(b, pals, x, careful) {
+  pals.forEach((p) => p.classList.add('lion-tiptoe'));
+  effects(b, 'steps', .44, careful ? .65 : 1, careful ? .44 : .74);
+  try { await pawsTo(b, pals, onGround(pals, x), careful ? 1530 : 1050); }
+  finally { pals.forEach((p) => p.classList.remove('lion-tiptoe')); }
+}
+
+async function obstacle(b, spot, props, id, level, pals) {
+  const [a, c, d] = props;
+  if (spot.id === 'leaves') {
+    const stomp = id === 'moves-stamp';
+    if (stomp) await pawsTo(b, pals, onGround(pals, 35, { y: 20 }), 270);
+    else await pawsTo(b, pals, pals.map((p) => ({ x: atX(p), turn: -12 })), 430);
+    effects(b, 'crunch', .44, level === 2 || stomp ? 1.4 : .63);
+    await Promise.all([pawsTo(b, pals, onGround(pals, 39), 570),
+      ...props.map((p, i) => b.go(p, { x: 33 + i * 14, y: 19 + (i + 1) * (stomp ? 8 : 4) + level * 4, turn: (i - 1) * 120, fade: true }, 1060))]);
+  } else if (spot.id === 'puddle') {
+    const jump = id === 'ask-jump';
+    effects(b, jump ? 'boing' : 'bubble', .43);
+    await Promise.all([b.go(c, { x: jump ? 46 : 43, turn: 12 }, 660),
+      pawsTo(b, pals, onGround(pals, 37, { y: jump ? 31 : 20, turn: -9 }), 670)]);
+    effects(b, level ? 'splash' : 'drip', .49, .7 + level * .4);
+    await Promise.all([b.go(d, { x: 61, y: level === 2 ? 37 : 20, turn: level === 2 ? 370 : 16, w: level === 2 ? 16 : 10 }, 1060),
+      b.go(a, { w: 37 + level * 4 }, 650), pawsTo(b, pals, onGround(pals, 41), 930)]);
+  } else if (spot.id === 'birds') {
+    const sleep = id === 'day-night';
+    effects(b, sleep ? 'snore' : 'flap', .55, .55 + level * .3, .63);
+    await Promise.all(props.slice(1).map((p, i) => b.go(p, sleep ?
+      { x: 43 + i * 8, y: 23 + i * 5, size: .86, turn: 16 + i * 5 } :
+      { x: 22 + i * 19, y: 64 + level * 3, turn: -22 + i * 15, fade: true }, 1190)));
+  } else if (spot.id === 'high') {
+    const small = id === 'magic-small';
+    effects(b, small ? 'shrink' : 'spring', .51, .65 + level * .4);
+    await Promise.all([b.go(a, small ? { w: 13 } : { turn: 13 + level * 9 }, 830),
+      b.go(c, { x: 49, y: small ? 28 : 42 + level * 4, turn: 85 + level * 80 }, 960),
+      pawsTo(b, pals, onGround(pals, 36, { y: small ? 14 : 26 + level * 3 }), 950)]);
+    effects(b, 'zip', .52, .83);
+    await Promise.all([b.go(c, { x: 36, y: 25, turn: 8 }, 800), pawsTo(b, pals, onGround(pals, 36), 810)]);
+  } else if (spot.id === 'wait') {
+    const play = id === 'day-play';
+    effects(b, play ? 'spring' : 'steps', .39, .55 + level * .5);
+    await Promise.all([b.go(c, { x: 29, y: play ? 39 + level * 6 : 24, turn: play ? 360 : -12 }, 730),
+      pawsTo(b, pals, onGround(pals, play ? 36 : 27, { turn: 8 }), 740)]);
+    effects(b, 'boing', .45, .55);
+    await Promise.all([b.go(c, { x: 48, y: 30, turn: 0 }, 800), pawsTo(b, pals, onGround(pals, 31), 820)]);
+  } else {
+    const peek = id === 'hide-box';
+    effects(b, 'door', .52);
+    if (peek) await b.go(pals[1], { x: 49, y: 20, turn: 24 }, 560);
+    const owl = prop(b, OWL, 52, 16, 10, 'lion-box-guest', 4);
+    await Promise.all([b.go(c, { x: 62, y: 37 + level * 5, turn: 78 + level * 22 }, 790),
+      b.go(owl, { x: 52, y: 27, w: 13 }, 650)]);
+    effects(b, 'pop', .54, .8 + level * .45);
+    await Promise.all([scatter(b, 51, 35), b.go(owl, { x: 28, y: level === 2 ? 66 : 54, turn: 360, fade: true }, 1070),
+      pawsTo(b, pals, onGround(pals, 37), 890)]);
+    owl.remove();
+  }
+}
 
 async function play(root, { signal, home, finish }) {
   const b = openBoard(root, { signal, home, finish }, 'lion', 5);
-  await b.end();
+  const names = pickFresh(PALS.filter((name) => !previous.names.includes(name)), 2, 'friend');
+  const [treasure] = pickFresh(TREASURES.filter((id) => id !== previous.treasure), 1, 'treasure');
+  const path = fresh(PATH, 4, (spot) => `lion-path-${spot.id}`);
+  if (path.map((spot) => spot.id).join() === previous.path) [path[0], path[1]] = [path[1], path[0]];
+  const food = treasure === 'cookie' || treasure === 'pizza';
+  const endings = food ? ['share', 'return', 'play'] : ['return', 'play'];
+  const [ending] = pickFresh(endings.filter((id) => id !== previous.ending), 1, 'ending');
+  previous = { names, treasure, path: path.map((spot) => spot.id).join(), ending };
+  const lastLine = { share: 'shop-thanks', return: 'here-you-are', play: 'moves-turn' }[ending];
+  const quietMotion = calm();
+  let unmeasured = 0;
+  b.preload(['its-lion', 'day-night', 'race-go', 'here-you-are', 'day-play', 'shop-surprise', lastLine, ...path.flatMap((spot) => spot.lines)]);
+  const lion = prop(b, LION, 76, 14, 57, 'lion-sleeper', 3);
+  const ear = prop(b, EAR, 54, innerWidth > innerHeight ? 51 : 57, 12, 'lion-lantern', 8);
+  const quilt = prop(b, QUILT, 83, 30, 36, 'lion-quilt', 4);
+  const cushion = prop(b, CUSHION, 66, 14, 23, 'lion-cushion', 1);
+  const prize = prop(b, treasure, 23, 28, 15, 'lion-prize', 2);
+  const pals = names.map((name, i) => prop(b,
+    h('span', {}, h('span', { class: 'lion-pal-picture' }, art(FACES[name] || name)),
+      h('span', { class: 'lion-pal-bubble', 'aria-hidden': 'true' }),
+      h('span', { class: i ? 'lion-rock-mask' : 'lion-tree-mask', 'aria-hidden': 'true' })),
+    10 + i * 17, 14, 18, 'lion-pal', 6));
+  const pose = (value) => { lion.dataset.pose = value; };
+  const snore = (big = false) => { pose('sleep'); effects(b, 'snore', .7, big ? 1.7 : .94, big ? .95 : .64); };
+
+  // 귀 불빛은 말하는 동안 소리 없이 커집니다. 받아쓰기만 되는 기기에서도 귀가 까닥여요.
+  async function listen(turn) {
+    ear.classList.add('lion-ready');
+    const set = (v) => {
+      if (document.body.classList.contains('hearing')) ear.style.setProperty('--lion-volume', 1 + Math.min(1, v) * .95);
+    };
+    const stop = b.onVoice(set);
+    const monitor = new MutationObserver(() => { if (b.mic.el.classList.contains('heard')) ear.classList.add('lion-caught'); });
+    monitor.observe(b.mic.el, { attributes: true, attributeFilter: ['class'] });
+    try { return await turn(); }
+    finally { monitor.disconnect(); stop(); ear.classList.remove('lion-ready', 'lion-caught'); ear.style.removeProperty('--lion-volume'); }
+  }
+
+  const sayIt = (id, to, by) => listen(() => b.speak(id, { to, by, chances: 1, replay: false }));
+  const sizeOf = (loud) => loud == null ? unmeasured++ % 3 : loud < softUntil ? 0 : loud > loudAbove ? 2 : 1;
+  const echo = async (r, as, face) => {
+    if (!r.voice || r.voice.duration > 5) return;
+    await b.voice(r.voice, as, face).catch((error) => { if (signal.aborted) throw error; });
+  };
+
+  async function tuck(to, by, second = false) {
+    const r = await sayIt('day-night', to, by);
+    snore(true);
+    const smallQuilt = second && prop(b, QUILT, atX(pals[1]), 37, 19, 'lion-quilt', 7);
+    await Promise.all([b.go(quilt, { y: 16, x: 83, turn: 0, fade: false }, 1020),
+      smallQuilt && b.go(smallQuilt, { y: 16, turn: -9 }, 950), echo(r, second ? 'mouse' : 'cave', to)]);
+    if (smallQuilt) {
+      effects(b, 'flap', .45);
+      await b.go(smallQuilt, { x: 64, y: 39, turn: 140, fade: true }, 850);
+      smallQuilt.remove();
+    }
+    await b.go(quilt, { y: 24, turn: 12, fade: true }, 780);
+  }
+
+  async function react(level, r, pal, step) {
+    const line = level === 2 ? 'giant' : level === 1 ? 'robot' : 'mouse';
+    if (level === 0) {
+      pose('giggle');
+      effects(b, 'sparkle', .58, .65);
+      await Promise.all([scatter(b, 65, 34), walk(b, pals, 25 + step * 3, true), echo(r, line, pal)]);
+    } else if (level === 1) {
+      pose('alert');
+      pals.forEach((p) => p.classList.add('lion-freeze'));
+      effects(b, 'click', .61);
+      await Promise.all([b.wait(quietMotion ? 450 : 1250), echo(r, line, pal)]);
+      pals.forEach((p) => p.classList.remove('lion-freeze'));
+      snore();
+      await walk(b, pals, 25 + step * 3, true);
+    } else {
+      pose('startled');
+      effects(b, 'bang', .65, 1.2);
+      await Promise.all([scatter(b, 62, 36),
+        pawsTo(b, pals, onGround(pals, 12 + step * 3, { y: 20 }).map((p, i) => ({ ...p, turn: i ? 325 : -300 })), 760),
+        echo(r, line, pal)]);
+      effects(b, 'thud', .42, 1.1);
+      await pawsTo(b, pals, onGround(pals, 15 + step * 3, { turn: -13 }), 420);
+      await b.tell('day-night', { from: lion });
+      snore();
+      await walk(b, pals, 25 + step * 3, false);
+    }
+    pose('sleep');
+  }
+
+  // 아는 엉뚱한 말은 주문으로, 처음 듣는 말은 종이 버섯의 재주로 받아 줍니다.
+  async function surprise(id) {
+    const frog = id === 'magic-frog', big = id === 'magic-big', blue = id === 'itc-blue';
+    const mushroom = prop(b, MUSHROOM, 49, 18, 10, 'lion-prop', 8);
+    effects(b, big ? 'grow' : 'pop', .52);
+    let toy = mushroom;
+    if (frog || blue) {
+      await b.go(mushroom, { y: 26, turn: -13 }, 270);
+      if (blue) mushroom.classList.add('lion-blue');
+      if (frog) {
+        toy = prop(b, 'frog', 49, 26, 10, 'lion-prop', 8);
+        mushroom.remove();
+      }
+      effects(b, 'sparkle', .52);
+    }
+    await b.go(toy, { y: frog ? 49 : 33, w: big ? 31 : 19, turn: frog ? 360 : -22 }, 730);
+    effects(b, 'spring', .52);
+    await b.go(toy, { x: 29, y: 20, turn: -135, fade: true }, 780);
+    toy.remove();
+  }
+
+  async function race(to, i) {
+    const r = await sayIt('race-go', to, 'both');
+    const strength = r.loud ?? [.62, .88][i], distance = 14 + strength * 30;
+    b.music('race');
+    pose('up');
+    effects(b, 'roll', .53, .8 + strength, .95);
+    pals.forEach((p) => p.classList.add('lion-running'));
+    const x = atX(pals[0]), tumble = onGround(pals, x - distance, { y: 18 + strength * 9, turn: -180 - strength * 230 });
+    try {
+      await Promise.all([scatter(b, x + 10, 14, true), pawsTo(b, pals, tumble, 1030),
+        b.go(lion, { x: (i ? 74 : 82) - strength * 9, y: 17, turn: i ? -7 : 11 }, 1080),
+        b.go(prize, { x: (i ? 63 : 71) - strength * 9, y: 34, turn: -29 }, 1080), echo(r, 'cave', to)]);
+      effects(b, 'thud', .35, 1.2);
+      await pawsTo(b, pals, onGround(pals, Math.max(12, x - distance + 12)), 680);
+    } finally { pals.forEach((p) => p.classList.remove('lion-running')); }
+  }
+
+  try {
+    quilt.style.opacity = '0';
+    pose('sleep');
+    await b.paper(field());
+    snore();
+    effects(b, 'whoosh', .65, .8);
+    await Promise.all([b.go(prize, { x: 66, y: 24, turn: 355, w: 17 }, 1570), pawsTo(b, pals, onGround(pals, 12, { turn: -18 }), 900)]);
+    effects(b, 'boing', .69);
+    await b.tell('its-lion', { from: pals[0] });
+    await tuck(lion, 0);
+
+    for (const [i, spot] of path.entries()) {
+      const props = spot.props.map(([art, x, y, w]) => prop(b, art, x, y, w, 'lion-obstacle', 4));
+      effects(b, spot.sound, .5, .65, .64);
+      await pawsTo(b, pals, onGround(pals, 12 + i * 2), 850);
+      const r = await listen(() => b.anything([...spot.lines, ...MAGIC], { by: (i + 1) % 2, ideas: spot.lines, replay: false }));
+      const level = sizeOf(r.loud), id = r.id || r.idea || spot.lines[1];
+      if (MAGIC.includes(r.id) || (!r.id && r.heard && r.text)) {
+        await Promise.all([surprise(r.id), react(level, r, pals[i % 2], i)]);
+      } else await react(level, r, pals[i % 2], i);
+      await obstacle(b, spot, props, id, level, pals);
+      await Promise.all(props.map((p) => b.go(p, { fade: true }, 410)));
+      props.forEach((p) => p.remove());
+      await b.star();
+      if (i === 1) await tuck(pals[1], 1, true);
+    }
+
+    // 발끝에 물건이 닿는 순간, 이번에는 둘이서 크게 불러요.
+    await walk(b, pals, 43, true);
+    effects(b, 'bell', .62);
+    await Promise.all([b.go(prize, { x: 63, y: 29, turn: -13 }, 770), scatter(b, 63, 29)]);
+    ear.classList.add('lion-race-cue');
+    await race(pals[1], 0);
+    cushion.remove();
+    quilt.remove();
+    await b.paper(field(true));
+    await pawsTo(b, pals, onGround(pals, 40), 850);
+    await race(pals[0], 1);
+    ear.classList.remove('lion-race-cue');
+
+    // 사자가 쫓아온 까닭을 이제 알게 됩니다.
+    b.music(ending === 'play' ? 'dance' : 'night');
+    const x = Math.max(16, atX(pals[0]) + 8);
+    await Promise.all([b.go(lion, { x: 79, y: 14, turn: 0 }, 790),
+      b.go(prize, { x: 59, y: 27, turn: 0, w: 18 }, 800), pawsTo(b, pals, onGround(pals, x), 800)]);
+    pose('giggle');
+    effects(b, 'pop', .59);
+    await scatter(b, 60, 31);
+    if (ending === 'play') {
+      await b.tell('day-play', { from: lion });
+      const r = await sayIt(lastLine, lion, 'both');
+      effects(b, 'tada', .63);
+      await Promise.all([echo(r, 'mouse', lion), scatter(b, 58, 40),
+        ...[lion, ...pals, prize].map((p) => b.go(p, { turn: quietMotion ? 10 : 360, y: p === prize ? 47 : 25 }, 1130))]);
+      await Promise.all([b.go(lion, { y: 14 }, 550), b.go(prize, { y: 28 }, 550), pawsTo(b, pals, onGround(pals, x), 550)]);
+    } else if (ending === 'share') {
+      const half = (side) => prop(b, treasure, 59, 27, 18, `lion-half-${side}`, 7);
+      const portions = [half('left'), half('right')];
+      prize.remove();
+      effects(b, 'crack', .6);
+      await Promise.all(portions.map((p, i) => b.go(p, { x: i ? 71 : x + 15, y: 25, turn: i ? 12 : -12 }, 930)));
+      await b.tell('shop-surprise', { from: lion });
+      const r = await sayIt(lastLine, lion, 0);
+      effects(b, 'munch', .65);
+      await Promise.all([echo(r, 'mouse', pals[0]),
+        ...portions.map((p) => b.go(p, { y: 32, w: 5, fade: true }, 860))]);
+      effects(b, 'burp', .69, .7);
+      snore(true);
+    } else {
+      await b.tell('here-you-are', { from: lion });
+      await b.go(prize, { x: x + 17, y: 30 }, 930);
+      const r = await sayIt(lastLine, pals[0], 1);
+      effects(b, 'sparkle', .47);
+      await Promise.all([b.go(prize, { x, y: 26, turn: -16 }, 950), echo(r, 'mouse', pals[1])]);
+      snore(true);
+    }
+    if (ending !== 'play') {
+      pals.forEach((p) => p.classList.add('lion-snoozer'));
+      await pawsTo(b, pals, onGround(pals, x).map((p, i) => ({ ...p, turn: i ? 28 : -34, size: .85 })), 990);
+      effects(b, 'snore', .4, .53, .82);
+    }
+    await b.star();
+    await b.wait(1050);
+    b.music('band'); // 반주가 없는 곡 자리
+    await b.end();
+  } finally {
+    root.classList.add('lion-still');
+  }
 }
 
 return { play };
 })();
 const m47 = (() => {
+// 그림자 극장. 아이가 부른 것은 모두 막 뒤에 있다가, 진짜 그림자와 함께 객석에 앉습니다.
 const { openBoard } = m33;
+const { SOUNDS, WORDS, sentence, word } = m4;
+const { createMomo } = m7;
+const { cut, over, ply, put, row, scallop, wide } = m36;
+const { star } = m39;
+const { fresh } = m18;
+const { art, calm, h, one, shuffle } = m1;
+
+const SHOWS = [
+  { id: 'double', cast: ['elephant', 'bear', 'cow'], extra: ['top-hat', 'mouse-face'], fx: 'spring' },
+  { id: 'upside', cast: ['duck', 'fish', 'banana'], fx: 'zip' },
+  { id: 'pile', cast: ['train', 'rocket', 'bus'], extra: ['carrot', 'top-hat', 'star'], fx: 'roll' },
+  { id: 'dance', cast: ['frog', 'lion', 'monkey'], fx: 'squish' },
+  { id: 'peek', cast: ['rabbit', 'cat', 'dog'], fx: 'steps' },
+  { id: 'echo', cast: ['pig', 'dog', 'cow'], fx: 'knock' },
+];
+const SETS = [
+  ['elephant', 'bear', 'cow', 'pig'], ['duck', 'fish', 'banana', 'boat'], ['train', 'rocket', 'bus', 'fire-truck', 'car'],
+  ['frog', 'lion', 'monkey', 'cat'], ['rabbit', 'cat', 'dog', 'carrot'], ['pig', 'dog', 'cow', 'bear'],
+];
+const FOOD = ['apple', 'banana', 'egg', 'carrot', 'cookie', 'pizza'];
+const SKY = ['sun', 'moon', 'star', 'flower', 'tree', 'cloud'];
+const ITS = WORDS.filter((w) => ['animals', 'go'].includes(w.theme) || FOOD.includes(w.id) || SKY.includes(w.id)).map((w) => `its-${w.id}`);
+const SPELLS = ['magic-big', 'magic-small', 'magic-frog', 'moves-turn', 'make-horns', 'make-hat', 'make-ears', 'day-rain'];
+const SOUNDS_OF = { car: 'honk', bus: 'honk', 'fire-truck': 'honk', train: 'train', rocket: 'rocket', duck: 'splash', frog: 'boing', fish: 'bubble',
+  elephant: 'thunder', bear: 'thud', rabbit: 'spring', cow: 'bell', banana: 'slide', cookie: 'crunch', star: 'sparkle', cloud: 'wind' };
+const SEATS = [12, 31, 50, 69, 88, 22, 40, 60, 78];
+const COLORS = ['#FFB763', '#FF8CA9', '#9DE8D8', '#AD9AEF', '#FFDA7C'];
+const HORNS = cut('M4 52Q-1 25 16 3Q12 23 34 43L37 54ZM56 54Q79 23 74 3Q97 24 96 52Z', '#FF9865', 3);
+const EARS = cut('M15 70Q-7 59 2 23Q7-2 22 6Q38 18 38 69ZM62 69Q63 19 77 6Q94-3 98 23Q107 56 85 70Z', '#FFCDE4', 3) +
+  '<path d="M19 60Q7 37 15 17Q28 33 28 62ZM72 62Q72 33 85 17Q93 37 81 60Z" fill="#E972A9"/>';
+const LAMP = cut('M37 23V12a13 13 0 0 1 26 0v11h-6V12a7 7 0 0 0-14 0v11z', '#FFDC8A', 2) +
+  cut('M16 23H83L76 79H24Z', '#F6AF52', 3) + cut('M27 32H72L68 69H32Z', '#FFF4B6', 2) +
+  '<path d="M47 67q-17-9 4-32-1 10 7 16 5 12-8 17z" fill="#FF9D46"/>' +
+  cut('M9 20H92V30H9ZM19 76H82V89H19Z', '#FFC568', 3);
+const cushion = (color) => ({ box: [120, 45], svg:
+  cut('M6 25Q5 2 58 1Q114 0 114 25Q111 42 59 42Q9 43 6 25Z', color, 4) +
+  '<path d="M17 21Q34 7 61 9Q86 9 103 20M14 31Q57 49 107 29" fill="none" stroke="#FFF5DA" stroke-width="2" opacity=".65"/>' });
+
+function hall(floor) {
+  const trim = `M0 ${floor - 15}L1600 ${floor - 11}V${floor + 18}H0z`;
+  const wing = cut(`M0 0H295Q218 170 174 340Q133 520 180 ${floor - 36}Q75 ${floor - 12} 0 ${floor - 48}Z`, '#6E315D', 9);
+  return [
+    ply('guess-wall', wide('<rect width="1600" height="1000" fill="#252043"/>' +
+      '<path d="M155 900V479C155 49 1420 22 1445 479V900z" fill="#332752"/><path d="M266 900V495C266 144 1330 117 1334 495V900z" fill="#463260"/>' +
+      row(30, (i) => put(100 + i * 53 % 1400, 146 + i * 83 % 580, star(5 + i % 3 * 3, i % 3 ? '#806A9B' : '#E7B773'))))),
+    ply('guess-wings', wide(over(wing + `<g transform="translate(1600 0) scale(-1 1)">${wing}</g>` +
+      cut(scallop(1600, 118, 12, 22), '#51284F', 7) +
+      `<path d="M0 ${floor * .64}Q97 ${floor * .72} 166 ${floor * .59}M1600 ${floor * .64}Q1503 ${floor * .72} 1434 ${floor * .59}"
+        fill="none" stroke="#E6A75E" stroke-width="9"/>`))),
+    ply('guess-floor', wide(over(cut(trim, '#D58A67', 5) + cut(`M0 ${floor}H1600V1020H0z`, '#673F65', 6) +
+      row(11, (i) => `<path d="M${i * 160} ${floor + 6}L${800 + (i - 5) * 239} 1100" stroke="#AB6780" stroke-width="4" opacity=".58"/>`)))),
+  ];
+}
+
+function theater(box) {
+  const light = h('div', { class: 'guess-light' }), screen = h('div', { class: 'guess-sheet' }, light);
+  const halves = ['left', 'right'].map((side) => h('div', { class: `guess-rip guess-rip-${side}` }));
+  const frame = h('div', { class: 'guess-frame', 'aria-hidden': 'true' },
+    h('div', { class: 'guess-recess' }), screen, ...halves,
+    h('div', { class: 'guess-rail' }, Array.from({ length: 9 }, () => h('i', { class: 'guess-bulb' }))),
+    h('div', { class: 'guess-sill' }));
+  box.prepend(frame);
+  return { frame, screen };
+}
+
+function puppet(picture, extras = []) {
+  const face = art(picture);
+  const wear = h('span', { class: 'guess-costume' }, extras.map((p, i) => art(p, `guess-piece guess-piece-${i}`)));
+  return { el: h('div', { class: 'guess-puppet' }, face, wear), face, wear };
+}
+
+function dress(wear, id) {
+  if (id === 'make-hat') wear.append(art('top-hat', 'guess-hat'));
+  else {
+    const svg = id === 'make-horns' ? HORNS : EARS;
+    wear.append(h('span', { class: id === 'make-horns' ? 'guess-horns' : 'guess-ears', html: `<svg viewBox="0 0 102 74">${svg}</svg>` }));
+  }
+}
+
+function rain(offset = 0) {
+  return h('div', { class: 'guess-rain' }, Array.from({ length: 17 }, (_, i) => h('i', { style: {
+    '--guess-drop-x': `${(i * 37 + 8 + offset * 13) % 98}%`, '--guess-drop-delay': `${((i + offset) % 6) * -.106}s`,
+  } })));
+}
+
+function pileUp(guests) {
+  const base = Math.ceil(guests.length / 2), rest = guests.length - base;
+  const rows = [base, Math.ceil(rest / 2), Math.floor(rest / 2)];
+  let start = 0;
+  return rows.flatMap((count, row) => {
+    const group = guests.slice(start, start + count);
+    start += count;
+    return group.map((guest, i) => {
+      const side = i - (count - 1) / 2;
+      return { guest, at: { x: 50 + side * 10, y: 15 + row * 12, w: 19 - row * 2, z: 8, turn: side * 11 } };
+    });
+  });
+}
+
+function flutter(layer, x, y, color, count = 14) {
+  if (calm()) return null;
+  const bits = h('div', { class: 'guess-flutter', 'aria-hidden': 'true', style: { left: x, top: y, '--guess-bit': color } },
+    Array.from({ length: count }, (_, i) => h('i', { style: {
+      '--guess-angle': `${i * 360 / count}deg`, '--guess-far': `${8 + i % 5 * 3}cqmin`, '--guess-delay': `${i % 4 * 35}ms`,
+    } })));
+  layer.append(bits);
+  return bits;
+}
+
+const glide = (b, el, to, ms, ease) => b.go(el, to, ms, ease).catch(() => {});
+const utter = (b, r, as, el, id) => b.voice(r.voice, as, el, id);
+const animal = (id) => SOUNDS.some((s) => s.id === id) ? `said-${id}` : null;
+const noise = (p) => SOUNDS_OF[p.id] || (p.theme === 'food' ? 'pop' : p.theme === 'go' ? 'whoosh' : 'boing');
 
 async function play(root, { signal, home, finish }) {
   const b = openBoard(root, { signal, home, finish }, 'guess', 5);
-  await b.end();
+  root.classList.add('guess-theater');
+  const { frame, screen } = theater(b.box);
+  const lamp = b.put({ box: [100, 94], svg: LAMP }, { x: 8, y: 31, w: 11, z: 4, cls: 'guess-lamp', sound: '' });
+  const audience = [], cast = new Set();
+  let turn = 0, alternate = one([true, false]);
+  // 목소리 크기를 모르는 기기에서는 작고 크게 번갈아 나옵니다.
+  function power(r) {
+    alternate = !alternate;
+    return r.loud ?? (alternate ? .76 : .29);
+  }
+  const stopMeter = b.onVoice((v) => {
+    if (document.body.classList.contains('hearing')) b.scene.style.setProperty('--guess-level', v.toFixed(2));
+  });
+
+  async function listen(fn) {
+    try { return await fn(); }
+    finally { b.scene.style.removeProperty('--guess-level'); }
+  }
+
+  async function takeSeat(p, el, r, as) {
+    const i = audience.length, x = SEATS[i], y = i < 5 ? 3 : 12, w = i < 5 ? 16 : 14;
+    const seat = b.put(cushion(COLORS[i % COLORS.length]), { x, y: y - 2, w: w + 3, z: i < 5 ? 5 : 4, sound: '' });
+    const land = { x, y, w, z: i < 5 ? 7 : 6, turn: 0 };
+    const roll = p.theme === 'go' || p.theme === 'food';
+    b.fx(roll ? 'roll' : 'up', { at: x / 100, t: .7, size: .8 });
+    await b.go(el, { x: (x + 50) / 2, y: 26, w: w + 6, turn: roll ? (x < 50 ? -335 : 335) : (x < 50 ? -22 : 22) }, 740, 'ease-out');
+    await b.go(el, { ...land, turn: roll ? (x < 50 ? -360 : 360) : 0 }, 740, 'ease-in');
+    b.fx('thud', { at: x / 100, size: .65 });
+    b.bump(seat.querySelector('.fig'), 'guess-squash');
+    b.bump(el.querySelector('.fig'), 'guess-squash');
+    audience.push({ p, el, r, as, land });
+  }
+
+  async function guest(p, r, level, side) {
+    const el = b.put(p.art, { x: 50, y: 31, w: 13, z: 9, cls: 'guess-actor', fade: true, sound: '' });
+    const x = 50 + side * 21, roll = p.theme === 'go' || p.theme === 'food', big = level > .57;
+    const as = big ? 'giant' : 'mouse', bits = flutter(b.box, '50%', '46%', big ? '#FF9FA7' : '#B9F7E0');
+    b.bump(frame, 'guess-jolt');
+    b.fx(big ? 'bang' : 'pop', { size: .65 + level, at: .52 });
+    await b.go(el, { x: 50 + side * 12, y: big ? 59 : 48, w: 19 + level * 13, fade: false, turn: side * 18 }, 430, 'ease-out');
+    b.fx(roll ? 'roll' : 'down', { at: x / 100, t: .55 });
+    const motion = b.go(el, { x, y: 19, turn: roll ? side * 360 : 0 }, 680, 'ease-in');
+    await Promise.all([motion, utter(b, r, as, el, `its-${p.id}`)]);
+    bits?.remove();
+    b.fx(noise(p), { at: x / 100, size: .65 + level });
+    // 막은 그대로 밝습니다. 손님은 고개를 갸웃하더니 객석으로 갑니다.
+    b.bump(el.querySelector('.fig'), 'guess-tilt');
+    await takeSeat(p, el, r, as);
+  }
+
+  async function showShadow(show, p) {
+    const answer = `its-${p.id}`, ask = p.theme === 'animals' ? 'q-who' : 'q-what';
+    const actor = puppet(p.art, show.extra);
+    const shadow = h('div', { class: `guess-projection guess-trick-${show.id}` }, actor.el);
+    frame.classList.remove('guess-open');
+    screen.append(shadow);
+    b.fx(show.fx, { at: .55, size: .82 });
+    b.bump(shadow, 'guess-enter');
+    await b.go(lamp, { x: 9 + turn % 2 * 5, turn: turn % 2 ? -12 : 10 }, 780);
+    const lookalikes = SETS[SHOWS.indexOf(show)].filter((id) => id !== p.id);
+    let r, level;
+    for (let tryNo = 0; tryNo < 2; tryNo++) {
+      const ideas = shuffle([answer, `its-${one(lookalikes)}`]);
+      r = await listen(() => b.anything(ITS, { by: turn++, first: tryNo ? [] : [ask], ideas, replay: false }));
+      level = power(r);
+      const chosen = r.id || (r.heard || r.voice ? r.idea : answer);
+      if (chosen === answer) break;
+      await guest(word(sentence(chosen).word), r, level, tryNo ? -1 : 1);
+      r = null;
+      if (tryNo) break;
+      shadow.classList.add('guess-clear');
+      b.fx('grow', { t: .48, size: .76 });
+      await b.go(lamp, { x: 19, turn: 16, w: 14 }, 650);
+      const clue = p.id === 'rabbit' ? 'hide-ears' : animal(p.id);
+      if (clue) await b.tell(clue, { from: shadow });
+      else b.fx(noise(p), { at: .52, size: .54, t: .55 });
+    }
+
+    const as = show.id === 'echo' ? (level > .57 ? 'giant' : 'cave') : level > .57 ? 'giant' : 'mouse';
+    if (show.id === 'echo' && r?.voice) {
+      b.bump(actor.el, 'guess-rattle');
+      await utter(b, r, as, shadow, answer);
+    }
+    // 그림과 같은 자리에 색종이 인형이 나타납니다.
+    frame.classList.add('guess-open');
+    const flip = show.id === 'upside', fell = show.id === 'dance';
+    const pal = b.put(p.art, { x: 50, y: 26, w: 25, turn: flip ? 172 : fell ? -47 : 0, z: 8, cls: 'guess-actor', sound: '' });
+    const bits = flutter(b.box, '50%', '49%', COLORS[audience.length % COLORS.length]);
+    b.fx(show.id === 'pile' || level > .57 ? 'bang' : 'pop', { at: .54, size: .7 + level });
+    await Promise.all([
+      b.go(pal, { x: 55, y: 24 + level * 10, w: 26 + level * 8, turn: flip ? 360 : fell ? 22 : 0 }, 820, 'ease-out'),
+      r && (show.id !== 'echo' || !r.voice) ? utter(b, r, as, pal, answer) : null,
+      ...((show.extra || []).map(async (pic, i) => {
+        const scrap = b.put(pic, { x: 45 + i * 6, y: 46, w: show.id === 'double' && i === 1 ? 7 : 14, z: 8, sound: '' });
+        await b.go(scrap, { x: i % 2 ? 92 : 12, y: 12 + i * 5, turn: i % 2 ? 350 : -345, fade: true }, 1050 + i * 180);
+        scrap.remove();
+      })),
+    ]);
+    bits?.remove();
+    shadow.remove();
+    b.fx(flip || fell ? 'thud' : noise(p), { at: .57, size: .78 });
+    await b.go(pal, { x: 50, y: 22, w: 26, turn: flip ? 360 : 0 }, 510);
+    const greeting = await listen(() => b.speak(answer, { by: turn++, to: pal, chances: 1, replay: false }));
+    const small = power(greeting) < .5;
+    const helloAs = small ? 'mouse' : 'giant';
+    b.fx(small ? 'spring' : 'up', { at: .52, size: small ? .58 : 1.35, t: .6 });
+    await Promise.all([
+      utter(b, greeting, helloAs, pal, answer),
+      b.go(pal, { x: small ? 41 : 60, y: small ? 35 : 41, w: small ? 17 : 33, turn: small ? -14 : 14 }, 610, 'ease-out'),
+    ]);
+    b.fx(animal(p.id) ? 'step' : noise(p), { at: small ? .44 : .59, size: small ? .66 : 1.18 });
+    await takeSeat(p, pal, greeting.voice ? greeting : r || greeting, helloAs);
+    await b.star();
+  }
+
+  function transform(shadow, actor, costume, id, level) {
+    const strength = .68 + level, bits = flutter(b.box, '50%', '48%', '#AEF1E5');
+    b.bump(shadow, 'guess-rattle');
+    switch (id) {
+      case 'magic-big':
+        costume.scale = Math.max(costume.scale + .16, 2.04 + level * .42);
+        b.bump(frame, 'guess-jolt');
+        b.momo.act('surprise').catch(() => {});
+        b.fx('grow', { size: strength, t: .66 });
+        break;
+      case 'magic-small':
+        costume.scale = Math.min(costume.scale * .7, .42 - level * .11);
+        b.fx('shrink', { size: strength, t: .59 });
+        break;
+      case 'magic-frog':
+        costume.picture = 'frog';
+        actor.face.src = art(costume.picture).src;
+        actor.wear.querySelectorAll('.guess-piece').forEach((piece) => piece.remove());
+        b.bump(actor.el, 'guess-frog-hop');
+        b.fx('pop', { size: strength });
+        break;
+      case 'moves-turn':
+        costume.angle += level > .57 ? 720 : 360;
+        b.fx('roll', { t: .88, size: strength });
+        break;
+      case 'day-rain':
+        screen.append(rain(costume.wet++));
+        b.fx('rain', { t: 1.18, size: strength });
+        break;
+      default:
+        if (costume.parts.has(id)) {
+          const piece = actor.wear.querySelector(id === 'make-hat' ? '.guess-hat' : id === 'make-ears' ? '.guess-ears' : '.guess-horns');
+          b.bump(piece, 'guess-squash');
+        } else dress(actor.wear, id);
+        costume.parts.add(id);
+        b.fx(id === 'make-hat' ? 'flap' : 'spring', { size: strength });
+    }
+    actor.el.style.setProperty('--guess-scale', costume.scale);
+    actor.el.style.setProperty('--guess-spin', `${costume.angle}deg`);
+    return bits;
+  }
+
+  async function finale() {
+    const [ending] = fresh(['stack', 'momo', 'mouse'], 1, (id) => `guess-ending-${id}`);
+    const tower = ending === 'stack' ? pileUp(shuffle(audience)) : [];
+    const faces = tower.slice(-3).map(({ guest }) => guest.p.art);
+    const picture = faces.pop() || (ending === 'momo' ? 'waving-hand' : 'mouse-face');
+    const costume = { picture, scale: 1, angle: 0, parts: new Set(), wet: 0 };
+    const actor = puppet(picture, faces);
+    const shadow = h('div', { class: `guess-projection guess-finale guess-finale-${ending}` }, actor.el);
+    screen.append(shadow);
+    frame.classList.remove('guess-open');
+    b.music(one(['sneak', 'funny']));
+    b.fx('door', { at: .5 });
+    await b.go(lamp, { x: 16, w: 12, turn: -14 }, 820);
+    const spells = fresh(SPELLS, 4, (id) => `guess-spell-${id}`);
+    let lastSpell;
+    for (const [i, ideas] of [spells.slice(0, 2), spells.slice(2)].entries()) {
+      const r = await listen(() => b.anything(SPELLS, { by: turn++, first: i ? [] : ['play-magic'], ideas, replay: false }));
+      const id = r.id || r.idea || ideas[0], level = power(r);
+      const bits = transform(shadow, actor, costume, id, level);
+      const as = level > .57 ? 'giant' : 'cave';
+      lastSpell = r;
+      await Promise.all([utter(b, r, as, shadow, id), b.go(lamp, { x: i ? 9 : 19, turn: i ? -21 : 19 }, 880)]);
+      bits?.remove();
+      if (id === 'magic-frog') b.fx('boing', { size: .85 + level });
+      if (!i) await b.star();
+    }
+
+    // 막 조각, 등불, 범인이 한꺼번에 움직입니다.
+    const bits = flutter(b.box, '50%', '43%', '#FFD77B', 24);
+    const reveal = puppet(costume.picture);
+    costume.parts.forEach((id) => dress(reveal.wear, id));
+    for (let i = 0; i < costume.wet; i++) frame.append(rain(i));
+    const head = tower.at(-1)?.at.y ?? 24;
+    const mask = b.put(reveal.el, { x: 50, y: 37, w: 22 * costume.scale, z: 8, cls: 'guess-reveal', fade: true, sound: '' });
+    const culprit = ending === 'momo'
+      ? b.put(createMomo(signal, 'guess-double-momo').el, { x: 50, y: 13, w: 24, z: 8, fade: true, sound: '' })
+      : ending === 'mouse' ? b.put('mouse-face', { x: 50, y: 13, w: 11, z: 8, fade: true, sound: '' }) : null;
+    b.music('dance');
+    if (ending === 'momo') b.scene.classList.add('guess-momo-trick');
+    frame.classList.add('guess-crash');
+    b.bump(frame, 'guess-jolt');
+    b.fx('crash', { at: .52, size: 1.15 });
+    glide(b, lamp, { x: 11, y: 11, turn: -62, w: 9 }, 850, 'ease-in');
+    await Promise.all([
+      b.go(mask, { y: head + 13, w: Math.max(9, Math.min(34, 22 * costume.scale)), turn: 9, fade: false, z: 10 }, 650),
+      culprit && b.go(culprit, { y: 20, fade: false }, 650),
+      ...tower.map(({ guest, at }) => b.go(guest.el, at, 680)),
+    ]);
+    bits?.remove();
+    shadow.remove();
+    b.fx(ending === 'stack' ? 'spring' : ending === 'mouse' ? 'shrink' : 'flap', { at: .52 });
+    await Promise.all([
+      b.go(mask, { x: 81, y: 9, turn: 75, w: 17, z: 5 }, 1080, 'ease-in'),
+      culprit && b.go(culprit, { x: 49, y: 34, turn: -12, w: ending === 'mouse' ? 15 : 26 }, 720, 'ease-out'),
+      ...tower.map(({ guest: { el, land } }, i) => b.go(el, { ...land, y: land.y + 14 + (i % 2) * 6, turn: i % 2 ? 23 : -23 }, 920, 'ease-out')),
+    ]);
+    if (culprit) {
+      b.fx(ending === 'mouse' ? 'boing' : 'step', { size: .85 });
+      await Promise.all([
+        b.go(culprit, { y: 15, turn: 0 }, 560, 'ease-in'),
+        utter(b, lastSpell, ending === 'mouse' ? 'mouse' : 'me', culprit, 'ans-hide'),
+      ]);
+      if (ending === 'momo') {
+        await b.go(culprit, { x: 0, y: 5, w: 17, fade: true }, 700);
+        culprit.remove();
+        b.scene.classList.remove('guess-momo-trick');
+      }
+    }
+    await b.star();
+
+    // 손님들이 객석에서 나와 차례로 인사합니다.
+    for (const [i, { p, el, r, as, land }] of audience.entries()) {
+      const cry = animal(p.id), x = land.x;
+      b.fx(noise(p), { at: x / 100, size: .66, t: .46 });
+      await Promise.all([
+        utter(b, r, as, el, cry || `its-${p.id}`),
+        b.go(el, { x: land.x, y: land.y + 13, w: land.w + 5, z: 9, turn: i % 2 ? 12 : -12 }, 510, 'ease-out'),
+      ]);
+      if (cry && r.voice) await b.tell(cry, { from: el });
+      await b.go(el, land, 490, 'ease-in');
+    }
+    const goodbye = flutter(b.box, '50%', '52%', '#FFE194', 26);
+    b.fx('tada', { at: .55 });
+    await b.momo.act('cheer');
+    goodbye?.remove();
+  }
+
+  try {
+    const route = fresh(SHOWS, 3, (show) => `guess-trick-${show.id}`);
+    b.preload([...ITS, ...SPELLS, 'magic-door', 'q-who', 'q-what', 'play-magic', 'hide-ears', 'ans-hide', ...SOUNDS.map((s) => `said-${s.id}`)]);
+    await b.paper(hall);
+    b.fx('bell', { at: .24 });
+    b.bump(frame, 'guess-enter');
+    await b.tell('magic-door', { act: 'wave' });
+    for (const show of route) {
+      const options = show.cast.filter((id) => !cast.has(id));
+      const [who] = fresh(options, 1, (id) => `guess-cast-${id}`);
+      cast.add(who);
+      await showShadow(show, word(who));
+    }
+    await finale();
+    await b.end();
+  } finally {
+    stopMeter();
+    b.scene.classList.add('guess-still');
+  }
 }
 
 return { play };

@@ -195,7 +195,7 @@ export async function play(root, { signal, home, finish }) {
   let unmeasured = 0;
   b.preload(['its-lion', 'day-night', 'race-go', 'here-you-are', 'day-play', 'shop-surprise', lastLine, ...path.flatMap((spot) => spot.lines)]);
   const lion = prop(b, LION, 76, 14, 57, 'lion-sleeper', 3);
-  const ear = prop(b, EAR, 54, 57, 12, 'lion-lantern', 8);
+  const ear = prop(b, EAR, 54, innerWidth > innerHeight ? 51 : 57, 12, 'lion-lantern', 8);
   const quilt = prop(b, QUILT, 83, 30, 36, 'lion-quilt', 4);
   const cushion = prop(b, CUSHION, 66, 14, 23, 'lion-cushion', 1);
   const prize = prop(b, treasure, 23, 28, 15, 'lion-prize', 2);

@@ -96,3 +96,4 @@
   .lion :is(.lion-obstacle, .lion-sleeper *, .lion-lantern *, .lion-pal-picture, .lion-pal-bubble, .lion-box-guest) { animation: none !important; }
   .lion .lion-ear-signal { transition: none; }
 }
+@media (orientation: landscape) and (min-height: 481px) { .lion .b-box { --k: 1.5; } }

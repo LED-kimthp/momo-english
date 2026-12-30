@@ -179,3 +179,6 @@
   .band-stage .band-listen-hit::after { animation-name: band-note-calm; }
   @keyframes band-note-calm { 80% { opacity: .86; } to { opacity: 0; } }
 }
+@media (orientation: landscape) and (min-height: 481px) { .band-stage .b-box { --k: 1.66; } }
+/* 가장자리 종이 테두리가 화면 옆으로 비치지 않게 */
+.room.band .back { inset: 0 -12px; }

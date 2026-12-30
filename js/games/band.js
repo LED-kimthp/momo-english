@@ -39,13 +39,14 @@ const note = (c) => `<path d="M21 30V8L38 4v9L25 16v14Q23 42 11 37Q5 32 14 29Q18
 const star = (c) => cut('M24 1L30 16L47 17L34 28L38 45L24 36L10 45L14 28L1 17L18 16z', c, 2);
 
 function park(f) {
-  const hill = (d, c) => cut(d, c, 8);
+  const hill = (d, c) => cut(d, c, 8), k = (1.6 / (innerWidth / innerHeight)).toFixed(2);
+  const fair = (x, y, inner) => `<g transform="translate(${x} ${y}) scale(${k} 1)">${inner}</g>`; // 세운 화면에서도 홀쭉해지지 않게
   return [
-    ply('band-sky', wide('<path d="M-20-20H1620V1040H-20z" fill="#ffdec4"/>' + sun(1320, 278, 73, '#ffc94f') +
-      cloud(160, 223, .68, 1, '#fff5de') + cloud(1240, 408, 1.04, 0, '#fff0d9') + cloud(390, 342, .64, 2, '#fff2de'))),
+    ply('band-sky', wide('<path d="M-20-20H1620V1040H-20z" fill="#ffdec4"/>' + fair(1300, 278, sun(0, 0, 73, '#ffc94f')) +
+      fair(180, 223, cloud(0, 0, .68, 1, '#fff5de')) + fair(1220, 408, cloud(0, 0, 1.04, 0, '#fff0d9')) + fair(480, 342, cloud(0, 0, .64, 2, '#fff2de')))),
     ply('band-garden', wide(hill(`M-20 ${f - 265}Q190 ${f - 425} 522 ${f - 185}Q630 ${f - 97} 930 ${f - 228}Q1320 ${f - 450} 1620 ${f - 224}V1030H-20z`, '#9bd0a7') +
       hill(`M-20 ${f - 132}Q272 ${f - 300} 630 ${f - 99}Q960 ${f - 220} 1620 ${f - 127}V1030H-20z`, '#63af90') +
-      tree(148, f - 91, 1.3, 'round', '#388e7e') + tree(1458, f - 69, 1.16, 'tall', '#388e7e') +
+      fair(148, f - 91, tree(0, 0, 1.3, 'round', '#388e7e')) + fair(1458, f - 69, tree(0, 0, 1.16, 'tall', '#388e7e')) +
       row(14, (i) => tuft(32 + i * 117, f - 58 - i % 3 * 23, .8, '#3c9a7f')))),
     ply('band-floor', wide(cut(`M-20 ${f + 12}Q800 ${f + 22} 1620 ${f + 12}V1030H-20z`, '#bd694f', 8) +
       cut(`M0 ${f - 25}Q800 ${f - 53} 1600 ${f - 25}L1630 ${f + 13}Q800 ${f + 44} -30 ${f + 13}z`, '#f5bb76', 5) +
@@ -201,8 +202,8 @@ function playScore(b, stage, fx, instruments) {
     const phrase = tune.notes.map((n) => Array.isArray(n) ? n : [n, 1]);
     const beats = phrase.reduce((sum, [, d]) => sum + d, 0);
     const fast = style === 'race-go', freeze = style === 'race-stop', spin = style === 'moves-turn';
-    const length = freeze ? 5.7 : fast ? 6.3 : 7.6, copies = fast ? 2 : 1;
-    const beat = (freeze ? 4.1 : length - .55) / (beats * copies);
+    const length = freeze ? 4.7 : fast ? 5 : 5.4, copies = fast ? 2 : 1;
+    const beat = (freeze ? 3.1 : length - .5) / (beats * copies);
     const shift = style === 'magic-big' ? -9 : style === 'magic-small' ? 3 : 0;
     const visual = (at, run) => cues.push({ at, run });
     const active = (keys, el) => { keys.forEach((k) => k.classList.toggle('band-active', k === el)); };
@@ -233,10 +234,10 @@ function playScore(b, stage, fx, instruments) {
       const interval = beat * beats / 4;
       for (let i = 0; i < 4 * copies; i++) {
         const at = i * interval, root = tune.bass[i % 4];
-        if (at >= (freeze ? 4 : length - .4)) break;
+        if (at >= (freeze ? 3 : length - .4)) break;
         if (!tune.round || bass !== players[0] || freeze) add(bass, root > 2 ? root - 12 : root - 5, at, .52, .57);
         visual(at, () => b.fx('thud', { at: bass.x / 100, size: 1.3, v: .23 }));
-        if (players.length === 3 && at + interval / 2 < (freeze ? 4 : length - .4)) {
+        if (players.length === 3 && at + interval / 2 < (freeze ? 3 : length - .4)) {
           const off = at + interval / 2;
           if (!tune.round || freeze) add(players[0], root, off, .24, .42);
           visual(off, () => {
@@ -257,16 +258,16 @@ function playScore(b, stage, fx, instruments) {
     });
     if (spin && !calm()) for (const [i, player] of players.entries()) {
       visual(i * .25, () => drift(b, player.el, { turn: (i % 2 ? -1 : 1) * 360 }, 1150));
-      visual(3.75 + i * .25, () => drift(b, player.el, { turn: 0 }, 1150));
+      visual(2.7 + i * .25, () => drift(b, player.el, { turn: 0 }, 1150));
     }
     if (freeze) {
-      visual(4.13, () => {
+      visual(3.13, () => {
         instruments.forEach((s) => s.stop());
         b.scene.classList.add('band-freeze');
         active(stage.keys); active(stage.bulbs);
         fx('brake', { v: .7 });
       });
-      visual(4.7, () => { b.bump(lead.el, 'band-hiccup'); fx('zip', { at: lead.x / 100, v: .55 }); });
+      visual(3.7, () => { b.bump(lead.el, 'band-hiccup'); fx('zip', { at: lead.x / 100, v: .55 }); });
     }
     if (fast) visual(length - .45, () => { b.bump(stage.keyboard, 'band-rattle'); fx('crash', { v: .55 }); });
     if (style === 'magic-big' || style === 'magic-small') {
@@ -408,7 +409,7 @@ export async function play(root, { signal, home, finish }) {
     // 같은 말을 악보와 다른 단원에게. 독주하던 소리가 이제 낮은 반주와 돌림노래가 돼요.
     const firstCommand = await conduct(tricks.slice(0, 2), songs[3]);
     await mishap(b, players[1], fx, stunts[0]);
-    for (const [i, player] of shuffle(players).entries()) {
+    for (const [i, player] of shuffle(players).slice(0, 2).entries()) {
       const listener = i === 0 ? stage.score : players[(players.indexOf(player) + 1) % players.length].el;
       const { r, n } = await say(player.line, listener);
       await record(player, r, n);

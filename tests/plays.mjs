@@ -1,4 +1,4 @@
-// 이야기 놀이(js/board.js를 쓰는 일곱 가지)를 하나씩 처음부터 끝까지 해 보는 점검. 크롬만 있으면 됩니다.
+// 이야기 놀이(js/board.js를 쓰는 열한 가지)를 하나씩 처음부터 끝까지 해 보는 점검. 크롬만 있으면 됩니다.
 //   node tests/plays.mjs [스크린샷 폴더] [놀이 이름, 쉼표로 여럿] [크기-상황, 쉼표로 여럿]
 //   상황: good(잘 따라 말함) quiet(말이 없음) none(마이크 없음) half(낱말만 말함). real을 붙이면 실제 속도로 (움직임을 눈으로 볼 때)
 import fs from 'node:fs';
@@ -6,7 +6,7 @@ import path from 'node:path';
 import { openChrome, wait } from './chrome.mjs';
 
 const [shots = '', only = '', kinds = 'tv-good,phone-quiet,wide-none,tablet-half'] = process.argv.slice(2);
-const GAMES = only ? only.split(',') : ['day/morning', 'day/meal', 'day/outing', 'day/playground', 'day/bedtime', 'race', 'hide', 'magic', 'make', 'shop', 'moves'];
+const GAMES = only ? only.split(',') : ['day/morning', 'day/meal', 'day/outing', 'day/playground', 'day/bedtime', 'race', 'hide', 'magic', 'make', 'shop', 'moves', 'wish', 'band', 'lion', 'guess'];
 const SIZE = { tv: [1920, 1080], phone: [390, 844], wide: [844, 390], tablet: [820, 1180] };
 const CASES = GAMES.flatMap((g) => kinds.split(',').map((k) => [g, ...k.split('-')]));
 if (shots) fs.mkdirSync(shots, { recursive: true });

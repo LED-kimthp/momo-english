@@ -106,7 +106,7 @@ function look() {
 const kids = (a, b) => [{ name: '하나', pal: 'rabbit', level: a, met: true, sure: true, seen: 2, words: {} }, { name: '두리', pal: 'lion', level: b, met: true, sure: true, seen: 2, words: {} }];
 const TV = [1920, 1080], TABLET = [1180, 820], PHONE = [390, 844], WIDE = [844, 390];
 // 덜 해 본 놀이부터 나오니, 보고 싶은 놀이만 덜 한 것으로 적어 둡니다
-const first = (list) => Object.fromEntries(['say', 'talk', 'feed', 'pop', 'splash', 'day', 'race', 'hide', 'magic', 'make', 'shop', 'moves'].map((g) => [g, list.includes(g) ? list.indexOf(g) + 1 : 9]));
+const first = (list) => Object.fromEntries(['say', 'talk', 'feed', 'pop', 'splash', 'day', 'race', 'hide', 'magic', 'make', 'shop', 'moves', 'wish', 'band', 'lion', 'guess'].map((g) => [g, list.includes(g) ? list.indexOf(g) + 1 : 9]));
 const A = ['say', 'feed'], B = ['talk', 'pop'];
 const duo = (list, more = {}) => ({ show: 0, metName: true, plays: first(list), kids: kids('easy', 'grow'), ...more, set: { auto: true, games: 2, ...more.set } });
 const byHand = (more = {}) => ({ duo: false, ...more, set: { auto: false } });
@@ -119,6 +119,8 @@ const CASES = [
   ['큰화면-마이크없음', TV, { how: 'none' }, duo(A)],
   ['큰화면-마이크없음-뒤', TV, { how: 'none' }, duo(B)],
   ['큰화면-새놀이-뒤', TV, { how: 'mix' }, duo(['day', 'shop'])],
+  ['큰화면-뜻밖의놀이', TV, { how: 'mix' }, duo(['wish', 'guess'])],
+  ['휴대폰-소리놀이', PHONE, { how: 'good' }, duo(['band', 'lion'])],
   ['휴대폰-새놀이-뒤', PHONE, { how: 'good' }, duo(['make', 'moves'])],
   ['태블릿-새놀이-뒤', TABLET, { how: 'mix' }, duo(['hide', 'race'])],
   ['큰화면-옛기록', TV, { how: 'good' }, { show: 1, plays: { say: 5, talk: 2 }, words: { cat: { t: 2, o: 1 } }, stickers: [{ id: 'cat', x: 0.3, y: 0.7 }], set: { korean: true, mic: 'hear', auto: true, games: 2 } }],
