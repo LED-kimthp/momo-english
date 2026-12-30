@@ -28,7 +28,7 @@ test('딴 이야기를 받아 준 뒤에도 이어 갈 질문이 있다', () => 
   for (const reply of REPLIES) for (const key of ['q-eat', 'size-cat', 'like-pizza']) assert.ok(recorded.has(nextAfter({ q: question(key), reply })?.ask), reply.id);
 });
 test('여러 상황에서 엉뚱한 질문으로 이어지지 않는다', () => {
-  const ids = new Map([...recorded].filter(([id]) => !id.startsWith('ask-')).map(([id, text]) => [text, id]));
+  const ids = new Map([...recorded].filter(([id]) => !/^(ask|play)-/.test(id)).map(([id, text]) => [text, id]));
   let tried = 0;
   for (const c of cases) {
     const about = (t) => WORDS.find((w) => t.includes(` ${w.en}`))?.id;

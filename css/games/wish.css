@@ -1,1 +1,32 @@
-/* wish */
+/* js/games/wish.js 말하면 뿅 */
+.wish-box .cutout svg { overflow: visible; }
+.wish-lid { transition: transform .22s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 206px 104px; transform-box: view-box; }
+.wish-box.open .wish-lid { transform: rotate(38deg); }
+.wish-dark { opacity: 0; }
+.wish-box.open .wish-dark { opacity: 1; }
+.wish-pupil { animation: wish-look 4.2s ease-in-out infinite; }
+.wish-eyes { transform-origin: 110px 146px; animation: wish-blink 3.7s linear infinite; }
+@keyframes wish-look { 0%, 30% { transform: none; } 38%, 62% { transform: translateX(-7px); } 70%, 100% { transform: translate(4px, -4px); } }
+@keyframes wish-blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+.wish-land { animation: wish-land .4s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes wish-land { 0% { transform: scale(1.3, .62); } 45% { transform: scale(.88, 1.16); } 100% { transform: none; } }
+.wish-peek .fig { animation: wish-peek .5s ease-in-out infinite alternate; }
+@keyframes wish-peek { from { transform: translateY(16%); } to { transform: translateY(-6%); } }
+.prop.sleeps .fig { transform: rotate(-78deg) translateX(-8%); transition: transform .5s; }
+.prop.fire::after { content: ""; position: absolute; left: 30%; right: 30%; top: 92%; height: 62%; background: radial-gradient(ellipse at 50% 0, #FFF3B0 0 22%, #FFC23E 23% 46%, #FF6A3D 47% 70%, transparent 71%); clip-path: polygon(0 0, 100% 0, 78% 60%, 62% 44%, 50% 100%, 36% 46%, 20% 62%); animation: wish-fire .12s linear infinite alternate; }
+@keyframes wish-fire { from { transform: scaleY(.8); } to { transform: scaleY(1.15); } }
+.wish .prop.blue .fig, .wish .prop.cold .fig { filter: hue-rotate(150deg) saturate(1.2) brightness(1.05); }
+.room.wish .momo { transition: filter .4s, scale .35s, opacity .2s; }
+.room.wish .momo.cold { filter: hue-rotate(170deg) saturate(.7) brightness(1.15); animation: wish-cold .1s linear infinite alternate; }
+.wish .prop.cold { animation: wish-cold .1s linear infinite alternate; }
+@keyframes wish-cold { from { margin-left: -2px; } to { margin-left: 2px; } }
+.room.wish .momo.away { scale: 0; opacity: 0; }
+.wish-sea { position: absolute; left: -40%; right: -40%; bottom: 0; height: 24%; z-index: 5; background: radial-gradient(circle at 50% 0, transparent 58%, #3FB6DC 60%) 0 0 / 8cqmin 5cqmin repeat-x, linear-gradient(#3FB6DC, #2A97C4) 0 4.6cqmin / 100% 100% no-repeat; animation: wish-sea 1.7s ease-in-out both; }
+@keyframes wish-sea { 0%, 100% { transform: translateY(110%); } 20%, 80% { transform: translate(-3cqmin, 0); } 50% { transform: translate(3cqmin, 6%); } }
+.wish-sky { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }
+.wish-sky i { position: absolute; top: -8%; }
+.wish-sky.rain i { width: calc(var(--u) * .8); height: calc(var(--u) * 3.6); border-radius: 60% 60% 50% 50% / 100% 100% 30% 30%; background: #57B8EE; animation: wish-drop .75s linear infinite; }
+.wish-sky.snow i { width: calc(var(--u) * 1.8); height: calc(var(--u) * 1.8); border-radius: 50%; background: #fff; box-shadow: var(--lift-1, 0 2px 4px rgb(50 27 65 / .2)); animation: wish-drop 1.9s linear infinite; }
+@keyframes wish-drop { to { transform: translate(-6vw, 116vh); } }
+@media (orientation: landscape) and (min-height: 481px) { .wish .b-box { --k: 1.42; } }
+@media (prefers-reduced-motion: reduce) { .wish-pupil, .wish-eyes, .wish-peek .fig, .prop.fire::after, .wish .cold, .wish-sky i { animation: none !important; } .wish-sky { display: none; } }

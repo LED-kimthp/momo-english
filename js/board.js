@@ -172,7 +172,7 @@ export function openBoard(root, { signal, home, finish }, name, stars = 5) {
       return { ...x, voice: spoken.voice || r.voice || null };
     },
     // 무엇이든 말하기: ids(문장 id들) 가운데 아이가 말하는 것이 그대로 일어납니다. 모모는 ideas 둘을 귀띔만 합니다.
-    //  → { id: 말한 것(못 알아들었으면 null), idea: 그때 반짝이던 귀띔, voice, loud, heard, text }
+    //  → { id: 말한 것(못 알아들었으면 null), idea: 그때 반짝이던 귀띔, voice, loud, heard, text, said: 들은 말들(b.speak의 said로 넘기면 문장으로 말했을 때 다시 시키지 않음) }
     async anything(ids, { by = 0, first = [], ideas = [], as, replay = true } = {}) {
       const all = ids.map(sentence).filter(Boolean), hints = ideas.map(sentence).filter(Boolean);
       preload([...first, ...hints.map((s) => s.id)]);
@@ -198,7 +198,7 @@ export function openBoard(root, { signal, home, finish }, name, stars = 5) {
       crew.cheer();
       fx('star');
       if (hit) keepLine(sentence(hit));
-      return { id: hit, idea: hints[pulse % (hints.length || 1)]?.id || null, voice: r.voice || null, loud: mic.peak || null, heard: !!r.heard, text: r.text || '' };
+      return { id: hit, idea: hints[pulse % (hints.length || 1)]?.id || null, voice: r.voice || null, loud: mic.peak || null, heard: !!r.heard, text: r.text || '', said: r.guesses || [] };
     },
     // 말하는 동안 목소리 크기(0–1)를 그때그때 받습니다. 크기를 알 수 없는 기기에서는 불리지 않습니다. 돌려받은 함수로 그만둡니다
     onVoice(fn) { mic.watch.add(fn); return () => mic.watch.delete(fn); },

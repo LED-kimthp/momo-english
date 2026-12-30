@@ -38,6 +38,7 @@ class FakeContext {
   createGain() { return this.node('gain', { gain: new FakeParam() }); }
   createBufferSource() { return this.node('buffer', { playbackRate: new FakeParam() }); }
   createOscillator() { return this.node('oscillator', { frequency: new FakeParam() }); }
+  createDynamicsCompressor() { return this.node('compressor', { threshold: new FakeParam() }); }
   createMediaStreamSource() { return this.node('mic'); }
   createAnalyser() { return this.node('analyser', { getFloatTimeDomainData: (buf) => buf.fill(this.level) }); }
   createBuffer(...args) { return new FakeBuffer(...args); }

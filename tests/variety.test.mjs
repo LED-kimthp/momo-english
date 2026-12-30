@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { registerHooks } from 'node:module';
+import { createSounds } from '../js/sounds.js';
 
 const box = new Map();
 globalThis.localStorage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) };
@@ -222,7 +223,7 @@ const substitutions = {
 };
 
 // 이야기 놀이(js/board.js)는 무대 소품 이름이 많아서, 이 놀이 문장의 머리말이 붙은 ID와 직접 말하는 자리만 봅니다
-const PLAYS = ['day', 'race', 'hide', 'magic', 'make', 'shop', 'moves'];
+const PLAYS = ['day', 'race', 'hide', 'magic', 'make', 'shop', 'moves', 'wish', 'band', 'lion', 'guess'];
 test('이야기 놀이가 말하는 문장마다 녹음이 있다', () => {
   const failures = new Set();
   for (const name of PLAYS) {
@@ -236,6 +237,20 @@ test('이야기 놀이가 말하는 문장마다 녹음이 있다', () => {
     assert.doesNotMatch(source, /\bimport\s*\{[^}]*\n/, `${name}: import는 한 줄로`);
   }
   assert.deepEqual([...failures], []);
+});
+
+// 효과음은 js/sounds.js에서 그 자리에서 만듭니다. 없는 이름을 부르면 조용해질 뿐이라 여기서 잡습니다
+const EFFECTS = new Set(createSounds({ sampleRate: 8000, currentTime: 0, createBuffer: (n, size) => ({ getChannelData: () => new Float32Array(size) }) }, {}).names());
+test('부르는 효과음마다 소리가 있다', () => {
+  const failures = [];
+  const files = [...readdirSync(new URL('../js/games/', import.meta.url)).map((f) => `games/${f}`), ...readdirSync(new URL('../js/', import.meta.url)).filter((f) => f.endsWith('.js'))];
+  let seen = 0;
+  for (const file of files) {
+    const source = readFileSync(new URL(`../js/${file}`, import.meta.url), 'utf8');
+    for (const [, name] of source.matchAll(/\bfx\('([a-z]+)'/g)) { seen++; if (!EFFECTS.has(name)) failures.push(`js/${file} → ${name}`); }
+  }
+  assert.ok(seen > 60 && EFFECTS.size > 40);
+  assert.deepEqual(failures, []);
 });
 
 test('놀이 소스의 문장 ID와 템플릿마다 등록된 녹음 파일이 있다', () => {
@@ -257,6 +272,7 @@ test('놀이 소스의 문장 ID와 템플릿마다 등록된 녹음 파일이 �
         if (!Object.hasOwn(expansions, value)) { if (!/^\$\{[^}]+\}(px|deg|s)$/.test(value)) failures.add(`${at()} → 템플릿의 가능한 값을 등록해 주세요: ${token}`); } // 길이, 각도, 시간은 소리가 아닙니다
         else for (const id of expansions[value]) checkRecording(id, at(), failures);
       } else if (!token.startsWith('/') && /^[a-z][a-z0-9-]*$/.test(value)) {
+        if (EFFECTS.has(value) && /\bfx\([^;\n]*$/.test(source.slice(source.lastIndexOf('\n', index) + 1, index))) continue; // 효과음 이름
         const directClip = /\b(?:say|sentence|textOf|preload)\(\s*\[?\s*$/.test(source.slice(Math.max(0, index - 60), index));
         if (directClip || !(otherStrings.has(value) || pictures.has(value))) checkRecording(value, at(), failures);
       }
